@@ -278,7 +278,7 @@ body.gift-pivot:has(#screen) #workspace{grid-template-columns:21fr minmax(0,41fr
 .gift-pivot .filters button[aria-pressed=true]{background:var(--wine);color:var(--ivory);border:1px solid var(--gold)}
 .gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back{border:1px solid var(--gold);border-radius:4px;min-width:194px;margin-top:24px;background:var(--ivory);color:var(--forest);font-size:28px}
 .gift-pivot #pivot-start{margin-top:auto}
-.gift-pivot .left-rail>.actions button{background:var(--ivory);color:var(--forest);border-color:var(--gold)}
+.gift-pivot .left-rail .actions button{background:var(--ivory);color:var(--forest);border-color:var(--gold)}
 .gift-pivot #back:disabled{display:none}
 .gift-pivot .center{padding:20px 40px 0}
 .gift-pivot #screen{min-width:0}
