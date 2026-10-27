@@ -10,7 +10,7 @@ export async function GET() {
   async function soft<T>(read: () => Promise<T>): Promise<T | null> {
     try { return await read() } catch { return null }
   }
-  const [balance, ledger, purchases] = await Promise.all([
+  const [balance, ledger, purchases, packs, giftOrders] = await Promise.all([
     soft(() => collectionUnlockBalance(user.id)),
     soft(async () => {
       const { data, error } = await supabaseAdmin.from('entitlements')
@@ -35,10 +35,34 @@ export async function GET() {
         return { ...r, label }
       })
     }),
+    soft(async () => {
+      const { data, error } = await supabaseAdmin.from('gift_preview_packs')
+        .select('id,amount_cents,status,paid_at').eq('user_id', user.id)
+        .order('paid_at', { ascending: false }).limit(20)
+      if (error) throw error
+      return (data ?? []).map(r => ({ id: r.id, amount_cents: r.amount_cents, created_at: r.paid_at,
+        status: 'paid', purchase_status: r.status, label: r.status === 'refunded' ? 'Six More · refunded' : 'Six More' }))
+    }),
+    soft(async () => {
+      const { data: sessions, error: sessionError } = await supabaseAdmin.from('gift_sessions')
+        .select('order_id').eq('user_id', user.id).not('order_id', 'is', null)
+      if (sessionError) throw sessionError
+      const ids = [...new Set((sessions ?? []).map(r => r.order_id))]
+      if (!ids.length) return []
+      const { data, error } = await supabaseAdmin.from('print_orders')
+        .select('id,retail_total_cents,status,paid_at').eq('owner_key', user.id).in('id', ids)
+        .not('paid_at', 'is', null).order('paid_at', { ascending: false }).limit(20)
+      if (error) throw error
+      return (data ?? []).map(r => ({ id: r.id, amount_cents: r.retail_total_cents, created_at: r.paid_at,
+        status: 'paid', purchase_status: r.status, label: 'Your gifts · ' + r.status.replace(/_/g, ' ') }))
+    }),
   ])
+  const purchaseHistory = purchases === null && packs === null && giftOrders === null ? null
+    : [...(purchases ?? []), ...(packs ?? []), ...(giftOrders ?? [])]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 60)
   return NextResponse.json({
     user: { id: user.id, email: user.email ?? null, since: (user as any).created_at ?? null },
-    unlocks: balance === null ? null : { reusable: balance }, ledger, purchases,
+    unlocks: balance === null ? null : { reusable: balance }, ledger, purchases: purchaseHistory,
   }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 

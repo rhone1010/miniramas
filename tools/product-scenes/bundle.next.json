@@ -473,8 +473,28 @@
     },
     {
       "path": "tools/product-scenes/adapter.next.cjs",
-      "bytes": 2241,
-      "sha256": "3b8c7ec0e63aa1e9f32c77b6e159e03954573b5b7a2bd71409d5b6b2dc21a667"
+      "bytes": 3889,
+      "sha256": "1cbdc37d09ce2312d1fab0c0f6edaeff5514c29db6498caa2480fb6da7ea67f4"
+    },
+    {
+      "path": "public/gift-wizard/mug-surface.next.js",
+      "bytes": 2322,
+      "sha256": "afd03963f1940a9c17ec36bb1b12c9a1b804720a922a70022cd7cb33f3a5424b"
+    },
+    {
+      "path": "public/gift-wizard/beauty-scenes/mug/product_beauty_mug.jpeg",
+      "bytes": 224484,
+      "sha256": "0abc286f94502ae6dd3f48f45aa5035dfc7043d99a4714f004dea7981745a071"
+    },
+    {
+      "path": "public/gift-wizard/beauty-scenes/mug/artwork-mask.svg",
+      "bytes": 228,
+      "sha256": "5d87ed9f9bf77710b67a9a4346eddb1f0563a69681ce6b2024bad8af16fdb65c"
+    },
+    {
+      "path": "public/gift-wizard/beauty-scenes/mug/surface.next.json",
+      "bytes": 489,
+      "sha256": "1c6211f5b0e17d791a2389016f2639850fd59e0b894baf45fcc4ff452da9fc50"
     }
   ]
 }
