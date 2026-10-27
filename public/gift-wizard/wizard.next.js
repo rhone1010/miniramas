@@ -119,7 +119,7 @@ function confirmGiftExit(destination) {
 function render() {
     document.querySelector('.progress').hidden = false;
     $('screen').removeAttribute('aria-busy');
-    document.body.classList.toggle('gift-pivot', pivotMode);
+    document.body.classList.toggle('gift-pivot', pivotMode || view === 'effects');
     if (pivotMode) {
         if (layoutReview)
             rememberPivotReview();
@@ -201,7 +201,7 @@ function render() {
     document.querySelector('.progress').hidden = view === 'entry';
     if ($('mobile-progress'))
         $('mobile-progress').hidden = view === 'entry';
-    if (pivotMode)
+    if (pivotMode || view === 'effects')
         sharedStageLayout();
     rememberView();
 }
@@ -309,7 +309,7 @@ function adaptMobileView() {
     renderMobileProgress();
     if (view === 'compositions')
         adaptMobileApproval();
-    if (view === 'effects' && !pivotMode) {
+    if (view === 'effects' && !document.querySelector('.effect-library')) {
         document.querySelector('[data-silo="all"]')?.remove();
         const filters = $('filters'), details = document.createElement('details'), summary = document.createElement('summary');
         details.open = mobileFiltersOpen;
@@ -1330,8 +1330,10 @@ function renderEffects() {
         renderPivotEffects();
         return;
     }
-    rail('Choose<br>an Effect', "<p>Choose up to six effects. We'll complete your set.</p>");
-    const all = effects();
+    pivotRail('Choose<br>an Effect');
+    const all = effects(), silos = registry().silos.filter(x => all.some(e => e.category === x.id));
+    if (silo === 'all' || !silos.some(x => x.id === silo))
+        silo = silos[0]?.id || '';
     const availableSilos = registry().silos.filter(s => all.some(e => e.category === s.id));
     if (mobileLayout.matches && !availableSilos.some(s => s.id === mobileSilo))
         mobileSilo = availableSilos[0]?.id || '';
@@ -1339,15 +1341,11 @@ function renderEffects() {
     if (!effectFocus || !all.some(e => e.id === effectFocus))
         effectFocus = all[0].id;
     const focused = all.find(e => e.id === effectFocus);
-    $('filters').innerHTML = '<div class="filters"><button data-silo="all" aria-pressed="' + (activeSilo === 'all') + '">All Collections <span>' + all.length + '</span></button>' + registry().silos.map(s => '<button data-silo="' + s.id + '" aria-pressed="' + (activeSilo === s.id) + '">' + esc(s.label) + ' <span>' + all.filter(e => e.category === s.id).length + '</span></button>').join('') + '</div>';
-    $('screen').innerHTML = '<h2>' + esc(activeSilo === 'all' ? 'All Collections' : registry().silos.find(s => s.id === activeSilo).label) + '</h2><div class="palette"><div class="grid">' + all.filter(e => activeSilo === 'all' || e.category === activeSilo).map(e => '<button class="tile" data-effect="' + e.id + '" aria-pressed="' + session.effectIds.includes(e.id) + '">' + effectPhoto(e.id, e.label) + '<span>' + esc(e.label) + '</span></button>').join('') + '</div></div>';
+    $('filters').innerHTML = '<h2>' + esc((session.source?.series || fixtureSeries) === 'groups' ? 'Groups' : (session.source?.series || fixtureSeries) === 'pets' ? 'Pets' : 'Portraits') + '</h2><div class="filters">' + silos.map(x => '<button data-silo="' + x.id + '" aria-pressed="' + (silo === x.id) + '">' + esc(x.label) + '</button>').join('') + '</div>';
+    $('screen').innerHTML = '<div class="palette effect-library">' + silos.map(x => '<section id="effect-section-' + x.id + '"><h2>' + esc(x.label) + '</h2><div class="grid">' + all.filter(e => e.category === x.id).map(e => '<button class="tile" data-effect="' + e.id + '" aria-pressed="' + (session.effectIds.includes(e.id)) + '">' + effectPhoto(e.id, e.label) + '<span>' + esc(e.label) + '</span></button>').join('') + '</div></section>').join('') + '</div>';
     $('right').innerHTML = effectPhoto(focused.id, focused.label, 'context-image') + '<h2>' + esc(focused.label) + '</h2><p class="small">YOUR PREVIEW COLLECTION</p><p class="small">' + session.effectIds.length + ' of 6 selected · LITEN will choose ' + (6 - session.effectIds.length) + '</p><div class="tray">' + Array.from({ length: 6 }, (_, i) => { const id = session.effectIds[i], e = all.find(e => e.id === id); return '<div class="tray-slot">' + (e ? effectPhoto(e.id, e.label) + '<button data-remove-effect="' + e.id + '" aria-label="Remove ' + esc(e.label) + '"><span aria-hidden="true">×</span></button>' : '') + '</div>'; }).join('') + '</div><p class="small">Sample artwork only. Your photo is not transformed in this preview.</p>';
-    document.querySelectorAll('[data-silo]').forEach(b => b.onclick = () => { if (mobileLayout.matches) {
-        mobileSilo = b.dataset.silo;
-        mobileFiltersOpen = false;
-    }
-    else
-        silo = b.dataset.silo; render(); document.querySelector('[data-silo="' + silo + '"]')?.focus(); });
+    document.querySelectorAll('[data-silo]').forEach(b => b.onclick = () => { silo = b.dataset.silo; document.querySelectorAll('[data-silo]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.silo === silo))); const section = $('effect-section-' + silo), scroller = window.matchMedia('(max-width: 760px)').matches ? document.querySelector('.effect-library') : document.querySelector('.center'); if (section && scroller)
+        scroller.scrollTo({ top: scroller.scrollTop + section.getBoundingClientRect().top - scroller.getBoundingClientRect().top, behavior: 'smooth' }); });
     document.querySelectorAll('[data-effect]').forEach(b => b.onclick = () => { effectFocus = b.dataset.effect; const i = session.effectIds.indexOf(effectFocus); if (i >= 0)
         session.effectIds.splice(i, 1);
     else if (session.effectIds.length < 6)

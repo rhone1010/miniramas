@@ -649,7 +649,7 @@ test('product generation accepts exact identity and binds it to cart without fin
 test('generations restore retains delivered identity without POST and legacy sessions remain legacy',async()=>{
  const s:any=project('none');s.order.orderId=null;s.lines=[];s.geometries=[];s.flow='generations';s.artworkPreviewId='anchor';s.generations={effectId:'jade',items:[{generationId:'ready',productId:'canvas:8x8',status:'ready',width:1024,height:1024,sha256:'a'.repeat(64),url:'https://liten.invalid/ready.jpg',accepted:false}],allowance:{freeTotal:6,freeRemaining:5,next:'free'}};
  const {win,dom,calls}=await boot('sessionId=project',s);try{await new Promise(r=>setTimeout(r,30));assert.equal(win.document.querySelector('#screen img').src,'https://liten.invalid/product.jpg');assert(calls.some(x=>x.includes('generationId=ready')));assert.equal(win.document.getElementById('primary').textContent,'Review & Approve →');assert.equal(win.document.getElementById('back').disabled,false);assert(!calls.some(x=>x.endsWith('/generations')||x.endsWith('/accept')))}finally{dom.window.close()}
- const legacy:any=project('none');legacy.flow='previews';legacy.lines=[];legacy.geometries=[];const old=await boot('sessionId=project',legacy);try{assert.equal(old.win.document.body.classList.contains('gift-pivot'),false);assert(!old.calls.some(x=>x.endsWith('/effect')||x.endsWith('/generations')))}finally{old.dom.window.close()}
+ const legacy:any=project('none');legacy.flow='previews';legacy.lines=[];legacy.geometries=[];const old=await boot('sessionId=project',legacy);try{assert(old.win.document.querySelector('.effect-library'));assert(old.win.document.getElementById('primary').textContent.includes('Six Previews'));assert(!old.calls.some(x=>x.endsWith('/effect')||x.endsWith('/generations')))}finally{old.dom.window.close()}
 });
 
 test('Gift orientation membership exposes released canvas as landscape only',async()=>{
@@ -845,4 +845,17 @@ test('unconfirmed pack return stays pending and cannot grant effects access',asy
  assert.equal(win.document.getElementById('screen').dataset.view,'payment');
  assert(win.document.getElementById('screen').textContent.includes('Checking your payment'));
  assert.equal(calls.some(x=>x.endsWith('/sessions/project')||x.endsWith('/batches')),false);dom.window.close();
+});
+
+ test('restored paid pack uses approved category gallery without replacing its batch entitlement',async()=>{
+ const s:any=project('none');s.nextBatch={kind:'paid'};s.entitlement.paidPacksAvailable=1;
+ const {win,calls,dom}=await boot('sessionId=project',s);win.navigate('effects');
+ assert(win.document.body.classList.contains('gift-pivot'));
+ assert(win.document.querySelector('.effect-library #effect-section-first'));
+ assert.equal(win.document.querySelector('[data-silo="all"]'),null);
+ assert(win.document.querySelector('.stage-navigation #back'));
+ win.document.querySelector('[data-effect="jade"]').click();
+ assert.equal(win.document.querySelector('[data-effect="jade"]').getAttribute('aria-pressed'),'true');
+ assert(win.document.getElementById('primary').textContent.includes('Six Previews'));
+ assert.equal(calls.some(x=>x.endsWith('/batches')||x.endsWith('/generations')||x.endsWith('/preview-pack/checkout')),false);dom.window.close();
 });

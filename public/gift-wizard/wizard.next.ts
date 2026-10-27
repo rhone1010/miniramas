@@ -76,7 +76,7 @@ function confirmGiftExit(destination:string){
 }
 function render(){
  document.querySelector<HTMLElement>('.progress')!.hidden=false;$('screen').removeAttribute('aria-busy');
- document.body.classList.toggle('gift-pivot',pivotMode);if(pivotMode){if(layoutReview)rememberPivotReview();setPivotProgress()}else document.querySelector('.progress')!.innerHTML=legacyProgress;
+ document.body.classList.toggle('gift-pivot',pivotMode||view==='effects');if(pivotMode){if(layoutReview)rememberPivotReview();setPivotProgress()}else document.querySelector('.progress')!.innerHTML=legacyProgress;
  if(live?.session?.order.state==='approved'){view='compositions';orderReviewExample=true;}
  $('left').hidden=false;
  $('error').hidden=true;$('error').textContent='';$('status').textContent=layoutReview?'Layout review · sample artwork · no payment or order':'';$('screen').dataset.view=view;$('right').classList.toggle('artwork-actions',['review','focus','compare'].includes(view));$('left').classList.toggle('effects-rail',view==='effects');$('workspace').setAttribute('aria-busy',String(busy));$('screen').innerHTML='';$('right').innerHTML='';
@@ -90,7 +90,7 @@ function render(){
  document.querySelectorAll<HTMLButtonElement>('[data-product-preview]').forEach(b=>b.onclick=()=>{productPreviews.delete(b.dataset.productPreview!);for(const key of sceneFailures)if(key.startsWith(b.dataset.productPreview!+':beauty:'))sceneFailures.delete(key);render()});
  adaptMobileView();
  document.querySelector<HTMLElement>('.progress')!.hidden=view==='entry';if($('mobile-progress'))$('mobile-progress').hidden=view==='entry';
- if(pivotMode)sharedStageLayout();
+ if(pivotMode||view==='effects')sharedStageLayout();
  rememberView();
 }
 
@@ -136,7 +136,7 @@ function adaptMobileView(){
  if(!mobileLayout.matches)return;
  renderMobileProgress();
  if(view==='compositions')adaptMobileApproval();
- if(view==='effects'&&!pivotMode){
+ if(view==='effects'&&!document.querySelector('.effect-library')){
   document.querySelector('[data-silo="all"]')?.remove();
   const filters=$('filters'),details=document.createElement('details'),summary=document.createElement('summary');
   details.open=mobileFiltersOpen;details.ontoggle=()=>{mobileFiltersOpen=details.open};
@@ -564,17 +564,18 @@ function renderPivotProducts(){
 
 function renderEffects(){
  if(pivotMode){renderPivotEffects();return}
- rail('Choose<br>an Effect',"<p>Choose up to six effects. We'll complete your set.</p>");
- const all=effects();
+ pivotRail('Choose<br>an Effect');
+ const all=effects(),silos=registry().silos.filter(x=>all.some(e=>e.category===x.id));
+ if(silo==='all'||!silos.some(x=>x.id===silo))silo=silos[0]?.id||'';
  const availableSilos=registry().silos.filter(s=>all.some(e=>e.category===s.id));
  if(mobileLayout.matches&&!availableSilos.some(s=>s.id===mobileSilo))mobileSilo=availableSilos[0]?.id||'';
  const activeSilo=mobileLayout.matches?mobileSilo:silo;
  if(!effectFocus||!all.some(e=>e.id===effectFocus))effectFocus=all[0].id;
  const focused=all.find(e=>e.id===effectFocus)!;
- $('filters').innerHTML='<div class="filters"><button data-silo="all" aria-pressed="'+(activeSilo==='all')+'">All Collections <span>'+all.length+'</span></button>'+registry().silos.map(s=>'<button data-silo="'+s.id+'" aria-pressed="'+(activeSilo===s.id)+'">'+esc(s.label)+' <span>'+all.filter(e=>e.category===s.id).length+'</span></button>').join('')+'</div>';
- $('screen').innerHTML='<h2>'+esc(activeSilo==='all'?'All Collections':registry().silos.find(s=>s.id===activeSilo)!.label)+'</h2><div class="palette"><div class="grid">'+all.filter(e=>activeSilo==='all'||e.category===activeSilo).map(e=>'<button class="tile" data-effect="'+e.id+'" aria-pressed="'+session.effectIds.includes(e.id)+'">'+effectPhoto(e.id,e.label)+'<span>'+esc(e.label)+'</span></button>').join('')+'</div></div>';
+ $('filters').innerHTML='<h2>'+esc((session.source?.series||fixtureSeries)==='groups'?'Groups':(session.source?.series||fixtureSeries)==='pets'?'Pets':'Portraits')+'</h2><div class="filters">'+silos.map(x=>'<button data-silo="'+x.id+'" aria-pressed="'+(silo===x.id)+'">'+esc(x.label)+'</button>').join('')+'</div>';
+ $('screen').innerHTML='<div class="palette effect-library">'+silos.map(x=>'<section id="effect-section-'+x.id+'"><h2>'+esc(x.label)+'</h2><div class="grid">'+all.filter(e=>e.category===x.id).map(e=>'<button class="tile" data-effect="'+e.id+'" aria-pressed="'+(session.effectIds.includes(e.id))+'">'+effectPhoto(e.id,e.label)+'<span>'+esc(e.label)+'</span></button>').join('')+'</div></section>').join('')+'</div>';
  $('right').innerHTML=effectPhoto(focused.id,focused.label,'context-image')+'<h2>'+esc(focused.label)+'</h2><p class="small">YOUR PREVIEW COLLECTION</p><p class="small">'+session.effectIds.length+' of 6 selected · LITEN will choose '+(6-session.effectIds.length)+'</p><div class="tray">'+Array.from({length:6},(_,i)=>{const id=session.effectIds[i],e=all.find(e=>e.id===id);return '<div class="tray-slot">'+(e?effectPhoto(e.id,e.label)+'<button data-remove-effect="'+e.id+'" aria-label="Remove '+esc(e.label)+'"><span aria-hidden="true">×</span></button>':'')+'</div>'}).join('')+'</div><p class="small">Sample artwork only. Your photo is not transformed in this preview.</p>';
- document.querySelectorAll<HTMLButtonElement>('[data-silo]').forEach(b=>b.onclick=()=>{if(mobileLayout.matches){mobileSilo=b.dataset.silo!;mobileFiltersOpen=false}else silo=b.dataset.silo!;render();document.querySelector<HTMLButtonElement>('[data-silo="'+silo+'"]')?.focus()});
+ document.querySelectorAll<HTMLButtonElement>('[data-silo]').forEach(b=>b.onclick=()=>{silo=b.dataset.silo!;document.querySelectorAll('[data-silo]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.silo===silo)));const section=$('effect-section-'+silo),scroller=window.matchMedia('(max-width: 760px)').matches?document.querySelector<HTMLElement>('.effect-library'):document.querySelector<HTMLElement>('.center');if(section&&scroller)scroller.scrollTo({top:scroller.scrollTop+section.getBoundingClientRect().top-scroller.getBoundingClientRect().top,behavior:'smooth'})});
  document.querySelectorAll<HTMLButtonElement>('[data-effect]').forEach(b=>b.onclick=()=>{effectFocus=b.dataset.effect!;const i=session.effectIds.indexOf(effectFocus);if(i>=0)session.effectIds.splice(i,1);else if(session.effectIds.length<6)session.effectIds.push(effectFocus);else{render();error('Choose up to 6 effects.');return}render();document.querySelector<HTMLButtonElement>('[data-effect="'+effectFocus+'"]')?.focus()});
  document.querySelectorAll<HTMLButtonElement>('[data-remove-effect]').forEach(b=>b.onclick=()=>{session.effectIds=session.effectIds.filter(id=>id!==b.dataset.removeEffect);render()});
  if(session.batches.length){$('right').insertAdjacentHTML('beforeend',secondary('existing-previews','Return to My Art'));$('existing-previews').onclick=()=>go('review')}
