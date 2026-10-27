@@ -359,7 +359,7 @@ function adaptMobileView() {
 function renderPhoto() {
     rail('Your<br>Photo', '<p>Let’s start with a photo and some details.</p><p>A great photo helps us create art you’ll be proud to give — and one they’ll treasure for years to come.</p>');
     $('right').innerHTML = sourceURL ? '<div class="source-holder">' + photo(sourceURL, 'Your uploaded photograph') + '</div>' + '<p>Photo uploaded.</p><p class="small">Sample analysis and artwork only. Your photo is not transformed in this preview.</p>' + secondary('change-photo', 'Change photo') : '<h2>Photo tips</h2><ul class="tips"><li>Use a clear, well-lit photo</li><li>A close-up works best</li><li>Natural lighting looks great</li><li>Avoid heavy filters</li></ul>';
-    $('screen').innerHTML = '<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>' + (sourceURL ? '<h2>Who is this gift for?</h2><fieldset class="radios"><legend hidden>Who is this gift for?</legend>' + recipientOptions.map(x => '<label class="radio"><input type="radio" name="recipient" value="' + esc(x) + '" ' + (session.recipient === x ? 'checked' : '') + '><span>' + x + '</span></label>').join('') + '</fieldset>' : '<h2>Upload your photo</h2><div class="upload" id="drop"><div class="upload-icon" aria-hidden="true">↑</div><p>Drag and drop your photo here<br>or</p><button id="choose-photo">Choose a Photo</button><p class="small">JPEG, PNG or WebP · up to ' + (limit / 1000000).toFixed(2) + ' MB</p></div>');
+    $('screen').innerHTML = '<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>' + (sourceURL ? '<h2>Your Photo</h2>' + photo(sourceURL, 'Your uploaded photograph') : '<h2>Upload your photo</h2><div class="upload" id="drop"><div class="upload-icon" aria-hidden="true">↑</div><p>Drag and drop your photo here<br>or</p><button id="choose-photo">Choose a Photo</button><p class="small">JPEG, PNG or WebP · up to ' + (limit / 1000000).toFixed(2) + ' MB</p></div>');
     if (pivotMode) {
         $('left').querySelector('.tagline')?.remove();
         const start = document.createElement('button');
@@ -406,17 +406,11 @@ function renderPhoto() {
     }
     $('photo').onchange = e => { const el = e.target, f = el.files?.[0]; el.value = ''; if (f)
         upload(f); };
-    document.querySelectorAll('[name=recipient]').forEach(el => el.onchange = () => { session.recipient = el.value; render(); });
     if (journeyDemo && !sourceURL) {
         $('screen').insertAdjacentHTML('beforeend', secondary('demo-photo', 'Use Development Photo'));
         $('demo-photo').onclick = () => { sourceURL = thumb(effects()[0].id); go('effects'); };
     }
-    if (pivotMode && sourceURL) {
-        $('screen').querySelector('fieldset')?.remove();
-        $('screen').querySelector('h2').textContent = 'Your Photo';
-        $('screen').insertAdjacentHTML('beforeend', photo(sourceURL, 'Your uploaded photograph'));
-    }
-    primary('Choose Effects', () => go('effects'), (!pivotMode && !session.recipient) || session.source?.status !== 'supported');
+    primary('Choose Effects', () => go('effects'), session.source?.status !== 'supported');
     if (pivotMode && !sourceURL)
         $('primary').hidden = true;
 }
@@ -468,8 +462,7 @@ async function upload(file) {
             history = [];
             busy = false;
             analyzingSource = false;
-            if (pivotMode)
-                view = 'effects';
+            view = 'effects';
             render();
             return;
         }
@@ -484,8 +477,7 @@ async function upload(file) {
         effectFocus = '';
         busy = false;
         analyzingSource = false;
-        if (pivotMode)
-            view = 'effects';
+        view = 'effects';
         render();
     }
     catch (e) {
@@ -1807,6 +1799,10 @@ function restoreView(s) {
     }
     const allowed = ['acceptance', 'generation', 'photo', 'effects', 'review', 'focus', 'compare', 'more', 'products', 'configuration', 'cart', 'checkout', 'compositions'];
     history = Array.isArray(hint.history) ? hint.history.filter((v) => allowed.includes(v)) : [];
+    if (!generationBatch && hint.view === 'more' && s.nextBatch.kind === 'paid') {
+        view = 'effects';
+        return;
+    }
     if (generationBatch)
         view = 'review';
     else if (allowed.includes(hint.view) && (!pivotMode || ['photo', 'effects', 'products', 'generation', 'acceptance', 'cart', 'checkout'].includes(hint.view)))
@@ -1913,7 +1909,7 @@ async function retryRestoration() {
     view = live?.session ? 'payment' : 'photo';
     busy = true;
     render();
-    let suggestedView = null;
+    let suggestedView = null, packConfirmed = false;
     await restoration.run(async (signal) => {
         if (params.has('gift_pack_session')) {
             const pack = params.get('gift_pack_session'), id = sessionStorage.getItem('liten-gift-pack:' + pack);
@@ -1926,6 +1922,7 @@ async function retryRestoration() {
                 live = new LiveGift(api, id);
             if (live.id !== id)
                 throw new GiftApiError('session_identity_mismatch', 0);
+            packConfirmed = true;
         }
         if (params.has('gift_order_session')) {
             const api = new GiftBackend((url, init) => fetch(url, init));
@@ -2000,6 +1997,14 @@ async function retryRestoration() {
             if (suggestedView)
                 view = suggestedView;
             restoreView(state.value);
+            if (packConfirmed) {
+                params.delete('gift_pack_session');
+                const u = new URL(location.href);
+                u.searchParams.delete('gift_pack_session');
+                window.history.replaceState(null, '', u);
+                if (state.value.nextBatch.kind === 'paid' && !generationBatch)
+                    view = 'effects';
+            }
             render();
             void resumeStalledBatches();
             await resumeCompositionWork(true);

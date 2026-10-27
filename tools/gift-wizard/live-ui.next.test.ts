@@ -811,3 +811,38 @@ test('Collection opens directly in Studio without a second session restore',asyn
  assert.equal(win.location.search,'?sessionId=project');assert(!calls.some(url=>url.endsWith('/sessions/project')));
  assert(!win.document.getElementById('screen').hasAttribute('aria-busy'));dom.window.close();
 });
+
+test('paid pack restores effect selection instead of the stale purchase screen',async()=>{
+ const s:any=project('none');s.nextBatch={kind:'paid'};s.entitlement.freeAvailable=false;s.entitlement.paidPacksAvailable=1;
+ s.resume={sessionId:'project',view:'more',effectIds:[],history:[]};
+ const {win,dom}=await boot('sessionId=project',s);
+ assert.equal(win.document.getElementById('screen').dataset.view,'effects');
+ assert.equal(win.document.getElementById('primary').textContent.includes('Six More'),false);dom.window.close();
+});
+test('verified pack return overrides saved more view without generating or charging again',async()=>{
+ const s:any=project('none');s.nextBatch={kind:'paid'};s.entitlement.paidPacksAvailable=1;
+ s.resume={sessionId:'project',view:'more',effectIds:[],history:[]};s.storage={'liten-gift-pack:cs_test_paid':'project'};
+ s.route=(url:string)=>url.endsWith('/preview-pack/confirm')?{confirmed:true,paidPacksAvailable:1}:null;
+ const {win,calls,dom}=await boot('gift_pack_session=cs_test_paid',s);
+ assert(calls.some(x=>x.endsWith('/preview-pack/confirm')));
+ assert.equal(win.document.getElementById('screen').dataset.view,'effects');
+ assert.equal(new URL(win.location.href).searchParams.has('gift_pack_session'),false);
+ assert.equal(calls.some(x=>x.endsWith('/batches')||x.endsWith('/preview-pack/checkout')),false);dom.window.close();
+});
+test('legacy photo review has no recipient gate',async()=>{
+ const s:any=project('none');s.source.photoUrl='https://liten.invalid/source.jpg';
+ const {win,dom}=await boot('sessionId=project',s);win.navigate('photo');
+ assert.equal(win.document.querySelector('[name=recipient]'),null);
+ assert.equal(win.document.getElementById('primary').disabled,false);
+ win.document.getElementById('primary').click();assert.equal(win.document.getElementById('screen').dataset.view,'effects');dom.window.close();
+});
+
+test('unconfirmed pack return stays pending and cannot grant effects access',async()=>{
+ const s:any=project('none');s.nextBatch={kind:'payment_required',amountCents:299,currency:'USD'};
+ s.storage={'liten-gift-pack:cs_test_pending':'project'};
+ s.route=(url:string)=>url.endsWith('/preview-pack/confirm')?{confirmed:false,paidPacksAvailable:0}:null;
+ const {win,calls,dom}=await boot('gift_pack_session=cs_test_pending',s);
+ assert.equal(win.document.getElementById('screen').dataset.view,'payment');
+ assert(win.document.getElementById('screen').textContent.includes('Checking your payment'));
+ assert.equal(calls.some(x=>x.endsWith('/sessions/project')||x.endsWith('/batches')),false);dom.window.close();
+});
