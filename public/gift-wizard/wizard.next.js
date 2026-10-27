@@ -571,7 +571,7 @@ function renderProducts() {
         $('shopping-favorite').onclick = () => live?.session?.entrance === 'collection' ? location.assign('/collection?from=' + live.session.source.series) : go('review');
     $('back').hidden = true;
     mountStudio($('screen'), {
-        products: studioProducts, state: studioState, navigationHost: $('left'), configurationHost: $('right'),
+        products: studioProducts, state: studioState, productContinue: true, navigationHost: $('left'), configurationHost: $('right'),
         previewHtml: (p, o) => configurationPreview(products.find(x => x.id === p.id), o),
         canAdd: (p, o) => productPreviewReady(products.find(x => x.id === p.id), o),
         onChange: s => { studioState = s; activeProduct = s.productId; size = s.size; copies = s.copies; rememberView(); },
@@ -1288,7 +1288,7 @@ function renderPivotProducts() {
     $('back').hidden = true;
     const familyOrder = ['fine_art', 'premium', 'framed', 'mug', 'matted', 'canvas', 'framed_canvas', 'card'];
     const choices = [...products].sort((a, b) => familyOrder.indexOf(a.id) - familyOrder.indexOf(b.id)).map(p => ({ ...p, unavailableOptions: unavailableCatalogOptions.get(p.id), image: beautyPhoto({ id: p.id, image: asset(p.image) }), options: p.options.filter(o => ownedStudio() || productAvailability.has(p.id + ':' + o.size) || giftCompositionEligibility(p, o, pivotSubjectCount()).allowed) }));
-    mountStudio($('screen'), { products: choices, state: studioState, navigationHost: $('left'), configurationHost: $('right'),
+    mountStudio($('screen'), { products: choices, state: studioState, productContinue: true, navigationHost: $('left'), configurationHost: $('right'),
         sizeHeading: 'Choose a Size to Continue', requireSizeClick: true, showCatalogAspect: p => p.id !== 'mug', detailsIntroHtml: (p, o) => '<h3>Your Product</h3>' + (o.familyNote ? '<div class="product-guidance"><p>' + esc(p.id === 'mug' ? o.familyNote.replace(' with a full image wrap', '') : o.familyNote) + '</p></div>' : ''), detailsHtml: (p, o) => detailPhotograph(p, o), configurationHtml: (p, o) => mugConfiguration(p) + frameConfiguration(p, o), onConfiguration: color => { if (color.startsWith('mug:')) {
             const composition = color.slice(4);
             if (mugOptions().some(o => o.supported && o.composition === composition)) {

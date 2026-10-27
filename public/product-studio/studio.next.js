@@ -39,7 +39,7 @@ export function mountStudio(host, a) {
         media.innerHTML = a.detailsHtml && s.step !== 'product' ? a.detailsHtml(p, o) : s.step === 'review' && p.available && o ? a.previewHtml(p, o) : photo(p.image, p.label);
         let body = '';
         if (s.step === 'product') {
-            body = '<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">' + a.products.map(x => '<button type="button" data-feature="' + esc(x.id) + '" aria-pressed="' + (x.id === s.productId) + '">' + photo(x.image, x.label) + '<span>' + esc(x.label) + '</span><small>' + (x.available && x.options.length ? 'From ' + money(Math.min(...x.options.map(o => o.retailCents))) : 'Not currently available') + '</small></button>').join('') + '</div>';
+            body = '<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">' + a.products.map(x => '<button type="button" data-feature="' + esc(x.id) + '" aria-pressed="' + (x.id === s.productId) + '">' + photo(x.image, x.label) + '<span>' + esc(x.label) + '</span><small>' + (x.available && x.options.length ? 'From ' + money(Math.min(...x.options.map(o => o.retailCents))) : 'Not currently available') + '</small></button>').join('') + '</div>' + (a.productContinue ? '<button type="button" class="primary" data-product-continue ' + (!p.available || !p.options.length ? 'disabled' : '') + '>Continue</button>' : '');
         }
         else if (!p.available || !o) {
             body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p role="status">Not currently available</p>' + (p.unavailableOptions || []).map(x => '<p class="small">' + esc(x.label) + ' · ' + esc(x.reason) + '</p>').join('');
@@ -73,7 +73,16 @@ export function mountStudio(host, a) {
             else
                 a.configurationHost.append(panel);
         }
-        panel.querySelectorAll('[data-feature]').forEach(b => b.onclick = () => { commit(); s.productId = b.dataset.feature; const d = s.drafts[s.productId]; s.size = d?.size || ''; s.copies = d?.copies || 1; advance('size'); });
+        panel.querySelectorAll('[data-feature]').forEach(b => b.onclick = () => { commit(); s.productId = b.dataset.feature; const d = s.drafts[s.productId]; s.size = d?.size || ''; s.copies = d?.copies || 1; if (a.productContinue) {
+            commit();
+            draw();
+        }
+        else
+            advance('size'); });
+        const proceed = panel.querySelector('[data-product-continue]');
+        if (proceed)
+            proceed.onclick = () => { if (p.available && p.options.length)
+                advance('size'); };
         panel.querySelectorAll('[data-aspect]').forEach(b => b.onclick = () => { const next = p.options.find(x => aspect(x) === b.dataset.aspect && x.compatible !== false) || p.options.find(x => aspect(x) === b.dataset.aspect); if (next) {
             s.size = next.size;
             commit();

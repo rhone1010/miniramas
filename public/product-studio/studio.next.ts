@@ -10,7 +10,7 @@ export interface StudioAdapter {
  detailsIntroHtml?:(product:StudioProduct,option:StudioOption)=>string;detailsHtml?:(product:StudioProduct,option:StudioOption|undefined)=>string;sizeHeading?:string;requireSizeClick?:boolean;utilityHtml?:string;addLabel?:string;busy?:boolean;
  showCatalogAspect?:(product:StudioProduct)=>boolean;
  configurationHtml?:(product:StudioProduct,option:StudioOption)=>string;onConfiguration?:(value:string)=>void;
- navigationHost?:HTMLElement;configurationHost?:HTMLElement;
+ productContinue?:boolean;navigationHost?:HTMLElement;configurationHost?:HTMLElement;
 }
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
@@ -43,7 +43,7 @@ export function mountStudio(host:HTMLElement,a:StudioAdapter){
   media.innerHTML=a.detailsHtml&&s.step!=='product'?a.detailsHtml(p,o):s.step==='review'&&p.available&&o?a.previewHtml(p,o):photo(p.image,p.label);
   let body='';
   if(s.step==='product'){
-   body='<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">'+a.products.map(x=>'<button type="button" data-feature="'+esc(x.id)+'" aria-pressed="'+(x.id===s.productId)+'">'+photo(x.image,x.label)+'<span>'+esc(x.label)+'</span><small>'+(x.available&&x.options.length?'From '+money(Math.min(...x.options.map(o=>o.retailCents))):'Not currently available')+'</small></button>').join('')+'</div>';
+   body='<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">'+a.products.map(x=>'<button type="button" data-feature="'+esc(x.id)+'" aria-pressed="'+(x.id===s.productId)+'">'+photo(x.image,x.label)+'<span>'+esc(x.label)+'</span><small>'+(x.available&&x.options.length?'From '+money(Math.min(...x.options.map(o=>o.retailCents))):'Not currently available')+'</small></button>').join('')+'</div>'+(a.productContinue?'<button type="button" class="primary" data-product-continue '+(!p.available||!p.options.length?'disabled':'')+'>Continue</button>':'');
   }else if(!p.available||!o){
    body='<h2 tabindex="-1">'+esc(p.label)+'</h2><p role="status">Not currently available</p>'+(p.unavailableOptions||[]).map(x=>'<p class="small">'+esc(x.label)+' · '+esc(x.reason)+'</p>').join('');
   }else if(s.step==='size'){
@@ -63,7 +63,8 @@ export function mountStudio(host:HTMLElement,a:StudioAdapter){
   if(a.navigationHost)a.navigationHost.insertBefore(backButton,a.navigationHost.querySelector('#new-gift'))
   host.querySelector<HTMLElement>('.product-studio')!.dataset.step=s.step;
   if(a.configurationHost){if(s.step==='product')host.querySelector('.product-studio')!.append(panel);else a.configurationHost.append(panel)}
-  panel.querySelectorAll<HTMLButtonElement>('[data-feature]').forEach(b=>b.onclick=()=>{commit();s.productId=b.dataset.feature!;const d=s.drafts[s.productId];s.size=d?.size||'';s.copies=d?.copies||1;advance('size')});
+  panel.querySelectorAll<HTMLButtonElement>('[data-feature]').forEach(b=>b.onclick=()=>{commit();s.productId=b.dataset.feature!;const d=s.drafts[s.productId];s.size=d?.size||'';s.copies=d?.copies||1;if(a.productContinue){commit();draw()}else advance('size')});
+  const proceed=panel.querySelector<HTMLButtonElement>('[data-product-continue]');if(proceed)proceed.onclick=()=>{if(p.available&&p.options.length)advance('size')};
   panel.querySelectorAll<HTMLButtonElement>('[data-aspect]').forEach(b=>b.onclick=()=>{const next=p.options.find(x=>aspect(x)===b.dataset.aspect&&x.compatible!==false)||p.options.find(x=>aspect(x)===b.dataset.aspect);if(next){s.size=next.size;commit();draw()}});
   panel.querySelectorAll<HTMLButtonElement>('[data-size]').forEach(b=>b.onclick=()=>{const selected=p.options.find(x=>x.size===b.dataset.size)!;s.size=optionChoices(p,selected).find(x=>x.compatible!==false)!.size;advance(hasChoices(p,selected)?'options':'review')});
   panel.querySelectorAll<HTMLButtonElement>('[data-option-key]').forEach(b=>b.onclick=()=>{const next=optionChoices(p,o!).find(x=>x.compatible!==false&&x.attributes?.[b.dataset.optionKey!]===b.dataset.optionValue);if(next){s.size=next.size;commit();draw()}});
