@@ -556,3 +556,21 @@ describe('purchase eligibility is separate from mockup photography', () => {
     expect(cov.filter(c => c.scene).map(c => c.productId).sort()).toEqual(expected.sort()); expect(cov.filter(c => !c.scene).length).toBe(cov.length - expected.length)
   })
 })
+
+describe('a legacy mug is frozen with the layout it will be made in', () => {
+  const MUG = [{ lineId: 'm', productId: 'mug:11oz', copies: 1 }, { lineId: 'a', productId: 'fine_art:8x8', copies: 1 }]
+  it('a newly configured mug is frozen as mug_single_panel_v2; other products carry nothing', async () => {
+    const r = rig(); const sid = await sessionWithLines(r, MUG)
+    await checkout(r, sid)
+    const items = [...r.store.orders.values()][0].items as any[]
+    expect(items[0].frozen.mugLayout).toBe('mug_single_panel_v2'); expect(items[0].frozen.product.family).toBe('mug')
+    expect(items[1].frozen.mugLayout).toBeUndefined()
+  })
+  it('a snapshot taken earlier is kept exactly: a mug frozen before layouts existed is never switched to the new layout by a later checkout call', async () => {
+    const r = rig(); const sid = await sessionWithLines(r, MUG)
+    await checkout(r, sid)
+    const order = [...r.store.orders.values()][0]; delete (order.items[0].frozen as any).mugLayout          // the shape of an order frozen before this change
+    await checkout(r, sid)
+    expect(([...r.store.orders.values()][0].items[0].frozen as any).mugLayout).toBeUndefined()
+  })
+})

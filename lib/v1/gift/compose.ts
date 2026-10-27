@@ -28,6 +28,8 @@ import { GiftError, fromStoreError, generateGated, getSessionView, owned, type G
 import { StoreError, byNewest, correctionUsed, finalizedAt, type CompositionJobKey, type CompositionRec, type OrderLineRec, type PreviewRec, type SessionRec } from './store'
 import type { SessionView } from './types'
 import { correctGenerationLine } from './generations'
+import { isLegacyPreviewSession, layoutOfPlan, legacyMugLayoutFor, mugLegacyPlanFields } from './mug-layout'
+import type { MugSingleLayout } from '../print/production-profiles'
 
 async function selectedPreview(deps: GiftDeps, rec: SessionRec): Promise<PreviewRec> {
   if (!rec.artwork_preview_id) throw new GiftError('artwork_not_selected')
@@ -93,7 +95,7 @@ async function stage<T>(name: 'generate' | 'store_generation' | 'compose' | 'wat
 /** The failing stage and message of an error from composeGroup, as one log line (no secrets: provider messages only). */
 export const composeFailure = (e: unknown) => ({ stage: (e as { stage?: string } | null)?.stage ?? 'unknown', code: e instanceof GiftError ? e.code : undefined, message: String(e instanceof Error ? e.message : e).slice(0, 300) })
 
-async function composeGroup(deps: GiftDeps, rec: SessionRec, preview: PreviewRec, product: CanonicalProduct, plan: CompositionPlan, master: Buffer, slot: string): Promise<GroupFiles> {
+async function composeGroup(deps: GiftDeps, rec: SessionRec, preview: PreviewRec, product: CanonicalProduct, plan: CompositionPlan, master: Buffer, slot: string, mugLayout: MugSingleLayout | null = null): Promise<GroupFiles> {
   if (!deps.compose) throw new GiftError('composition_failed')
   let source = master
   let generationMode: GroupFiles['generationMode'] = 'none'
@@ -118,7 +120,7 @@ async function composeGroup(deps: GiftDeps, rec: SessionRec, preview: PreviewRec
     }
     generationMode = useReference ? 'favorite_reference' : 'photo_regeneration'
   }
-  const made = await stage('compose', () => deps.compose!({ masterB64: source.toString('base64'), size: product.size as PrintSize, finish: product.family as PrintFinish }))
+  const made = await stage('compose', () => deps.compose!({ masterB64: source.toString('base64'), size: product.size as PrintSize, finish: product.family as PrintFinish, ...(mugLayout ? { mugLayout } : {}) }))
   if (!compositionFitsProduct(made, product)) throw new GiftError('composition_geometry_mismatch')      // never store a file of the wrong shape for what was bought
   const marked = await stage('watermark', () => deps.watermark(made.image.toString('base64')))              // the customer's view of a clean composition: watermarked, fails closed
   await stage('store', async () => { await deps.storage.put(`${base}.png`, made.image, 'image/png'); await deps.storage.put(`${base}.jpg`, marked, 'image/jpeg') })
@@ -172,8 +174,12 @@ export async function ensureCompositions(deps: GiftDeps, userId: string, session
   if (!master) throw new GiftError('generation_unavailable')
   let failed = 0
   for (const g of groups) {
-    // Files already made for this requirement and this artwork (by another line, or an earlier call) are reused.
-    const existing = comps.find(c => c.preview_id === preview.id && c.geometry_key === g.geometryKey && c.attempt === 1 && c.composed_path && c.preview_path && c.status !== 'failed' && compositionFitsProduct(c, g.items[0].product))
+    // A legacy mug is composed in the layout its record says (mug-layout.ts): a newly configured one in mug_single_panel_v2, one sold or made earlier in the layout it already has. Lines of one group never mix layouts.
+    const layouts = new Set(g.items.map(it => (it.product.family === 'mug' && isLegacyPreviewSession(rec) ? legacyMugLayoutFor({ item: scope.order?.items[it.line.line_index] ?? null, composition: active(comps, it.line.line_id, preview.id) ?? null }) : null)))
+    if (layouts.size > 1) { failed++; continue }
+    const layout = [...layouts][0] ?? null
+    // Files already made for this requirement and this artwork (by another line, or an earlier call) are reused, in the same layout only.
+    const existing = comps.find(c => c.preview_id === preview.id && c.geometry_key === g.geometryKey && c.attempt === 1 && c.composed_path && c.preview_path && c.status !== 'failed' && compositionFitsProduct(c, g.items[0].product) && layoutOfPlan(c.plan) === layout)
     let files: GroupFiles | null = existing ? { image: existing.composed_path!, preview: existing.preview_path!, width: existing.width ?? 0, height: existing.height ?? 0, fit: ((existing.plan as { fit?: GroupFiles['fit'] }).fit ?? 'exact'), outpainted: !!(existing.plan as { outpainted?: boolean }).outpainted, generationMode: existing.generation_mode, nb21Calls: 0, sha256: typeof (existing.plan as { artworkSha256?: unknown }).artworkSha256 === 'string' ? (existing.plan as { artworkSha256: string }).artworkSha256 : '' } : null
     let claim: CompositionJobKey | null = null
     if (!files) {
@@ -182,7 +188,7 @@ export async function ensureCompositions(deps: GiftDeps, userId: string, session
       const c = await deps.store.claimComposition({ sessionId: rec.id, previewId: preview.id, geometryKey: g.geometryKey, lineIds: g.items.map(it => it.line.line_id), method: g.plan.method, ttlMs: COMPOSITION_LEASE_MS, maxAttempts: COMPOSITION_MAX_ATTEMPTS, nowMs: (deps.clock ?? Date.now)() })
       if (!c.token) { if (c.reason !== 'in_progress') failed++; continue }
       claim = { sessionId: rec.id, previewId: preview.id, geometryKey: g.geometryKey, token: c.token }
-      try { files = await composeGroup(deps, rec, preview, g.items[0].product, g.plan, master, g.geometryKey) }
+      try { files = await composeGroup(deps, rec, preview, g.items[0].product, g.plan, master, layout ? g.geometryKey + '-' + layout : g.geometryKey, layout) }
       catch (e) { await deps.store.failComposition({ ...claim, code: e instanceof GiftError ? e.code : 'composition_error' }).catch(() => {}); if (e instanceof GiftError && e.code === 'age_restricted') throw e; failed++; continue }
     }
     let creatorId: string | null = existing?.id ?? null
@@ -190,7 +196,7 @@ export async function ensureCompositions(deps: GiftDeps, userId: string, session
       try {
         // A superseded first attempt for this line and artwork may exist (the favorite was switched away and back, or the product changed): the new row takes the next repair_seq.
         const priorSeq = comps.filter(c => c.line_id === it.line.line_id && c.preview_id === preview.id && c.attempt === 1).map(c => c.repair_seq ?? 0)
-        const row = await deps.store.insertComposition({ ...recordFor(rec, preview, it.line, 1, g.plan, files, creatorId, creatorId === null, { sku: it.product.sku, ...finishOf(rec, it.product, it.line.line_id) }), ...(priorSeq.length ? { repair_seq: Math.max(...priorSeq) + 1 } : {}) })
+        const row = await deps.store.insertComposition({ ...recordFor(rec, preview, it.line, 1, g.plan, files, creatorId, creatorId === null, { sku: it.product.sku, ...finishOf(rec, it.product, it.line.line_id), ...(layout ? mugLegacyPlanFields(layout) : {}) }), ...(priorSeq.length ? { repair_seq: Math.max(...priorSeq) + 1 } : {}) })
         creatorId ??= row.id
       } catch { /* a concurrent call already recorded this line: the unique key makes the repeat harmless */ }
     }
@@ -229,8 +235,9 @@ export async function correctLine(deps: GiftDeps, userId: string, sessionId: str
   const plan = correctionPlanFor(product, ctxOf(rec), basePlan) ?? basePlan                // a deterministic line gets one generated adaptation when one is reachable
   const fallback = basePlan.method === 'deterministic' && plan.method === 'generated'
   let files: GroupFiles
-  try { files = await composeGroup(deps, rec, preview, product, plan, master, `${lineId}-2`) } catch (e) { if (e instanceof GiftError) throw e; throw new GiftError('composition_failed') }
-  try { await deps.store.insertComposition(recordFor(rec, preview, line, 2, plan, files, null, true, { sku: product.sku, ...finishOf(rec, product, lineId), ...(fallback ? { correctionFallbackFrom: 'deterministic' } : {}) })) } catch (e) { fromStoreError(e); throw new GiftError('composition_failed') }
+  const layout = product.family === 'mug' && isLegacyPreviewSession(rec) ? legacyMugLayoutFor({ item: scope.order?.items[line.line_index] ?? null, composition: current }) : null          // the correction is made in the layout the line already has
+  try { files = await composeGroup(deps, rec, preview, product, plan, master, `${lineId}-2`, layout) } catch (e) { if (e instanceof GiftError) throw e; throw new GiftError('composition_failed') }
+  try { await deps.store.insertComposition(recordFor(rec, preview, line, 2, plan, files, null, true, { sku: product.sku, ...finishOf(rec, product, lineId), ...(layout ? mugLegacyPlanFields(layout) : {}), ...(fallback ? { correctionFallbackFrom: 'deterministic' } : {}) })) } catch (e) { fromStoreError(e); throw new GiftError('composition_failed') }
   if (scope.phase === 'purchased') { try { await deps.store.useCorrection(rec.id, userId, lineId) } catch (e) { fromStoreError(e) } }        // a draft has no order line; its attempt-2 row is the record
   await deps.store.patchComposition(current.id, { status: 'superseded' })
   await removeMockupFile(deps, current)                          // the superseded composition's mockup is stale: its file goes, a new identity renders the new one
@@ -330,7 +337,7 @@ export async function approveOrder(deps: GiftDeps, userId: string, sessionId: st
 }
 
 /** A real composition, via the existing Print Shop step: extends by outpaint or mirror inside geometry.ts limits, never crops. */
-export async function composeWithPrintShop(i: { masterB64: string; size: PrintSize; finish: PrintFinish }) {
+export async function composeWithPrintShop(i: { masterB64: string; size: PrintSize; finish: PrintFinish; mugLayout?: MugSingleLayout }) {
   if (i.finish === 'mug' || i.finish === 'card') return composePanelWithPrintShop(i)
   const { prepareComposition } = await import('../print/asset-pipeline')
   const original = await sharp(Buffer.from(i.masterB64, 'base64')).rotate().metadata()
@@ -428,10 +435,10 @@ export async function repairLine(deps: GiftDeps, input: { operator: string; user
     if (!files) {
       const master = await deps.storage.get(preview.master_path!)
       if (!master) throw new GiftError('generation_unavailable')
-      try { files = await composeGroup(deps, rec, preview, product, plan, master, slot) } catch (e) { console.error('gift_repair_compose_failed', JSON.stringify({ sessionId: rec.id, lineId: line.line_id, ...composeFailure(e) })); if (e instanceof GiftError) throw e; throw new GiftError('composition_failed') }
+      try { files = await composeGroup(deps, rec, preview, product, plan, master, slot, layoutOfPlan(current.plan)) } catch (e) { console.error('gift_repair_compose_failed', JSON.stringify({ sessionId: rec.id, lineId: line.line_id, ...composeFailure(e) })); if (e instanceof GiftError) throw e; throw new GiftError('composition_failed') }
     }
     const row = await deps.store.insertComposition({
-      ...recordFor(rec, preview, line, current.attempt, plan, files, null, true, { sku: product.sku, repair: { of: current.id, seq, operator: input.operator, reason: 'geometry_mismatch', at: new Date(now()).toISOString(), ...(reusedFiles ? { reusedFiles: true } : {}) } }),
+      ...recordFor(rec, preview, line, current.attempt, plan, files, null, true, { sku: product.sku, ...(layoutOfPlan(current.plan) ? mugLegacyPlanFields(layoutOfPlan(current.plan)!) : {}), repair: { of: current.id, seq, operator: input.operator, reason: 'geometry_mismatch', at: new Date(now()).toISOString(), ...(reusedFiles ? { reusedFiles: true } : {}) } }),
       repair_seq: seq,
     })
     await deps.store.completeRepair({ ...ids, token, oldId: current.id, newId: row.id, note: { repairedBy: input.operator }, nowMs: now() })
@@ -448,10 +455,11 @@ export async function repairLine(deps: GiftDeps, input: { operator: string; user
  * The mug and the card: the composition is the PANEL picture (a 1:1 face panel, or the 5:7 card front), at the panel's exact shape, extended by outpaint inside the
  * approved bound or by reflection and never cropped. The wrap and the spread are built around it later (print file and mockup both use product-layout.ts).
  */
-async function composePanelWithPrintShop(i: { masterB64: string; size: PrintSize; finish: PrintFinish }) {
+async function composePanelWithPrintShop(i: { masterB64: string; size: PrintSize; finish: PrintFinish; mugLayout?: MugSingleLayout }) {
   const { preparePanelComposition } = await import('../print/asset-pipeline')
-  const { CARD, MUG } = await import('../print/production-profiles')
-  const panel = i.finish === 'mug' ? { w: MUG.panel.w, h: MUG.panel.h } : { w: CARD.frontTrim.w, h: CARD.frontTrim.h }
+  const { CARD, MUG, MUG_SINGLE_PANEL_SHAPES } = await import('../print/production-profiles')
+  // A mug in the single-panel layout is the layout's own square (v2: 1034); every other mug keeps the original panel, and the card its front.
+  const panel = i.finish === 'mug' ? (i.mugLayout ? { ...MUG_SINGLE_PANEL_SHAPES[i.mugLayout].square } : { w: MUG.panel.w, h: MUG.panel.h }) : { w: CARD.frontTrim.w, h: CARD.frontTrim.h }
   const c = await preparePanelComposition({ imageB64: i.masterB64, panel })
   return { image: await sharp(c.working).png().toBuffer(), width: c.width, height: c.height, fit: c.fit, outpainted: c.outpainted }
 }

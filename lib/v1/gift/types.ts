@@ -512,14 +512,15 @@ export type ProductPreviewView =
       url: string; urlExpiresAt: string; width: number; height: number; cached: boolean
       watermarked: true; productionPrintFile: false; purchaseAuthorization: false
       /**
-       * Present only for a request with `generationId` (the product-first journey). `beauty` says which display-only beauty photograph (public/gift-wizard/beauty-scenes) may show THIS configuration and
+       * Present for a request with `generationId` (the product-first journey) and, for a LEGACY request (no generationId), only for a mug in the single-panel layout `mug_single_panel_v2`: a mug that is new and unpaid, or that
+       * was sold or composed in that layout. A legacy mug made before layouts were recorded keeps its old layout and gets neither field. `beauty` says which display-only beauty photograph (public/gift-wizard/beauty-scenes) may show THIS configuration and
        * why not otherwise; `beautyInput` is the exact artwork the browser must composite into that photograph's mask: the customer's generation for this product (flat products, the card), or for the mug the
        * 2670:1110 full-wrap VIEW (rolled so the primary face is in the middle). Watermarked, signed, never the print file, never a rendered photograph, never the mug's raw 2670 x 1034 band.
        */
       beauty?: import('./beauty-scenes').BeautyRouting
       /** The frame colour this preview was made for (frame products; null otherwise). Part of the cache key: another colour is another preview. */
       frameColor?: string | null
-      beautyInput?: { kind: 'generation_picture' | 'mug_full_wrap_view'; url: string; urlExpiresAt: string; width: number; height: number; aspect: number; generationId: string; sha256: string; /** Mugs: the one panel's exact place in this view (viewRectPx) and in the print file (rectPx); the reverse is white. */ placement?: import('../print/production-profiles').MugSinglePanelPlacement } | null
+      beautyInput?: { kind: 'generation_picture' | 'mug_full_wrap_view'; url: string; urlExpiresAt: string; width: number; height: number; aspect: number; /** Product-first requests: the generation this input is. Absent on a legacy request, which carries `favoriteId` (the selected favorite the mug was shaped from) instead and has no sha256. */ generationId?: string; sha256?: string; favoriteId?: string; /** Mugs: the one panel's exact place in this view (viewRectPx) and in the print file (rectPx); the reverse is white. */ placement?: import('../print/production-profiles').MugSinglePanelPlacement } | null
     } & PreviewRepresentation
   | {
       contractVersion: typeof GIFT_CONTRACT_VERSION; status: 'adaptation_required'; reason: 'shape_needs_composition'; sessionId: string; productId: string; sku: string; favoriteId: string

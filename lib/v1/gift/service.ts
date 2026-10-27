@@ -96,7 +96,7 @@ export interface GiftDeps {
   /** Baked-watermark customer preview (JPEG) from the clean master. Must fail rather than return an unmarked image. */
   watermark(masterB64: string): Promise<Buffer>
   /** One product composition of the selected master: background extension only, never a crop (compose.ts). */
-  compose?(input: { masterB64: string; size: import('../print/sku-map').PrintSize; finish: import('../print/sku-map').PrintFinish }): Promise<{ image: Buffer; width: number; height: number; fit: 'exact' | 'resample' | 'extend'; outpainted: boolean }>
+  compose?(input: { masterB64: string; size: import('../print/sku-map').PrintSize; finish: import('../print/sku-map').PrintFinish; /** A legacy mug in the single-panel layout: the panel is that layout's square (1034), not the old two-face panel (910). */ mugLayout?: import('../print/production-profiles').MugSingleLayout }): Promise<{ image: Buffer; width: number; height: number; fit: 'exact' | 'resample' | 'extend'; outpainted: boolean }>
   /** The existing Node/Sharp product-mockup compositor behind one server-owned boundary (mockup.ts). Absent: the mockup endpoint answers 503. */
   mockup?: import('./mockup').MockupRenderer
   /** My Collection: resolves an artwork the customer owns (ownership checked again in the database). Absent: the from-collection entrance answers 503. */

@@ -14,6 +14,7 @@ import type Stripe from 'stripe'
 import { createBrandedSession } from '@/lib/store/stripe-branding'
 import { allProducts, catalogVersion } from '../print/catalog'
 import { compositionFitsProduct, freezeLine, type CompositionPin } from './frozen'
+import { MUG_SINGLE_PANEL_V2 } from '../print/production-profiles'
 import { generationTargetFor } from './generations'
 import { resolveFrameColor, withFrameColor } from './frame-colors'
 import { planContextFor, planFor } from './composition-plan'
@@ -169,7 +170,7 @@ export async function createGiftCheckout(
     return {
       renderId, renderUrl: '', size: x.product.size as PrintSize, finish: x.product.family as PrintFinish,
       copies: x.line.copies, sku: x.product.sku, retailCents: x.product.retailCents!,
-      frozen: { ...((kept && kept.renderId === renderId && kept.sku === x.product.sku && kept.frozen && (kept.frozen as { product?: { attributes?: Record<string, string> } }).product?.attributes?.color === x.product.attributes.color ? kept.frozen : freezeLine(x.product, (deps.now ?? Date.now)(), frozenVersion)) as object),
+      frozen: { ...((kept && kept.renderId === renderId && kept.sku === x.product.sku && kept.frozen && (kept.frozen as { product?: { attributes?: Record<string, string> } }).product?.attributes?.color === x.product.attributes.color ? kept.frozen : freezeLine(x.product, (deps.now ?? Date.now)(), frozenVersion, x.product.family === 'mug' && rec.flow !== 'generations' && !rec.collection_preview_id && !pins.has(x.line.lineId) ? { mugLayout: MUG_SINGLE_PANEL_V2 } : {})) as object),
                 ...(pins.has(x.line.lineId) ? { composition: pins.get(x.line.lineId) } : { composition: undefined }) },
     }
   })

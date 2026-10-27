@@ -34,6 +34,8 @@ export interface CompositionPin { compositionId: string; previewId: string; atte
 export interface FrozenLine {
   /** Present only on orders sold after compositions were reviewed before payment. */
   composition?: CompositionPin
+  /** A mug sold from a legacy (six-preview) session and newly configured when it was frozen: the layout it will be composed and printed in ('mug_single_panel_v2'). Absent on every earlier order, which keeps the two-face layout. Never rewritten once frozen. */
+  mugLayout?: string
   snapshotVersion: typeof FROZEN_SNAPSHOT_VERSION
   /** ISO time the snapshot was taken (checkout). */
   frozenAt: string
@@ -43,8 +45,8 @@ export interface FrozenLine {
   product: CanonicalProduct
 }
 
-export function freezeLine(product: CanonicalProduct, nowMs: number, version: string = catalogVersion()): FrozenLine {
-  return { snapshotVersion: FROZEN_SNAPSHOT_VERSION, frozenAt: new Date(nowMs).toISOString(), catalogVersion: version, product: structuredClone(product) }
+export function freezeLine(product: CanonicalProduct, nowMs: number, version: string = catalogVersion(), extra: { mugLayout?: string } = {}): FrozenLine {
+  return { snapshotVersion: FROZEN_SNAPSHOT_VERSION, frozenAt: new Date(nowMs).toISOString(), catalogVersion: version, product: structuredClone(product), ...(extra.mugLayout ? { mugLayout: extra.mugLayout } : {}) }
 }
 
 /**

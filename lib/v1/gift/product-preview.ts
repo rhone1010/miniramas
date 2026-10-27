@@ -31,6 +31,8 @@ import { STORAGE } from './policy'
 import { compositionOfKey, generationShapeOf, geometryKeysOf } from './generations'
 import { MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugSinglePanelPlacement, type MugSingleLayout } from '../print/production-profiles'
 import { resolveBeautyScene } from './beauty-scenes'
+import { isLegacyPreviewSession, legacyMugLayoutFor } from './mug-layout'
+import { byNewest } from './store'
 import { resolveFrameColor, withFrameColor } from './frame-colors'
 import { noScenePresentation, representationFields } from './presentation'
 import { GIFT_CONTRACT_VERSION, type ProductPreviewView, type SceneRefusalView } from './types'
@@ -121,7 +123,17 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   }
 
   const existingLayout = generation && product.family === 'mug' ? (await deps.store.listCompositions(rec.id).catch(() => [])).find(c => c.generation_id === generation!.id)?.plan.layout : undefined
-  const mugLayout: MugSingleLayout | null = generation && product.family === 'mug' ? (isMugSingleLayout(existingLayout) ? existingLayout : MUG_SINGLE_PANEL_V2) : null
+  let mugLayout: MugSingleLayout | null = generation && product.family === 'mug' ? (isMugSingleLayout(existingLayout) ? existingLayout : MUG_SINGLE_PANEL_V2) : null
+  if (!generation && product.family === 'mug' && isLegacyPreviewSession(rec)) {
+    // LEGACY request (no generation): a mug that is new and unpaid is shown in the one approved layout, mug_single_panel_v2 (one picture on the front face, white elsewhere: no wash, nothing duplicated). A mug that is already
+    // on an order, or already has a composition, keeps the layout its record says (mug-layout.ts; null = the old two-face layout, rendered exactly as before).
+    const at = rec.lines.findIndex(l => l.productId === product.productId)
+    const order = rec.order_id ? await deps.store.getOrder(rec.order_id).catch(() => null) : null
+    const line = at >= 0 ? rec.lines[at] : null
+    const composition = line ? (await deps.store.listCompositions(rec.id).catch(() => [])).filter(c => c.line_id === line.lineId && c.preview_id === rec.artwork_preview_id && (c.status === 'ready' || c.status === 'approved')).sort(byNewest)[0] ?? null : null
+    mugLayout = legacyMugLayoutFor({ item: order && at >= 0 ? order.items[at] ?? null : null, composition })
+  }
+  const wantsBeauty = !!generation || !!mugLayout                                         // the beauty input is the exact single-panel view: product-first requests, and legacy mugs in the single-panel layout
 
   // which renderer: the photographic scene when one truthfully shows this configuration, else the calibrated renderer (scenes.ts / mockup.ts decide, exactly as for a purchased line)
   const scenes = process.env.GIFT_SCENE_MOCKUPS !== '0' ? deps.mockup.scenes : undefined
@@ -146,21 +158,21 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
       : { ...base, status: 'ready', sku: product.sku, renderer: r.renderer, ...representationFields(r.renderer), sceneId: r.sceneId, fit: r.fit, width: r.width, height: r.height, cached: r.cached, ...s, ...meta, sceneRefusal: r.renderer === 'scene' ? null : sceneRefusal }
 
   // The beauty input (product-first requests only): what the browser composites into the display-only beauty photograph. Stored beside the preview under the same identity.
-  const beauty = generation ? resolveBeautyScene(product, frameColor) : undefined
+  const beauty = wantsBeauty ? resolveBeautyScene(product, frameColor) : undefined
   const inputPath = `${STORAGE.productPreviewDir(rec.id)}${product.productId.replace(/[^\w-]/g, '_')}-input-${identity.slice(0, 16)}.jpg`
   const signInput = async (w: number, h: number) => {
-    if (!generation || !beauty?.sceneId) return null
+    if (!wantsBeauty || !beauty?.sceneId) return null
     const url = await deps.storage.signedUrl(inputPath, MOCKUP_URL_SECONDS); if (!url) return null
-    return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, generationId: generation.id, sha256: generation.sha256!, ...(product.family === 'mug' ? { placement: mugSinglePanelPlacement(compositionOfKey(product, generation.geometry_key) ?? 'square', mugLayout ?? MUG_SINGLE_PANEL_V2) } : {}) }
+    return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, ...(generation ? { generationId: generation.id, sha256: generation.sha256! } : { favoriteId: fav.id }), ...(product.family === 'mug' ? { placement: mugSinglePanelPlacement(generation ? compositionOfKey(product, generation.geometry_key) ?? 'square' : 'square', mugLayout ?? MUG_SINGLE_PANEL_V2) } : {}) }
   }
-  const withBeauty = async (v: ProductPreviewView, input: { w: number; h: number } | null): Promise<ProductPreviewView> => (generation ? { ...(v as any), beauty, beautyInput: input ? await signInput(input.w, input.h) : null } : v)
+  const withBeauty = async (v: ProductPreviewView, input: { w: number; h: number } | null): Promise<ProductPreviewView> => (wantsBeauty ? { ...(v as any), beauty, beautyInput: input ? await signInput(input.w, input.h) : null } : v)
   const hit = await sign()
   if (hit) {                                                                              // an unchanged identity re-signs the stored file and renders nothing
     const stored = await deps.storage.get(path)
     const m = stored ? await sharp(stored).metadata() : null
-    const storedInput = generation && beauty?.sceneId ? await deps.storage.get(inputPath) : null
+    const storedInput = wantsBeauty && beauty?.sceneId ? await deps.storage.get(inputPath) : null
     const im = storedInput ? await sharp(storedInput).metadata() : null
-    if (m?.width && m.height && (!generation || !beauty?.sceneId || (im?.width && im.height))) return withBeauty(ready({ renderer: useScene ? 'scene' : legacyCalibrated ? 'calibrated' : 'artwork', sceneId: useScene ? choice!.scene!.sceneId : null, width: m.width, height: m.height, fit: useScene ? choice!.scene!.fit : 'exact', cached: true }, hit), im?.width && im.height ? { w: im.width, h: im.height } : null)
+    if (m?.width && m.height && (!wantsBeauty || !beauty?.sceneId || (im?.width && im.height))) return withBeauty(ready({ renderer: useScene ? 'scene' : legacyCalibrated ? 'calibrated' : 'artwork', sceneId: useScene ? choice!.scene!.sceneId : null, width: m.width, height: m.height, fit: useScene ? choice!.scene!.fit : 'exact', cached: true }, hit), im?.width && im.height ? { w: im.width, h: im.height } : null)
   }
 
   const masterBytes = await deps.storage.get(fav.master_path)                             // CLEAN master: memory only, never returned, never stored next to the preview
@@ -200,7 +212,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   const signed = await sign()
   if (!signed) throw new GiftError('mockup_failed')
   let inputSize: { w: number; h: number } | null = null
-  if (generation && beauty?.sceneId) {
+  if (wantsBeauty && beauty?.sceneId) {
     const im = await sharp(flat).metadata(); inputSize = { w: im.width!, h: im.height! }
     let markedInput: Buffer
     try { markedInput = await deps.watermark(flat.toString('base64')) } catch { throw new GiftError('mockup_failed') }
