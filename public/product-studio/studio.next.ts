@@ -24,6 +24,7 @@ export function unavailableStudio(host:HTMLElement,onExit:()=>void){host.innerHT
 export function unavailablePreview(p:StudioProduct){return photo(p.image,p.label)+'<p role="status">Not currently available</p>'}
 export function mountStudio(host:HTMLElement,a:StudioAdapter){
  const s=a.state;
+ let sizeConfirmed=s.step!=='product'&&!!s.size;
  if(!['product','size','options','review'].includes(s.step))s.step='product';
  if(!a.products.some(p=>p.id===s.productId)){s.productId=a.products[0]?.id||'';s.step='product'}
  host.innerHTML='<section class="product-studio" aria-label="Product Studio"><div class="studio-media"></div><section class="studio-panel" aria-live="polite"></section></section>';
@@ -48,7 +49,7 @@ export function mountStudio(host:HTMLElement,a:StudioAdapter){
    body='<h2 tabindex="-1">'+esc(p.label)+'</h2><p role="status">Not currently available</p>'+(p.unavailableOptions||[]).map(x=>'<p class="small">'+esc(x.label)+' · '+esc(x.reason)+'</p>').join('');
   }else if(s.step==='size'){
    const sizes=p.options.filter((x,i,all)=>aspect(x)===aspect(o)&&all.findIndex(y=>dimensions(y)===dimensions(x))===i);
-   body='<h2 tabindex="-1">'+esc(p.label)+'</h2>'+(a.detailsIntroHtml?a.detailsIntroHtml(p,o):'')+(a.showCatalogAspect?.(p)===false?'':'<h3>Aspect ratio</h3><div class="sizes">'+[...new Set(p.options.map(aspect))].map(x=>'<button data-aspect="'+x+'" aria-pressed="'+(aspect(o)===x)+'">'+x+'</button>').join('')+'</div>')+'<h3>'+esc(a.sizeHeading||'Size')+'</h3><div class="sizes">'+sizes.map(x=>'<button data-size="'+esc(x.size)+'" '+(!optionChoices(p,x).some(y=>y.compatible!==false)?'disabled ':'')+'aria-pressed="'+(!a.requireSizeClick&&dimensions(o)===dimensions(x))+'">'+esc(x.label)+'</button>').join('')+'</div>';
+   body='<h2 tabindex="-1">'+esc(p.label)+'</h2>'+(a.detailsIntroHtml?a.detailsIntroHtml(p,o):'')+(a.showCatalogAspect?.(p)===false?'':'<h3>Aspect ratio</h3><div class="sizes">'+[...new Set(p.options.map(aspect))].map(x=>'<button data-aspect="'+x+'" aria-pressed="'+(aspect(o)===x)+'">'+x+'</button>').join('')+'</div>')+'<h3>'+esc(a.sizeHeading||'Size')+'</h3><div class="sizes">'+sizes.map(x=>'<button data-size="'+esc(x.size)+'" '+(!optionChoices(p,x).some(y=>y.compatible!==false)?'disabled ':'')+'aria-pressed="'+((a.productContinue?sizeConfirmed:!a.requireSizeClick)&&dimensions(o)===dimensions(x))+'">'+esc(x.label)+'</button>').join('')+'</div>';
   }else if(s.step==='options'){
    const choices=optionChoices(p,o);
    const keys=[...new Set(choices.flatMap(x=>Object.keys(x.attributes||{})))].filter(k=>new Set(choices.map(x=>x.attributes?.[k])).size>1);
@@ -57,16 +58,18 @@ export function mountStudio(host:HTMLElement,a:StudioAdapter){
    body='<h2 tabindex="-1">'+esc(p.label)+'</h2><p>'+esc(o.label)+' · '+money(o.retailCents)+'</p><p>'+esc(Object.entries(o.attributes||{}).map(([k,v])=>k+': '+v).join(' · '))+'</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="'+s.copies+'"></label><button id="primary" class="primary" '+(a.busy||!a.canAdd(p,o)?'disabled':'')+'>'+esc(a.addLabel||'Add to Cart')+' →</button>';
   }
   if(o&&s.step!=='product'&&a.configurationHtml){const extra=a.configurationHtml(p,o);body=s.step==='review'?body.replace('<label class="field">',extra+'<label class="field">'):body+extra;}
+  if(s.step==='size'&&a.productContinue&&p.available&&o)body+='<button type="button" class="primary" data-size-continue '+(!sizeConfirmed||o.compatible===false?'disabled':'')+'>Continue</button>';
   a.navigationHost?.querySelector('#studio-back')?.remove();
   panel.innerHTML='<div class="actions"><button type="button" id="studio-back">← Back</button></div>'+body+(a.utilityHtml||'');
   const backButton=panel.querySelector<HTMLButtonElement>('#studio-back')!;backButton.onclick=back;
   if(a.navigationHost)a.navigationHost.insertBefore(backButton,a.navigationHost.querySelector('#new-gift'))
   host.querySelector<HTMLElement>('.product-studio')!.dataset.step=s.step;
   if(a.configurationHost){if(s.step==='product')host.querySelector('.product-studio')!.append(panel);else a.configurationHost.append(panel)}
-  panel.querySelectorAll<HTMLButtonElement>('[data-feature]').forEach(b=>b.onclick=()=>{commit();s.productId=b.dataset.feature!;const d=s.drafts[s.productId];s.size=d?.size||'';s.copies=d?.copies||1;if(a.productContinue){commit();draw()}else advance('size')});
+  panel.querySelectorAll<HTMLButtonElement>('[data-feature]').forEach(b=>b.onclick=()=>{commit();s.productId=b.dataset.feature!;sizeConfirmed=false;const d=s.drafts[s.productId];s.size=d?.size||'';s.copies=d?.copies||1;if(a.productContinue){commit();draw()}else advance('size')});
   const proceed=panel.querySelector<HTMLButtonElement>('[data-product-continue]');if(proceed)proceed.onclick=()=>{if(p.available&&p.options.length)advance('size')};
-  panel.querySelectorAll<HTMLButtonElement>('[data-aspect]').forEach(b=>b.onclick=()=>{const next=p.options.find(x=>aspect(x)===b.dataset.aspect&&x.compatible!==false)||p.options.find(x=>aspect(x)===b.dataset.aspect);if(next){s.size=next.size;commit();draw()}});
-  panel.querySelectorAll<HTMLButtonElement>('[data-size]').forEach(b=>b.onclick=()=>{const selected=p.options.find(x=>x.size===b.dataset.size)!;s.size=optionChoices(p,selected).find(x=>x.compatible!==false)!.size;advance(hasChoices(p,selected)?'options':'review')});
+  panel.querySelectorAll<HTMLButtonElement>('[data-aspect]').forEach(b=>b.onclick=()=>{const next=p.options.find(x=>aspect(x)===b.dataset.aspect&&x.compatible!==false)||p.options.find(x=>aspect(x)===b.dataset.aspect);if(next){sizeConfirmed=false;s.size=next.size;commit();draw()}});
+  panel.querySelectorAll<HTMLButtonElement>('[data-size]').forEach(b=>b.onclick=()=>{const selected=p.options.find(x=>x.size===b.dataset.size)!;s.size=optionChoices(p,selected).find(x=>x.compatible!==false)!.size;sizeConfirmed=true;if(a.productContinue){commit();draw()}else advance(hasChoices(p,selected)?'options':'review')});
+  const continueSize=panel.querySelector<HTMLButtonElement>('[data-size-continue]');if(continueSize)continueSize.onclick=()=>{if(sizeConfirmed&&o&&o.compatible!==false)advance(hasChoices(p,o)?'options':'review')};
   panel.querySelectorAll<HTMLButtonElement>('[data-option-key]').forEach(b=>b.onclick=()=>{const next=optionChoices(p,o!).find(x=>x.compatible!==false&&x.attributes?.[b.dataset.optionKey!]===b.dataset.optionValue);if(next){s.size=next.size;commit();draw()}});
   panel.querySelectorAll<HTMLButtonElement>('[data-configuration]').forEach(b=>b.onclick=()=>{a.onConfiguration?.(b.dataset.configuration!);draw()});
   const review=panel.querySelector<HTMLButtonElement>('[data-review]');if(review)review.onclick=()=>advance('review');

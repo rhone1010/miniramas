@@ -10,6 +10,7 @@ export function unavailableStudio(host, onExit) { host.innerHTML = '<section cla
 export function unavailablePreview(p) { return photo(p.image, p.label) + '<p role="status">Not currently available</p>'; }
 export function mountStudio(host, a) {
     const s = a.state;
+    let sizeConfirmed = s.step !== 'product' && !!s.size;
     if (!['product', 'size', 'options', 'review'].includes(s.step))
         s.step = 'product';
     if (!a.products.some(p => p.id === s.productId)) {
@@ -46,7 +47,7 @@ export function mountStudio(host, a) {
         }
         else if (s.step === 'size') {
             const sizes = p.options.filter((x, i, all) => aspect(x) === aspect(o) && all.findIndex(y => dimensions(y) === dimensions(x)) === i);
-            body = '<h2 tabindex="-1">' + esc(p.label) + '</h2>' + (a.detailsIntroHtml ? a.detailsIntroHtml(p, o) : '') + (a.showCatalogAspect?.(p) === false ? '' : '<h3>Aspect ratio</h3><div class="sizes">' + [...new Set(p.options.map(aspect))].map(x => '<button data-aspect="' + x + '" aria-pressed="' + (aspect(o) === x) + '">' + x + '</button>').join('') + '</div>') + '<h3>' + esc(a.sizeHeading || 'Size') + '</h3><div class="sizes">' + sizes.map(x => '<button data-size="' + esc(x.size) + '" ' + (!optionChoices(p, x).some(y => y.compatible !== false) ? 'disabled ' : '') + 'aria-pressed="' + (!a.requireSizeClick && dimensions(o) === dimensions(x)) + '">' + esc(x.label) + '</button>').join('') + '</div>';
+            body = '<h2 tabindex="-1">' + esc(p.label) + '</h2>' + (a.detailsIntroHtml ? a.detailsIntroHtml(p, o) : '') + (a.showCatalogAspect?.(p) === false ? '' : '<h3>Aspect ratio</h3><div class="sizes">' + [...new Set(p.options.map(aspect))].map(x => '<button data-aspect="' + x + '" aria-pressed="' + (aspect(o) === x) + '">' + x + '</button>').join('') + '</div>') + '<h3>' + esc(a.sizeHeading || 'Size') + '</h3><div class="sizes">' + sizes.map(x => '<button data-size="' + esc(x.size) + '" ' + (!optionChoices(p, x).some(y => y.compatible !== false) ? 'disabled ' : '') + 'aria-pressed="' + ((a.productContinue ? sizeConfirmed : !a.requireSizeClick) && dimensions(o) === dimensions(x)) + '">' + esc(x.label) + '</button>').join('') + '</div>';
         }
         else if (s.step === 'options') {
             const choices = optionChoices(p, o);
@@ -60,6 +61,8 @@ export function mountStudio(host, a) {
             const extra = a.configurationHtml(p, o);
             body = s.step === 'review' ? body.replace('<label class="field">', extra + '<label class="field">') : body + extra;
         }
+        if (s.step === 'size' && a.productContinue && p.available && o)
+            body += '<button type="button" class="primary" data-size-continue ' + (!sizeConfirmed || o.compatible === false ? 'disabled' : '') + '>Continue</button>';
         a.navigationHost?.querySelector('#studio-back')?.remove();
         panel.innerHTML = '<div class="actions"><button type="button" id="studio-back">← Back</button></div>' + body + (a.utilityHtml || '');
         const backButton = panel.querySelector('#studio-back');
@@ -73,7 +76,7 @@ export function mountStudio(host, a) {
             else
                 a.configurationHost.append(panel);
         }
-        panel.querySelectorAll('[data-feature]').forEach(b => b.onclick = () => { commit(); s.productId = b.dataset.feature; const d = s.drafts[s.productId]; s.size = d?.size || ''; s.copies = d?.copies || 1; if (a.productContinue) {
+        panel.querySelectorAll('[data-feature]').forEach(b => b.onclick = () => { commit(); s.productId = b.dataset.feature; sizeConfirmed = false; const d = s.drafts[s.productId]; s.size = d?.size || ''; s.copies = d?.copies || 1; if (a.productContinue) {
             commit();
             draw();
         }
@@ -84,11 +87,21 @@ export function mountStudio(host, a) {
             proceed.onclick = () => { if (p.available && p.options.length)
                 advance('size'); };
         panel.querySelectorAll('[data-aspect]').forEach(b => b.onclick = () => { const next = p.options.find(x => aspect(x) === b.dataset.aspect && x.compatible !== false) || p.options.find(x => aspect(x) === b.dataset.aspect); if (next) {
+            sizeConfirmed = false;
             s.size = next.size;
             commit();
             draw();
         } });
-        panel.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { const selected = p.options.find(x => x.size === b.dataset.size); s.size = optionChoices(p, selected).find(x => x.compatible !== false).size; advance(hasChoices(p, selected) ? 'options' : 'review'); });
+        panel.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { const selected = p.options.find(x => x.size === b.dataset.size); s.size = optionChoices(p, selected).find(x => x.compatible !== false).size; sizeConfirmed = true; if (a.productContinue) {
+            commit();
+            draw();
+        }
+        else
+            advance(hasChoices(p, selected) ? 'options' : 'review'); });
+        const continueSize = panel.querySelector('[data-size-continue]');
+        if (continueSize)
+            continueSize.onclick = () => { if (sizeConfirmed && o && o.compatible !== false)
+                advance(hasChoices(p, o) ? 'options' : 'review'); };
         panel.querySelectorAll('[data-option-key]').forEach(b => b.onclick = () => { const next = optionChoices(p, o).find(x => x.compatible !== false && x.attributes?.[b.dataset.optionKey] === b.dataset.optionValue); if (next) {
             s.size = next.size;
             commit();

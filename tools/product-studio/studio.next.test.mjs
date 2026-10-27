@@ -25,6 +25,12 @@ test('product selection stays in gallery until Continue, without adding a cart l
  mountStudio(host,{products:[{id:'print',label:'Print',image:'/print.png',available:true,options:[option]},{id:'mug',label:'Mug',image:'/mug.png',available:true,options:[option]},{id:'unavailable',label:'Unavailable',image:'/none.png',available:false,options:[]}],state,productContinue:true,previewHtml:()=>'',canAdd:()=>true,onChange:()=>{},onExit:()=>{},onAdd:()=>added++});
  host.querySelector('[data-feature="mug"]').click();assert.equal(state.step,'product');assert.equal(state.productId,'mug');assert.equal(host.querySelector('[data-feature="mug"]').getAttribute('aria-pressed'),'true');assert.equal(added,0);
  host.querySelector('[data-product-continue]').click();assert.equal(state.step,'size');assert.equal(added,0);
+ assert.equal(host.querySelector('[data-size-continue]').disabled,true);
+ host.querySelector('[data-size-continue]').onclick();assert.equal(state.step,'size');
+ host.querySelector('[data-size]').click();assert.equal(state.step,'size');assert.equal(host.querySelector('[data-size]').getAttribute('aria-pressed'),'true');
+ assert.equal(host.querySelector('[data-size-continue]').disabled,false);host.querySelector('[data-size-continue]').click();assert.equal(state.step,'review');assert.equal(added,0);
+ host.querySelector('#studio-back').click();assert.equal(state.step,'size');
+
  host.querySelector('#studio-back').click();assert.equal(state.productId,'mug');
  host.querySelector('[data-feature="unavailable"]').click();assert.equal(host.querySelector('[data-product-continue]').disabled,true);host.querySelector('[data-product-continue]').onclick();assert.equal(state.step,'product');d.window.close();
 });
