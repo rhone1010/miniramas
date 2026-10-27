@@ -85,15 +85,18 @@ export function supabaseGenerationStore(db: any): GenerationStore {
 export interface MemoryGenerationCtx {
   clock: () => number
   sessions: Map<string, any>; previews: any[]; batches: any[]; packs: any[]; compositions: any[]
+  /** Previews the six-preview batches took from a pack (migration 060): part of what a pack no longer holds. */
+  packDraws: Array<{ pack_id: string; batch_id: string | null; units: number }>
   freeGrants: Array<{ user_id: string; source_sha256: string; session_id: string | null; batch_id?: string; generation_id?: string; at: number }>
   owned: (id: string, userId: string) => any
   orderOf: (s: any) => { status: string } | null
 }
-export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore & { generations: GenerationRec[] } {
+export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore & { generations: GenerationRec[]; packRemaining: (pack: any, except?: string) => number } {
   const generations: GenerationRec[] = []
   const iso = (ms = c.clock()) => new Date(ms).toISOString()
   const unitsOf = (p: any) => p.units ?? GENERATIONS_PER_PACK
-  const usedOfPack = (packId: string, except?: string) => generations.filter(g => g.pack_id === packId && g.status !== 'failed' && g.id !== except).length
+  const usedOfPack = (packId: string, except?: string) => generations.filter(g => g.pack_id === packId && g.status !== 'failed' && g.id !== except).length + c.packDraws.filter(d => d.pack_id === packId).reduce((n, d) => n + d.units, 0)
+  const packRemaining = (pack: any, except?: string) => Math.max(0, unitsOf(pack) - usedOfPack(pack.id, except))
   const freeUsed = (sessionId: string, except?: string) => generations.filter(g => g.session_id === sessionId && g.kind === 'free' && g.status !== 'failed' && g.id !== except).length
   const slot = (s: any, except?: string): { kind: 'free' | 'paid'; pack: any | null } => {
     const mine = c.freeGrants.filter(g => g.user_id === s.user_id && g.generation_id !== except)
@@ -106,6 +109,7 @@ export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore &
   const takeUnit = (pack: any) => { if (usedOfPack(pack.id) >= unitsOf(pack)) pack.status = 'consumed' }
   return {
     generations,
+    packRemaining,
     async chooseEffect(sessionId, userId, effectId) {
       const s = c.owned(sessionId, userId)
       if (s.status !== 'active' || (Date.parse(s.expires_at) < c.clock() && !s.pinned_at)) throw new StoreError('session_expired')
@@ -216,7 +220,7 @@ export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore &
       Object.assign(g, { status: 'failed', lease_until: null, error: error.slice(0, 200), updated_at: iso() })
       const at = c.freeGrants.findIndex(x => x.generation_id === g.id); if (at >= 0) c.freeGrants.splice(at, 1)
       const pack = g.pack_id ? c.packs.find(p => p.id === g.pack_id) : null
-      if (pack && pack.status === 'consumed' && !pack.consumed_batch_id && unitsOf(pack) > usedOfPack(pack.id)) pack.status = 'paid'
+      if (pack && pack.status === 'consumed' && packRemaining(pack) > 0) pack.status = 'paid'          // the draws and generations, not consumed_batch_id, say what is spent
     },
     async acceptGeneration(sessionId, userId, id) {
       const s = c.owned(sessionId, userId)

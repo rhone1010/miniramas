@@ -8,6 +8,7 @@ import { createSession, startBatch, retryBatch, getSessionView, restoreSession, 
 import { memoryGiftStore } from './store'
 import { generateMaster, generationRecordFrom, generateBody } from './real'
 import { liveEffectIds } from './effects'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const art = async (w = 96, h = 64) => (await sharp({ create: { width: w, height: h, channels: 3, background: '#3a6' } }).jpeg().toBuffer()).toString('base64')
@@ -55,7 +56,7 @@ describe('what is asked of each series route for an INITIAL preview', () => {
   })
   it('a real batch sends the body above for every one of the six, with the stored photograph', async () => {
     const r = rig('groups', 5); vi.stubGlobal('fetch', r.fetchMock)
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     expect(r.calls).toHaveLength(6); expect(r.calls.every(c => c.url === 'https://app.test/api/v1/groups/generate' && c.body.skip_outpaint === true && c.body.max_attempts === 2 && c.body.format === '3:2')).toBe(true)
   })
 })
@@ -82,7 +83,7 @@ describe('six previews at once, with their quality kept and never mistaken for s
       ? { status: 200, json: { result: { ok: true, image_b64: out, passed: false, attempts: [{ attempt: 1, passed: false, pass_reason: 'likeness 6/10', per_figure_scores: [{ score: 6 }] }] } } }
       : { status: 200, json: { result: { ok: true, image_b64: out, passed: true, attempts: [{ attempt: 1, passed: true, pass_reason: 'ok', per_figure_scores: [{ score: 9 }] }] } } }
     const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const t0 = Date.now()
-    const res = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); const batchMs = Date.now() - t0
+    const res = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); const batchMs = Date.now() - t0
     expect(r.state.peak).toBe(6); expect(batchMs).toBeLessThan(6 * 40)                                    // not six in a row
     expect(res.complete).toBe(true); const p = res.batch.previews
     expect(p.every(x => x.status === 'ready' && x.url)).toBe(true)
@@ -94,24 +95,24 @@ describe('six previews at once, with their quality kept and never mistaken for s
   it('a preview whose route answered ok:false is a recoverable failure (retryable), not a below_bar success; a retry runs only that one and the cap holds', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
     let n = 0; r.state.respond = async () => (++n === 1 ? { status: 200, json: { result: { ok: false, fatal_error: 'nb2_failed', error_code: 'nb2_failed' } } } : { status: 200, json: { result: { ok: true, image_b64: await art(), passed: true, attempts: [{ passed: true, pass_reason: 'ok' }] } } })
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const first = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const first = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     expect(first.complete).toBe(false); const failed = first.batch.previews.filter(x => x.status === 'failed'); expect(failed).toHaveLength(1); expect(failed[0]).toMatchObject({ retryable: true, quality: null })
     const callsBefore = r.calls.length; const again = await retryBatch(r.deps, U1, v.sessionId, 1)
     expect(r.calls.length - callsBefore).toBe(1); expect(again.complete).toBe(true)                        // only the failed one ran
     const retry3 = rig(); vi.stubGlobal('fetch', retry3.fetchMock); retry3.state.respond = async () => ({ status: 500, json: { error: 'boom' } })
-    const v2 = await createSession(retry3.deps, { userId: U1, imageB64: await photo() }); await startBatch(retry3.deps, U1, v2.sessionId, { idempotencyKey: 'idem-key-9' }); await retryBatch(retry3.deps, U1, v2.sessionId, 1); await retryBatch(retry3.deps, U1, v2.sessionId, 1); await retryBatch(retry3.deps, U1, v2.sessionId, 1)
+    const v2 = await createSession(retry3.deps, { userId: U1, imageB64: await photo() }); await startBatch(retry3.deps, U1, v2.sessionId, { idempotencyKey: 'idem-key-9', effectIds: effectsFor(9, v2.source.series) }); await retryBatch(retry3.deps, U1, v2.sessionId, 1); await retryBatch(retry3.deps, U1, v2.sessionId, 1); await retryBatch(retry3.deps, U1, v2.sessionId, 1)
     expect(retry3.calls.length).toBe(18)                                                                    // 6 previews x 3 claims, then no more, however often the customer retries
     expect((await getSessionView(retry3.deps, U1, v2.sessionId)).batches[0].previews.every(x => x.retryable === false)).toBe(true)
   })
   it('two requests for the same batch at once (a double click, a second tab, a refresh) pay for six renders once', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock); r.state.delayMs = 30
     const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    const [a, b] = await Promise.all([startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }), startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })])
+    const [a, b] = await Promise.all([startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }), startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })])
     expect(r.calls).toHaveLength(6); expect(a.batch.batchIndex).toBe(b.batch.batchIndex)
   })
   it('refresh while rendering: the restore says running, and the work finishes into the same rows', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock); let release!: () => void; r.state.gate = new Promise<void>(res => { release = res })
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     await vi.waitFor(() => expect(r.calls).toHaveLength(6))
     const mid = await restoreSession(r.deps, U1); expect(mid.resume!.runningBatches).toEqual([1]); expect(mid.current!.batches[0].progress).toMatchObject({ generating: 6, ready: 0 })
     release(); await run; const done = await restoreSession(r.deps, U1); expect(done.current!.batches[0].complete).toBe(true); expect(r.calls).toHaveLength(6)
@@ -121,13 +122,13 @@ describe('six previews at once, with their quality kept and never mistaken for s
 describe('Cancel', () => {
   it('leaving the project (the Wizard\'s Cancel button today) changes nothing on the server: the six keep rendering into the saved project and a later restore finds them', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock); let release!: () => void; r.state.gate = new Promise<void>(res => { release = res })
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     await vi.waitFor(() => expect(r.calls).toHaveLength(6)); release(); await run
     const back = await restoreSession(r.deps, U1); expect(back.current!.batches[0].complete).toBe(true); expect(back.current!.batches[0].previews.every(p => p.url)).toBe(true)
   })
   it('deleting the project while the six are in flight: the paid calls finish, their results are DISCARDED, no row and no file survives, nothing new starts, and a retry is refused', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock); let release!: () => void; r.state.gate = new Promise<void>(res => { release = res })
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     await vi.waitFor(() => expect(r.calls).toHaveLength(6))
     await deleteSessionNow(r.deps, U1, v.sessionId)                                                      // Cancel with discard
     release(); await run.catch(() => {})

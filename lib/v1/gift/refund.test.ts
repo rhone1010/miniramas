@@ -5,6 +5,7 @@ import { createSession, setLines, startBatch, type GiftDeps } from './service'
 import { memoryGiftStore } from './store'
 import { requestRefund, applyVerifiedRefunds, declineRefund, REFUND_CUSTOMER_MESSAGE, REFUND_POLICY_TEXT, type ConciergePort } from './refund'
 import { selectArtwork } from './compose'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
 const TOTAL = 12345
@@ -29,7 +30,7 @@ async function paid(r: ReturnType<typeof rig>, user = U1) {
   r.store.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: TOTAL, retail_shipping_cents: 685, items: [], prodigi_order_id: null, placed_at: null, customer_email: 'ada@example.test', prodigi_merchant_ref: 'gift-ref-1' })
   await r.store.linkOrder(v.sessionId, user, orderId, 'v1')
   await r.store.confirmOrder({ sessionId: v.sessionId, orderId, userId: user, stripeSessionId: cs, paymentIntent: 'pi_test_' + orderId.slice(0, 6), lines: [{ lineId: 'a', productId: 'fine_art:8x8', sku: 'GLOBAL-FAP-8X8', copies: 1 }] })
-  await startBatch(r.deps, user, v.sessionId, { idempotencyKey: 'idem-key-1' })
+  await startBatch(r.deps, user, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
   return { sid: v.sessionId, orderId, intent: r.store.orders.get(orderId)!.stripe_payment_intent! }
 }
 const stripeWith = (intent: string, refunds: Array<{ id: string; amount: number; status?: string; created?: number }>, chargeIntent = intent) => ({
@@ -78,11 +79,11 @@ describe('the refund request (Concierge)', () => {
   it('stops everything until Concierge declines, then the customer carries on and may ask again', async () => {
     const r = rig(); const { sid, orderId } = await paid(r)
     await requestRefund(r.deps, U1, sid, 'x')
-    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-2' })).rejects.toMatchObject({ code: 'refund_pending' })
+    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-2', effectIds: effectsFor(2) })).rejects.toMatchObject({ code: 'refund_pending' })
     const prev = [...r.store.previews][0]
     await expect(selectArtwork(r.deps, U1, sid, prev.id)).rejects.toMatchObject({ code: 'refund_pending' })
     await declineRefund(r.store, orderId)
-    expect((await startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-2' })).batch.batchIndex).toBe(2)
+    expect((await startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-2', effectIds: effectsFor(2) })).batch.batchIndex).toBe(2)
     const again = await requestRefund(r.deps, U1, sid, 'still not right'); expect(again.state).toBe('requested')
   })
 })
@@ -95,7 +96,7 @@ describe('verified refunds', () => {
     expect(r.store.orders.get(orderId)!.status).toBe('cancelled')
     const s = r.store.sessions.get(sid)!; expect(s.refunded_at).toBeTruthy(); expect(s.pinned_at).toBeNull(); expect(s.refund_requested_at).toBeNull()
     expect(r.store.refundRequests.get(orderId)!.status).toBe('refunded')
-    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-9' })).rejects.toMatchObject({ code: 'order_refunded' })
+    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-9', effectIds: effectsFor(9) })).rejects.toMatchObject({ code: 'order_refunded' })
   })
   it('works without a prior request: a refund a person issues in Stripe is recorded the same way', async () => {
     const r = rig(); const { orderId, intent } = await paid(r)

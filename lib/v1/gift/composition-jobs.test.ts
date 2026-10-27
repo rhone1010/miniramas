@@ -12,6 +12,7 @@ import { createSession, startBatch, setLines, getSessionView, restoreSession, ty
 import { memoryGiftStore, supabaseGiftStore } from './store'
 import { selectArtwork, ensureCompositions, composeWithPrintShop } from './compose'
 import { COMPOSITION_LEASE_MS } from './policy'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 
@@ -35,7 +36,7 @@ function rig() {
 const photo = async () => (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
 async function ready(r: ReturnType<typeof rig>, lines: Array<{ lineId: string; productId: string }>) {
   const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-  const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
+  const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
   await setLines(r.deps, U1, v.sessionId, lines.map(l => ({ ...l, copies: 1 }))); r.generate.mockClear(); return v.sessionId       // count only the composition's own generations
 }
 const states = async (r: ReturnType<typeof rig>, sid: string) => (await getSessionView(r.deps, U1, sid)).compositions.map(c => [c.lineId, c.state] as const)

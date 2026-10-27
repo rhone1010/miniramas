@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { effectsFor } from './test-effects'
 process.env.GIFT_NO_SCENE_PRESENTATION = 'calibrated'   // these tests cover the LEGACY template renderer for products without a scene (off by default); the default artwork-only presentation has its own tests in no-scene-presentation.test.ts
 
 // The composition step may extend a picture by outpaint for the shapes that need it (the card's 5:7 from a square master); here that paid call is a free grey stand-in, counted,
@@ -53,7 +54,7 @@ async function journey(W: W, productId: string) {
   memory.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: 9000, retail_shipping_cents: 700, items: testOrder.purchasedItems(lines), prodigi_order_id: null, placed_at: null } as any)
   await memory.linkOrder(sid, U1, orderId, 'v1')
   await memory.confirmOrder({ sessionId: sid, orderId, userId: U1, stripeSessionId: cs, paymentIntent: 'pi_1', lines: testOrder.purchasedLines(lines) })
-  const batch = await service.startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-1' })
+  const batch = await service.startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1) })
   await compose.selectArtwork(deps, U1, sid, batch.batch.previews[0].previewId)
   await compose.ensureCompositions(deps, U1, sid)
   return { deps, memory, files, sid, watermark }

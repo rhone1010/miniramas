@@ -9,6 +9,7 @@ import { createCollectionSessionH } from './handlers'
 import { createSessionFromCollection, setLines, startBatch, retryBatch, getSessionView, restoreSession, deleteSessionNow, GiftError, type GiftDeps, type CollectionArtwork } from './service'
 import { memoryGiftStore } from './store'
 import { ensureCompositions, approveComposition, correctLine, finalizeOrder } from './compose'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
 const OWNED = '30000000-0000-4000-8000-000000000001', PORTFOLIO = '40000000-0000-4000-8000-000000000001'
@@ -100,7 +101,7 @@ describe('after it starts, it is the shared Product Studio flow', () => {
     for (const id of ['framed:12x18', 'premium:12x18', 'canvas:12x18']) expect((await setLines(r.deps, U1, sid, [{ lineId: 'x', productId: id, copies: 1 }])).geometries[0].productId, id).toBe(id)
     await expect(setLines(r.deps, U1, sid, [{ lineId: 'x', productId: 'card:7x5-gloss', copies: 1 }])).rejects.toMatchObject({ code: 'product_not_available' })
     expect((await setLines(r.deps, U1, sid, LINES)).geometries.map(g => g.productId)).toEqual(['fine_art:8x8', 'canvas:12x12'])
-    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-new' })).rejects.toMatchObject({ code: 'collection_session_no_generation' })
+    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-new', effectIds: effectsFor(1) })).rejects.toMatchObject({ code: 'collection_session_no_generation' })
     await expect(retryBatch(r.deps, U1, sid, 1)).rejects.toMatchObject({ code: 'collection_session_no_generation' }); expect(r.generate).not.toHaveBeenCalled()
   })
   it('pay, compose, one free correction, approve every line, finalize: approval only, no second My Collection piece, the owned piece untouched, nothing released', async () => {

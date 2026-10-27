@@ -12,6 +12,7 @@ import { realSceneRenderer } from './mockup-real'
 import { allProducts, getProduct } from '../print/catalog'
 import type { SceneRenderer } from './scenes'
 import type { MockupRenderer } from './mockup'
+import { effectsFor } from './test-effects'
 process.env.GIFT_NO_SCENE_PRESENTATION = 'calibrated'   // these tests cover the LEGACY template renderer for products without a scene (off by default); the default artwork-only presentation has its own tests in no-scene-presentation.test.ts
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '20000000-0000-4000-8000-000000000002'
@@ -47,7 +48,7 @@ function rig() {
 const photo = async () => (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
 async function withFavorite(r: ReturnType<typeof rig>, user = U1) {
   const v = await createSession(r.deps, { userId: user, imageB64: await photo() })
-  const b = await startBatch(r.deps, user, v.sessionId, { idempotencyKey: 'idem-key-1' })
+  const b = await startBatch(r.deps, user, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
   const fav = b.batch.previews[0].previewId
   await selectArtwork(r.deps, user, v.sessionId, fav)
   return { sid: v.sessionId, fav }

@@ -11,6 +11,7 @@ import { selectArtwork, ensureCompositions, approveComposition, approveOrder } f
 import { giftOrderRecheck } from './orders'
 import { FREE_PREVIEWS } from './policy'
 import { purchasedItems, purchasedLines } from './test-order'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '20000000-0000-4000-8000-000000000002'
 const key = (n: number | string) => `idem-key-${n}`
@@ -34,7 +35,7 @@ let shade = 0
 /** A photograph of its own: the stored source is hashed, so a different colour is a different photograph. */
 const photo = async (n = ++shade) => (await sharp({ create: { width: 600, height: 600, channels: 3, background: { r: (n * 37) % 256, g: (n * 91) % 256, b: (n * 53) % 256 } } }).jpeg().toBuffer()).toString('base64')
 const session = async (r: ReturnType<typeof rig>, user = U1, img?: string) => (await createSession(r.deps, { userId: user, imageB64: img ?? await photo() })).sessionId
-const batch = (r: ReturnType<typeof rig>, sid: string, n: number | string, user = U1) => startBatch(r.deps, user, sid, { idempotencyKey: key(n) })
+const batch = (r: ReturnType<typeof rig>, sid: string, n: number | string, user = U1) => startBatch(r.deps, user, sid, { idempotencyKey: key(n), effectIds: effectsFor(Number(n)) })
 const view = (r: ReturnType<typeof rig>, sid: string, user = U1) => getSessionView(r.deps, user, sid)
 /** The state a verified product payment leaves behind (what confirmGiftOrder does), without Stripe. */
 async function pay(r: ReturnType<typeof rig>, sid: string, lines = LINE) {
@@ -49,7 +50,7 @@ async function pay(r: ReturnType<typeof rig>, sid: string, lines = LINE) {
 describe('the free previews', () => {
   it('the first six and the second six are free with no order at all; the third needs a verified pack and nothing is reserved or generated without one', async () => {
     const r = rig(); const sid = await session(r)
-    expect((await view(r, sid)).nextBatch).toEqual({ kind: 'free' })
+    expect((await view(r, sid)).nextBatch).toEqual({ kind: 'free', remaining: 12, maxBatchSize: 6 })
     const b1 = await batch(r, sid, 1), b2 = await batch(r, sid, 2)
     expect([b1.batch.kind, b2.batch.kind, b1.batch.previews.length, b2.batch.previews.length]).toEqual(['free', 'free', 6, 6]); expect(r.store.orders.size).toBe(0)
     const v = await view(r, sid)
@@ -61,9 +62,9 @@ describe('the free previews', () => {
   })
   it('a verified pack buys one further six ($2.99), consumed exactly once; a client cannot claim one', async () => {
     const r = rig(); const sid = await session(r); await batch(r, sid, 1); await batch(r, sid, 2)
-    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: key(3), paid: true, packId: 'x' } as any)).rejects.toMatchObject({ code: 'payment_required' })
+    await expect(startBatch(r.deps, U1, sid, { idempotencyKey: key(3), effectIds: effectsFor(3), paid: true, packId: 'x' } as any)).rejects.toMatchObject({ code: 'payment_required' })
     await r.store.fulfillPack(U1, 'cs_test_pack000001', 299)
-    expect((await view(r, sid)).nextBatch).toEqual({ kind: 'paid', packAvailable: true })
+    expect((await view(r, sid)).nextBatch).toEqual({ kind: 'paid', packAvailable: true, remaining: 6, maxBatchSize: 6 })
     const b3 = await batch(r, sid, 3); expect(b3.batch.kind).toBe('paid'); expect((await view(r, sid)).entitlement.paidPacksAvailable).toBe(0)
     await expect(batch(r, sid, 4)).rejects.toMatchObject({ code: 'payment_required' })
   })
@@ -114,7 +115,7 @@ describe('free allocations cannot be repeated', () => {
   })
   it(`an account is capped at ${FREE_PREVIEWS.perAccount24h} free batches in 24 hours, restored after the day`, async () => {
     const r = rig()
-    for (let i = 0; i < FREE_PREVIEWS.perAccount24h / 2; i++) { const s = await session(r); await batch(r, s, 1); await batch(r, s, 2) }
+    for (let i = 0; i < FREE_PREVIEWS.perAccount24h / 12; i++) { const s = await session(r); await batch(r, s, 1); await batch(r, s, 2) }
     const next = await session(r); expect((await view(r, next)).entitlement).toMatchObject({ freeAvailable: false, freeBlockedReason: 'daily_limit' })
     await expect(batch(r, next, 1)).rejects.toMatchObject({ code: 'payment_required' })
     r.clock.now += 25 * 3600_000
@@ -122,7 +123,7 @@ describe('free allocations cannot be repeated', () => {
   })
   it(`an account is capped at ${FREE_PREVIEWS.perAccountLifetime} free batches in total`, async () => {
     const r = rig()
-    for (let i = 0; i < FREE_PREVIEWS.perAccountLifetime / 2; i++) { const s = await session(r); await batch(r, s, 1); await batch(r, s, 2); r.clock.now += 25 * 3600_000 }
+    for (let i = 0; i < FREE_PREVIEWS.perAccountLifetime / 12; i++) { const s = await session(r); await batch(r, s, 1); await batch(r, s, 2); r.clock.now += 25 * 3600_000 }
     const next = await session(r)
     expect((await view(r, next)).entitlement).toMatchObject({ freeAvailable: false, freeBlockedReason: 'lifetime_limit' }); await expect(batch(r, next, 1)).rejects.toMatchObject({ code: 'payment_required' })
   })

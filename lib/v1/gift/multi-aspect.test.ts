@@ -13,6 +13,7 @@ import { planFor, groupLines, geometryKeyFor, masterDims } from './composition-p
 import { estimateCompositionCost } from './policy'
 import { NB21_ASPECTS, NB21_RESOLUTIONS, routeAspects, generationAspectFor, mapCompositionToArea, extensionBetween } from './aspects'
 import { allProducts, getProduct, type CanonicalProduct } from '../print/catalog'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const product = (id: string) => getProduct(id)!
@@ -52,7 +53,7 @@ async function project(r: ReturnType<typeof rig>, lines: Line[]) {
   r.store.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: 9000, retail_shipping_cents: 700, items: purchasedItems(lines), prodigi_order_id: null, placed_at: null })
   await r.store.linkOrder(view.sessionId, U1, orderId, 'v1')
   await r.store.confirmOrder({ sessionId: view.sessionId, orderId, userId: U1, stripeSessionId: cs, paymentIntent: 'pi_1', lines: purchasedLines(lines) })
-  const b = await startBatch(r.deps, U1, view.sessionId, { idempotencyKey: 'idem-key-1' })
+  const b = await startBatch(r.deps, U1, view.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, view.source.series) })
   return { sid: view.sessionId, orderId, previews: b.batch.previews }
 }
 const pick = async (r: ReturnType<typeof rig>, sid: string, previewId: string) => { await selectArtwork(r.deps, U1, sid, previewId) }
@@ -223,7 +224,7 @@ describe('six artistic previews per batch, whatever is purchased', () => {
       expect(x.previews.length).toBe(6); expect(new Set(x.previews.map(p => p.effectId)).size).toBe(6)
       expect(r.generate).toHaveBeenCalledTimes(6)
       expect(r.generate.mock.calls.every(c => (c[0] as any).aspect === '1:1')).toBe(true)
-      const b2 = await startBatch(r.deps, U1, x.sid, { idempotencyKey: 'idem-key-2' }); expect(b2.batch.previews.length).toBe(6)
+      const b2 = await startBatch(r.deps, U1, x.sid, { idempotencyKey: 'idem-key-2', effectIds: effectsFor(2) }); expect(b2.batch.previews.length).toBe(6)
     }
   })
   it('compositions cost nothing until a favorite is chosen: no composer or product generation runs during the previews', async () => {

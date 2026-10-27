@@ -16,6 +16,7 @@ import { memoryGiftStore } from './store'
 import { selectArtwork, ensureCompositions, composeWithPrintShop } from './compose'
 import { planFor } from './composition-plan'
 import { getProduct } from '../print/catalog'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
@@ -37,7 +38,7 @@ const PRODUCTS = ['fine_art:8x8', 'canvas:8x8', 'framed:8x8', 'premium:8x8', 'fi
 describe('aspect adaptation: NB2.1 only when the shape needs it, the original is never touched', () => {
   it('per product: a matching shape costs nothing; a 2-20% shape is a paid outpaint (not NB2.1); a far shape is ONE NB2.1 generation at the nearest supported ratio', async () => {
     const r = rig(); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); const fav = b.batch.previews[0].previewId
+    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); const fav = b.batch.previews[0].previewId
     await selectArtwork(r.deps, U1, v.sessionId, fav)
     const master = (await r.deps.storage.get(r.store.previews.find(p => p.id === fav)!.master_path!))!, masterSha = sha(master), favRow = JSON.stringify(r.store.previews.find(p => p.id === fav))
     const rows: Array<Record<string, unknown>> = []
@@ -70,7 +71,7 @@ describe('aspect adaptation: NB2.1 only when the shape needs it, the original is
 
   it('a generation for a far shape is a NEW generation of the same effect from the customer\'s photograph, and the favorite is passed as the reference', async () => {
     const r = rig(); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); const fav = b.batch.previews[1].previewId
+    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); const fav = b.batch.previews[1].previewId
     await selectArtwork(r.deps, U1, v.sessionId, fav); await setLines(r.deps, U1, v.sessionId, [{ lineId: 'a', productId: 'fine_art:12x18', copies: 1 }])
     r.generate.mockClear(); await ensureCompositions(r.deps, U1, v.sessionId)
     const call = r.generate.mock.calls[0][0] as any
@@ -80,7 +81,7 @@ describe('aspect adaptation: NB2.1 only when the shape needs it, the original is
 
   it('two lines with the same picture shape share ONE composition: the second costs nothing', async () => {
     const r = rig(); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
+    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
     await setLines(r.deps, U1, v.sessionId, [{ lineId: 'a', productId: 'fine_art:12x18', copies: 1 }, { lineId: 'b', productId: 'canvas:12x18', copies: 1 }, { lineId: 'c', productId: 'framed:12x18', copies: 2 }])
     r.generate.mockClear(); await ensureCompositions(r.deps, U1, v.sessionId); expect(r.generate).toHaveBeenCalledTimes(1)
     const rows = r.store.compositions; expect(rows).toHaveLength(3); expect(rows.filter(c => c.nb21_calls > 0)).toHaveLength(1)
@@ -91,7 +92,7 @@ describe('aspect adaptation: NB2.1 only when the shape needs it, the original is
 describe('what a polling client can see while compositions are being prepared (for the "preparing your artwork" screen)', () => {
   it('each line flips from none to ready as ITS composition finishes; the slow (generated) one is still none while the quick one is ready; no invented progress', async () => {
     const r = rig(); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
+    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
     await setLines(r.deps, U1, v.sessionId, [{ lineId: 'quick', productId: 'fine_art:8x8', copies: 1 }, { lineId: 'slow', productId: 'fine_art:12x18', copies: 1 }])
     const before = (await getSessionView(r.deps, U1, v.sessionId)).compositions
     expect(before.map(c => [c.lineId, c.status, c.method])).toEqual([['quick', 'none', 'deterministic'], ['slow', 'none', 'generated']])      // the plan is known up front: the screen can say what is coming

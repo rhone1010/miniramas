@@ -11,6 +11,7 @@ import { generateMaster } from './real'
 import { liveEffectIds } from './effects'
 import { chooseEffect, startGeneration, acceptGeneration, getGeneration, listGenerations, conformTo, generationTargetFor } from './generations'
 import { allProducts } from '../print/catalog'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
 const photo = async (c = '#a33') => (await sharp({ create: { width: 600, height: 600, channels: 3, background: c } }).jpeg().toBuffer()).toString('base64')
@@ -56,13 +57,13 @@ describe('the flow', () => {
     const r = rig(); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
     expect(v.flow).toBe('generations'); expect(v.nextBatch).toEqual({ kind: 'blocked', reason: 'generations_flow' }); expect(v.batches).toEqual([])
     expect(v.generations).toMatchObject({ effectId: null, anchorPreviewId: null, items: [], inFlight: 0, maxInFlight: 2, allowance: { freeTotal: 6, freeUsed: 0, freeRemaining: 6, freeAvailable: true, paidUnits: 0, next: 'blocked', blockedReason: 'effect_not_chosen', packPriceCents: 299, generationsPerPack: 6 } })
-    await expect(startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })).rejects.toMatchObject({ code: 'legacy_batches_closed' })
+    await expect(startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })).rejects.toMatchObject({ code: 'legacy_batches_closed' })
     expect(r.calls).toHaveLength(0)
   })
   it('the default flow is unchanged: previews, no generations block, batches work', async () => {
     delete process.env.GIFT_NEW_SESSION_FLOW
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    expect(v.flow).toBe('previews'); expect(v.generations).toBeNull(); expect(v.nextBatch).toEqual({ kind: 'free' })
+    expect(v.flow).toBe('previews'); expect(v.generations).toBeNull(); expect(v.nextBatch).toEqual({ kind: 'free', remaining: 12, maxBatchSize: 6 })
     await expect(chooseEffect(r.deps, U1, v.sessionId, effectOf())).rejects.toMatchObject({ code: 'flow_not_generations' })
     await expect(startGeneration(r.deps, U1, v.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(1) })).rejects.toMatchObject({ code: 'flow_not_generations' })
   })

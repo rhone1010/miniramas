@@ -7,6 +7,7 @@ import { createSession, setLines, startBatch, getSessionView, type GiftDeps } fr
 import { selectArtwork, ensureCompositions, approveComposition, approveOrder, repairLine, correctLine, composeWithPrintShop } from './compose'
 import { memoryGiftStore } from './store'
 import { giftRenderId, isGiftOrder, parseGiftRenderId } from './order-kind'
+import { effectsFor } from './test-effects'
 
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
@@ -59,7 +60,7 @@ function rig(over: { shippingAmount?: string; canFulfil?: boolean; sandbox?: boo
 async function sessionWithLines(r: ReturnType<typeof rig>, lines = [{ lineId: 'a', productId: 'fine_art:8x8', copies: 1 }, { lineId: 'b', productId: 'canvas:12x12', copies: 2 }], user = U1, favorite = true) {
   const photo = (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
   const view = await createSession(r.gift, { userId: user, imageB64: photo })
-  if (favorite) { const b = await startBatch(r.gift, user, view.sessionId, { idempotencyKey: 'pre-purchase-1' }); await selectArtwork(r.gift, user, view.sessionId, b.batch.previews[0].previewId) }
+  if (favorite) { const b = await startBatch(r.gift, user, view.sessionId, { idempotencyKey: 'pre-purchase-1', effectIds: effectsFor(1, view.source.series) }); await selectArtwork(r.gift, user, view.sessionId, b.batch.previews[0].previewId) }
   if (lines.length) await setLines(r.gift, user, view.sessionId, lines)
   return view.sessionId
 }
@@ -163,7 +164,7 @@ describe('payment verification', () => {
     const r = rig(); const { sid, out } = await paidOrder(r)
     expect(await confirmGiftOrder(r.deps, out.stripeSessionId)).toMatchObject({ confirmed: false })
     expect([...r.store.orders.values()][0].status).toBe('created'); expect((await r.store.getSession(sid, U1))!.free_batches_granted).toBe(0)
-    expect((await getSessionView(r.gift, U1, sid)).nextBatch).toEqual({ kind: 'free' })        // an unpaid checkout takes nothing away: the free previews do not depend on payment
+    expect((await getSessionView(r.gift, U1, sid)).nextBatch).toEqual({ kind: 'free', remaining: 6, maxBatchSize: 6 })        // the favorite's six are used; an unpaid checkout takes nothing away: the free previews do not depend on payment
   })
   it('verified payment moves the order to awaiting_artwork, freezes the lines, grants two free batches and retains the session', async () => {
     const r = rig(); const { sid, out } = await paidOrder(r); r.pay(out.stripeSessionId)
@@ -171,8 +172,8 @@ describe('payment verification', () => {
     const order = [...r.store.orders.values()][0]; expect(order).toMatchObject({ status: 'awaiting_artwork', stripe_payment_intent: 'pi_test_1' }); expect(order.paid_at).toBeTruthy()
     const rec = (await r.store.getSession(sid, U1))!; expect(rec).toMatchObject({ free_batches_granted: 2 }); expect(rec.pinned_at).toBeTruthy()
     expect((await r.store.orderLines(order.id)).map(l => ({ id: l.line_id, p: l.product_id, sku: l.sku, c: l.copies }))).toEqual([{ id: 'a', p: 'fine_art:8x8', sku: 'GLOBAL-FAP-8X8', c: 1 }, { id: 'b', p: 'canvas:12x12', sku: 'GLOBAL-CAN-12X12', c: 2 }])
-    const v = await getSessionView(r.gift, U1, sid); expect(v.order).toMatchObject({ state: 'awaiting_artwork', freeBatchesGranted: 2 }); expect(v.nextBatch).toEqual({ kind: 'free' })
-    expect((await startBatch(r.gift, U1, sid, { idempotencyKey: 'idem-key-1' })).batch.kind).toBe('free')
+    const v = await getSessionView(r.gift, U1, sid); expect(v.order).toMatchObject({ state: 'awaiting_artwork', freeBatchesGranted: 2 }); expect(v.nextBatch).toEqual({ kind: 'free', remaining: 6, maxBatchSize: 6 })
+    expect((await startBatch(r.gift, U1, sid, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(2) })).batch.kind).toBe('free')          // the favorite's batch used set 1: the customer names unused ones
   })
   it('is idempotent: the webhook, a retry and the browser confirm leave one confirmed order and one grant', async () => {
     const r = rig(); const { sid, out } = await paidOrder(r); r.pay(out.stripeSessionId)
@@ -339,7 +340,7 @@ describe('previews before purchase: checkout needs a saved favorite', () => {
     const r = rig(); const sid = await sessionWithLines(r, undefined, U1, false)
     await expect(checkout(r, sid)).rejects.toMatchObject({ code: 'artwork_not_selected', status: 409 })
     expect(r.quote).not.toHaveBeenCalled(); expect(r.stripe.checkout.sessions.create).not.toHaveBeenCalled(); expect(r.store.orders.size).toBe(0)
-    const b = await startBatch(r.gift, U1, sid, { idempotencyKey: 'late-favorite-1' }); await selectArtwork(r.gift, U1, sid, b.batch.previews[1].previewId)
+    const b = await startBatch(r.gift, U1, sid, { idempotencyKey: 'late-favorite-1', effectIds: effectsFor(1) }); await selectArtwork(r.gift, U1, sid, b.batch.previews[1].previewId)
     const out = await checkout(r, sid); expect(out.stripeSessionId).toMatch(/^cs_test_gift/)
     expect((await getSessionView(r.gift, U1, sid)).artworkPreviewId).toBe(b.batch.previews[1].previewId)         // the favorite is kept through checkout
   })

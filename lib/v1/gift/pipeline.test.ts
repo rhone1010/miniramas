@@ -7,6 +7,7 @@ import { createSession, startBatch, retryBatch, getSessionView, type GiftDeps } 
 import { memoryGiftStore } from './store'
 import { generateMaster, failureReason } from './real'
 import { liveEffectIds } from './effects'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const png = async () => (await sharp({ create: { width: 64, height: 96, channels: 3, background: '#3a6' } }).png().toBuffer()).toString('base64')
@@ -60,7 +61,7 @@ describe('Craft my previews: each requested effect is submitted once and its res
 
   it('the stored preview is the watermarked one; the clean master is stored privately and never in a view', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const out = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const out = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     expect(JSON.stringify(out)).not.toMatch(/masters/)
   })
 
@@ -85,7 +86,7 @@ describe('Craft my previews: each requested effect is submitted once and its res
   it('a refused render (redirected or intake-rejected by the series route) fails with that status, never stored as a result', async () => {
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
     r.script.respond = async () => ({ status: 200, json: { status: 'intake_rejected', result: { ok: true, image_b64: await png() } } })
-    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const out = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const out = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     expect(out.batch.progress.ready).toBe(0); expect(r.store.previews.every(p => p.status === 'failed' && p.error === 'intake_rejected' && !p.master_path)).toBe(true)
   })
 })
@@ -96,7 +97,7 @@ describe('the results the Wizard can poll while generation runs', () => {
     const gates: Array<() => void> = []
     r.script.respond = () => new Promise(resolve => { gates.push(() => void png().then(b => resolve({ status: 200, json: { result: { ok: true, image_b64: b } } }))) })
     const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-    const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })          // the POST is in flight; the Wizard polls the session meanwhile
+    const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })          // the POST is in flight; the Wizard polls the session meanwhile
     await vi.waitFor(() => expect(gates.length).toBe(6))                                          // six requests are out together: no second wave
     let b = (await getSessionView(r.deps, U1, v.sessionId)).batches[0]
     expect(b.generation).toBe('running'); expect(b.progress).toEqual({ ready: 0, generating: 6, pending: 0, failed: 0 })
@@ -115,7 +116,7 @@ describe('the results the Wizard can poll while generation runs', () => {
       const gates: Array<() => void> = []
       r.script.respond = () => new Promise(resolve => { gates.push(() => void png().then(b => resolve({ status: 200, json: { result: { ok: true, image_b64: b } } }))) })
       const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
-      const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+      const run = startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
       await vi.waitFor(() => expect(gates.length).toBe(2)); await new Promise(res => setTimeout(res, 20)); expect(gates.length).toBe(2)
       while (r.calls.length < 6) { gates.splice(0).forEach(g => g()); await new Promise(res => setTimeout(res, 20)) }
       gates.splice(0).forEach(g => g()); expect((await run).complete).toBe(true)

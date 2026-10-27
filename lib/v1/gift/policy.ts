@@ -5,6 +5,9 @@
 
 /** APPROVED: first six previews free, second six free, every further six $2.99 after verified payment. */
 export const FREE_BATCHES = 2
+/** The most previews one request may generate. A request generates exactly the effects the customer selected, 1 to this many; nothing is added to reach it. */
+export const BATCH_SIZE = 6
+export const MIN_BATCH_SIZE = 1
 
 /**
  * PREVIEWS BEFORE PURCHASE (migration 050). The first six and the second six previews are free with no product purchase; every further six is a
@@ -15,15 +18,18 @@ export const FREE_BATCHES = 2
  *   perAccount24h       free batches per account in any rolling 24 hours
  *   perAccountLifetime  free batches per account, ever
  * The last three are proposed limits, not previously approved numbers.
+ *
+ * MIGRATION 060 counts these allowances in PREVIEWS, not batches, so a request for fewer than six spends only what it generates and the rest stays
+ * available across refreshes and later requests. The numbers below are the old batch numbers times six, so the rule is unchanged for anyone who
+ * always generated six: 12 free per session, 12 per photograph, 36 per 24 hours, 120 per account.
  */
-export const FREE_PREVIEWS = { perSession: FREE_BATCHES, perAccountPhoto: 2, perAccount24h: 6, perAccountLifetime: 20 } as const
+export const FREE_PREVIEWS = { perSession: FREE_BATCHES * BATCH_SIZE, perAccountPhoto: 2 * BATCH_SIZE, perAccount24h: 6 * BATCH_SIZE, perAccountLifetime: 20 * BATCH_SIZE } as const
 /**
  * Photo analysis (session creation) is paid work, so every attempt is counted BEFORE the analysis runs, in a ledger that deletion cannot reset
  * (migration 051). Per account: 10 per hour and 30 per 24 hours; per account and photograph: 5 per 24 hours.
  */
 export const SESSION_ATTEMPTS = { perAccountHour: 10, perAccountDay: 30, perPhotoDay: 5 } as const
 export type FreeBlockReason = 'session_limit' | 'photo_limit' | 'daily_limit' | 'lifetime_limit'
-export const BATCH_SIZE = 6
 export const PACK_PRICE_CENTS = 299
 export const PACK_CURRENCY = 'usd'
 /** Stripe metadata.kind for a preview pack. The webhook dispatches on it; the metadata only selects the handler. */

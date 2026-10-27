@@ -37,6 +37,7 @@ import { memoryGiftStore } from './store'
 import { confirmGiftOrder, giftOrderRecheck } from './orders'
 import { loadApprovedCompositionWith } from './print-source'
 import { purchasedItems, purchasedLines } from './test-order'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const LINES = [{ lineId: 'a', productId: 'fine_art:12x18', copies: 1 }]
@@ -112,7 +113,7 @@ describe('both webhooks, duplicates and the browser confirm', () => {
     const out = await confirmGiftOrder({ stripe: h.stripe, store: h.store }, cs, U1)
     expect(out.confirmed).toBe(true); expect(rec().free_batches_granted).toBe(2)
     const v = await getSessionView(deps, U1, sid)
-    expect(v.order).toMatchObject({ state: 'awaiting_artwork', freeBatchesGranted: 2, approvedAt: null }); expect(v.entitlement).toMatchObject({ freeBatchesTotal: 2, freeBatchesUsed: 0 }); expect(v.nextBatch).toEqual({ kind: 'free' })
+    expect(v.order).toMatchObject({ state: 'awaiting_artwork', freeBatchesGranted: 2, approvedAt: null }); expect(v.entitlement).toMatchObject({ freeBatchesTotal: 2, freeBatchesUsed: 0 }); expect(v.nextBatch).toEqual({ kind: 'free', remaining: 12, maxBatchSize: 6 })
   })
   it('the browser confirm BEFORE the webhooks gives the same result, and the webhooks then change nothing', async () => {
     const { session } = await setup(); await confirmGiftOrder({ stripe: h.stripe, store: h.store }, cs, U1)
@@ -121,9 +122,9 @@ describe('both webhooks, duplicates and the browser confirm', () => {
   })
   it('exactly two included six-preview batches can be generated, and a third asks for payment', async () => {
     const { session } = await setup(); await handlePrintWebhook(evt(session) as any); await mainRoute(evt(session))
-    const b1 = await startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-1' }), b2 = await startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-2' })
+    const b1 = await startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1) }), b2 = await startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-2', effectIds: effectsFor(2) })
     expect([b1.batch.kind, b2.batch.kind, b1.batch.previews.length, b2.batch.previews.length]).toEqual(['free', 'free', 6, 6])
-    await expect(startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-3' })).rejects.toMatchObject({ code: 'payment_required' })
+    await expect(startBatch(deps, U1, sid, { idempotencyKey: 'idem-key-3', effectIds: effectsFor(3) })).rejects.toMatchObject({ code: 'payment_required' })
   })
 })
 

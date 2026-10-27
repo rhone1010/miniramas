@@ -6,7 +6,7 @@
 // The memory implementation mirrors those rules for the service tests.
 
 import { randomUUID } from 'node:crypto'
-import { FREE_PREVIEWS, SESSION_ATTEMPTS, type FreeBlockReason } from './policy'
+import { BATCH_SIZE, FREE_PREVIEWS, SESSION_ATTEMPTS, type FreeBlockReason } from './policy'
 import type { BatchKind, GenerationRecord, GiftLine, PreviewStatus, Series } from './types'
 import { memoryGenerationStore, supabaseGenerationStore, type GenerationStore } from './generation-store'
 
@@ -69,7 +69,16 @@ export const correctionUsed = (comps: Array<Pick<CompositionRec, 'line_id' | 'at
 
 /** The current composition of a line: the highest attempt, and within it the latest repair. */
 export const byNewest = (a: Pick<CompositionRec, 'attempt' | 'repair_seq'>, b: Pick<CompositionRec, 'attempt' | 'repair_seq'>) => b.attempt - a.attempt || (b.repair_seq ?? 0) - (a.repair_seq ?? 0)
-export interface BatchRec { id: string; session_id: string; user_id: string; batch_index: number; kind: BatchKind; pack_id: string | null; idempotency_key: string; effect_ids: string[]; created_at: string }
+export interface BatchRec {
+  id: string; session_id: string; user_id: string; batch_index: number; kind: BatchKind; pack_id: string | null; idempotency_key: string; effect_ids: string[]; created_at: string
+  /** 060: how many of the batch's previews came from the free allowance and from packs (free + paid = effect_ids.length). Absent on rows read before 060 is applied: a free batch was 6 free, a paid one 6 paid. */
+  free_units?: number; paid_units?: number
+}
+/** What a session and its account have left, in previews (migration 060). */
+export interface AllowanceRec {
+  free: { total: number; used: number; remaining: number; blockedReason: FreeBlockReason | null }
+  paid: { remaining: number; packs: number }
+}
 export interface PreviewRec {
   id: string; batch_id: string; session_id: string; slot: number; effect_id: string; status: PreviewStatus; attempts: number
   lease_until: string | null; master_path: string | null; preview_path: string | null; width: number | null; height: number | null; error: string | null
@@ -78,13 +87,13 @@ export interface PreviewRec {
 }
 export type StoreErrorCode =
   | 'repair_claim_lost' | 'repair_not_consistent' | 'composition_not_found'
-  | 'session_not_found' | 'session_expired' | 'payment_required' | 'previous_batch_incomplete' | 'effect_already_used' | 'six_distinct_effects_required'
+  | 'session_not_found' | 'session_expired' | 'payment_required' | 'previous_batch_incomplete' | 'effect_already_used'
   | 'order_payment_required' | 'order_refunded' | 'refund_pending' | 'order_not_awaiting_artwork' | 'preview_not_ready' | 'correction_limit' | 'line_not_found'
   | 'artwork_not_selected' | 'compositions_not_approved' | 'order_has_no_lines' | 'order_not_paid' | 'refund_not_available_after_manufacturing'
   | 'session_already_has_order' | 'order_not_found' | 'order_session_mismatch' | 'order_not_payable' | 'rate_limited'
   | 'generations_unavailable' | 'effect_not_chosen' | 'effect_fixed' | 'flow_not_generations' | 'legacy_batches_closed' | 'generation_in_progress' | 'generation_not_found' | 'generation_not_ready' | 'invalid_idempotency_key' | 'invalid_effect_selection'
   | 'final_approval_required' | 'finalization_unavailable' | 'artwork_not_found' | 'artwork_not_compatible' | 'collection_session_no_generation' | 'collection_unavailable'
-const STORE_ERROR = /generations_unavailable|effect_not_chosen|effect_fixed|flow_not_generations|legacy_batches_closed|generation_in_progress|generation_not_found|generation_not_ready|repair_claim_lost|repair_not_consistent|composition_not_found|session_not_found|session_expired|payment_required|previous_batch_incomplete|effect_already_used|six_distinct_effects_required|order_payment_required|order_refunded|refund_pending|order_not_awaiting_artwork|preview_not_ready|correction_limit|line_not_found|artwork_not_selected|compositions_not_approved|order_has_no_lines|order_not_paid|refund_not_available_after_manufacturing|session_already_has_order|order_not_found|order_session_mismatch|order_not_payable|rate_limited|final_approval_required|finalization_unavailable|artwork_not_found|artwork_not_compatible|collection_session_no_generation/
+const STORE_ERROR = /generations_unavailable|effect_not_chosen|effect_fixed|flow_not_generations|legacy_batches_closed|generation_in_progress|generation_not_found|generation_not_ready|repair_claim_lost|repair_not_consistent|composition_not_found|session_not_found|session_expired|payment_required|previous_batch_incomplete|effect_already_used|order_payment_required|order_refunded|refund_pending|order_not_awaiting_artwork|preview_not_ready|correction_limit|line_not_found|artwork_not_selected|compositions_not_approved|order_has_no_lines|order_not_paid|refund_not_available_after_manufacturing|session_already_has_order|order_not_found|order_session_mismatch|order_not_payable|rate_limited|final_approval_required|finalization_unavailable|artwork_not_found|artwork_not_compatible|collection_session_no_generation/
 /** The customer's final approval time, whichever way it was recorded: 056 sets final_approved_at; an order approved and released before 056 only has approved_at. */
 export const finalizedAt = (s: Pick<SessionRec, 'approved_at'> & { final_approved_at?: string | null }): string | null => s.final_approved_at ?? s.approved_at ?? null
 export class StoreError extends Error { constructor(public code: StoreErrorCode) { super(code) } }
@@ -96,11 +105,12 @@ export interface GiftStore extends GenerationStore {
   listSessions(userId: string, limit: number): Promise<SessionRec[]>
   patchSession(id: string, userId: string, patch: Partial<Pick<SessionRec, 'lines' | 'master_aspect' | 'source_path' | 'expires_at' | 'last_activity_at'>>): Promise<void>
   listBatches(sessionId: string): Promise<Array<{ batch: BatchRec; previews: PreviewRec[] }>>
+  /** Reserve a batch of EXACTLY these 1 to 6 effects (migration 060): free previews first, then the account's packs, all or nothing; a repeat of the key returns the same batch and spends nothing. */
   reserveBatch(i: { sessionId: string; userId: string; key: string; effects: string[] }): Promise<{ batch: BatchRec; reused: boolean }>
   /** Count one photo-analysis attempt for this account and photograph, or throw StoreError('rate_limited') (migration 051). Call BEFORE the paid analysis. */
   recordSessionAttempt(userId: string, sha256: string): Promise<void>
-  /** Whether this session may take another FREE batch and, if not, why (migration 050). Read-only. */
-  freeStatus(sessionId: string, userId: string): Promise<{ available: boolean; used: number; reason: FreeBlockReason | null }>
+  /** The free previews this session may still take and the previews left in the account's packs (migrations 050 and 060). Read-only. */
+  allowance(sessionId: string, userId: string): Promise<AllowanceRec>
   claimPreview(previewId: string, userId: string): Promise<PreviewRec | null>
   /** Returns false when the preview no longer exists (the project was cancelled while the model worked): the caller then discards what it stored. */
   markReady(previewId: string, r: { master_path: string; preview_path: string; width: number; height: number; generation?: GenerationRecord }): Promise<boolean>
@@ -180,7 +190,7 @@ export function supabaseGiftStore(db: any): GiftStore {
       return batches.map(batch => ({ batch, previews: previews.filter(p => p.batch_id === batch.id) }))
     },
     async reserveBatch({ sessionId, userId, key, effects }) {
-      const { data, error } = await db.rpc('gift_reserve_batch', { p_session: sessionId, p_user: userId, p_key: key, p_effects: effects, ...FREE_ARGS })
+      const { data, error } = await db.rpc('gift_reserve_batch', { p_session: sessionId, p_user: userId, p_key: key, p_effects: effects, ...FREE_ARGS })       // the p_*_previews names are 060's: a database without it refuses the call instead of reading these as batch caps
       if (error) fromRpc(error)
       const row = Array.isArray(data) ? data[0] : data
       const batch: BatchRec = await one(db.from('gift_batches').select('*').eq('id', row.o_batch_id).single())
@@ -189,11 +199,20 @@ export function supabaseGiftStore(db: any): GiftStore {
     async recordSessionAttempt(userId, sha) {
       await rpc('gift_record_session_attempt', { p_user: userId, p_sha: sha, p_hour_cap: SESSION_ATTEMPTS.perAccountHour, p_day_cap: SESSION_ATTEMPTS.perAccountDay, p_photo_cap: SESSION_ATTEMPTS.perPhotoDay })
     },
-    async freeStatus(sessionId, userId) {
-      const { data, error } = await db.rpc('gift_free_status', { p_session: sessionId, p_user: userId, ...FREE_ARGS })
+    async allowance(sessionId, userId) {
+      const { data, error } = await db.rpc('gift_allowance', { p_session: sessionId, p_user: userId, ...FREE_ARGS })
+      if (error && JOBS_MISSING.test(String(error.message))) {
+        // 060 not applied yet: read the older batch-shaped answer and express it in previews (a batch is six), so the session still loads. Nothing is reserved on this path.
+        const old = await db.rpc('gift_free_status', { p_session: sessionId, p_user: userId, p_session_cap: 2, p_photo_cap: 2, p_24h_cap: 6, p_total_cap: 20 })
+        if (old.error) fromRpc(old.error)
+        const o = Array.isArray(old.data) ? old.data[0] : old.data
+        const used = Number(o?.o_used_in_session ?? 0), packs = await this.paidPackCount(userId)
+        return { free: { total: FREE_PREVIEWS.perSession, used: used * BATCH_SIZE, remaining: o?.o_available ? Math.max(0, 2 - used) * BATCH_SIZE : 0, blockedReason: (o?.o_reason ?? null) as FreeBlockReason | null }, paid: { remaining: packs * BATCH_SIZE, packs } }
+      }
       if (error) fromRpc(error)
-      const row = Array.isArray(data) ? data[0] : data
-      return { available: !!row?.o_available, used: Number(row?.o_used_in_session ?? 0), reason: (row?.o_reason ?? null) as FreeBlockReason | null }
+      const r = Array.isArray(data) ? data[0] : data
+      return { free: { total: Number(r?.o_free_total ?? FREE_PREVIEWS.perSession), used: Number(r?.o_free_used ?? 0), remaining: Number(r?.o_free_remaining ?? 0), blockedReason: (r?.o_reason ?? null) as FreeBlockReason | null },
+               paid: { remaining: Number(r?.o_paid_remaining ?? 0), packs: Number(r?.o_paid_packs ?? 0) } }
     },
     async claimPreview(previewId, userId) {
       const { data, error } = await db.rpc('gift_claim_preview', { p_preview: previewId, p_user: userId })
@@ -289,10 +308,10 @@ export function supabaseGiftStore(db: any): GiftStore {
 // Mirrors the rules of migrations 047 and 048 (which migration-047/048.test.ts run against real Postgres) so the service
 // is tested without a database. `orders` stands in for print_orders.
 
-export type MemoryPack = { id: string; user_id: string; stripe_session_id: string; amount_cents: number; status: 'paid' | 'consumed'; units?: number }
+export type MemoryPack = { id: string; user_id: string; stripe_session_id: string; amount_cents: number; status: 'paid' | 'consumed'; units?: number; consumed_batch_id?: string | null }
 export type MemoryPortfolio = { id: string; user_id: string; series: string | null; origin: 'gift'; preview_id: string; clean_path: string; unlocked: boolean; source_image: string }
 
-const FREE_ARGS = { p_session_cap: FREE_PREVIEWS.perSession, p_photo_cap: FREE_PREVIEWS.perAccountPhoto, p_24h_cap: FREE_PREVIEWS.perAccount24h, p_total_cap: FREE_PREVIEWS.perAccountLifetime }
+const FREE_ARGS = { p_session_previews: FREE_PREVIEWS.perSession, p_photo_previews: FREE_PREVIEWS.perAccountPhoto, p_24h_previews: FREE_PREVIEWS.perAccount24h, p_total_previews: FREE_PREVIEWS.perAccountLifetime }
 
 export function memoryGiftStore(clock: () => number = Date.now) {
   const sessions = new Map<string, SessionRec>(), batches: BatchRec[] = [], previews: PreviewRec[] = []
@@ -300,7 +319,8 @@ export function memoryGiftStore(clock: () => number = Date.now) {
   const ownedArtwork = new Map<string, { userId: string; portfolioId: string; series: string; preset: string; unlocked: boolean; done: boolean }>()
   const packs: MemoryPack[] = [], orders = new Map<string, OrderInfo>(), lines: OrderLineRec[] = [], compositions: CompositionRec[] = []
   const attempts: Array<{ user_id: string; sha: string; at: number }> = []
-  const freeGrants: Array<{ user_id: string; source_sha256: string; session_id: string | null; batch_id?: string; generation_id?: string; at: number }> = []     // the free-batch ledger: survives session deletion
+  const freeGrants: Array<{ user_id: string; source_sha256: string; session_id: string | null; batch_id?: string; generation_id?: string; units?: number; at: number }> = []     // the free-preview ledger: survives session deletion
+  const packDraws: Array<{ pack_id: string; batch_id: string | null; units: number }> = []                                  // previews taken from a pack by a batch: they outlive the batch
   const portfolios: MemoryPortfolio[] = [], refunds = new Map<string, { order_id: string; amount: number }>()
   const refundRequests = new Map<string, { id: string; session_id: string; status: 'requested' | 'refunded' | 'declined' }>()
   const repairClaims = new Map<string, { token: string; expiresAt: number }>()
@@ -309,20 +329,25 @@ export function memoryGiftStore(clock: () => number = Date.now) {
   const iso = (ms = clock()) => new Date(ms).toISOString()
   const orderOf = (s: SessionRec) => (s.order_id ? orders.get(s.order_id) ?? null : null)
   const owned = (id: string, userId: string) => { const s = sessions.get(id); if (!s || s.user_id !== userId) throw new StoreError('session_not_found'); return s }
-  const freeOf = (s: SessionRec): { available: boolean; used: number; reason: FreeBlockReason | null } => {
-    const used = batches.filter(b => b.session_id === s.id && b.kind === 'free').length
+  /** The free allowance in previews: the tightest of the four limits decides how many are left. Mirrors gift_free_status (060). */
+  const freeOf = (s: SessionRec): AllowanceRec['free'] => {
+    const sum = (list: typeof freeGrants) => list.reduce((n, g) => n + (g.units ?? 1), 0)
+    const used = batches.filter(b => b.session_id === s.id && (b.kind === 'free' || b.kind === 'paid')).reduce((n, b) => n + (b.free_units ?? (b.kind === 'free' ? b.effect_ids.length : 0)), 0)
     const mine = freeGrants.filter(g => g.user_id === s.user_id)
-    if (used >= FREE_PREVIEWS.perSession) return { available: false, used, reason: 'session_limit' }
-    if (mine.filter(g => g.source_sha256 === s.source_sha256).length >= FREE_PREVIEWS.perAccountPhoto) return { available: false, used, reason: 'photo_limit' }
-    if (mine.filter(g => clock() - g.at < 864e5).length >= FREE_PREVIEWS.perAccount24h) return { available: false, used, reason: 'daily_limit' }
-    if (mine.length >= FREE_PREVIEWS.perAccountLifetime) return { available: false, used, reason: 'lifetime_limit' }
-    return { available: true, used, reason: null }
+    const photo = sum(mine.filter(g => g.source_sha256 === s.source_sha256)), day = sum(mine.filter(g => clock() - g.at < 864e5)), life = sum(mine)
+    const remaining = Math.max(0, Math.min(FREE_PREVIEWS.perSession - used, FREE_PREVIEWS.perAccountPhoto - photo, FREE_PREVIEWS.perAccount24h - day, FREE_PREVIEWS.perAccountLifetime - life))
+    const blockedReason: FreeBlockReason | null = remaining > 0 ? null : used >= FREE_PREVIEWS.perSession ? 'session_limit' : photo >= FREE_PREVIEWS.perAccountPhoto ? 'photo_limit' : day >= FREE_PREVIEWS.perAccount24h ? 'daily_limit' : 'lifetime_limit'
+    return { total: FREE_PREVIEWS.perSession, used, remaining, blockedReason }
   }
-  const gen = memoryGenerationStore({ clock, sessions, previews, batches, packs, compositions, freeGrants, owned, orderOf })
+  const gen = memoryGenerationStore({ clock, sessions, previews, batches, packs, packDraws, compositions, freeGrants, owned, orderOf })
+  const packRemaining = (p: MemoryPack) => gen.packRemaining(p)
   const store: GiftStore = {
     ...gen,
     async createSession(rec) { sessions.set(rec.id, structuredClone(rec)) },
-    async freeStatus(sessionId, userId) { return freeOf(owned(sessionId, userId)) },
+    async allowance(sessionId, userId) {
+      const open = packs.filter(p => p.user_id === userId && p.status === 'paid').map(packRemaining)
+      return { free: freeOf(owned(sessionId, userId)), paid: { remaining: open.reduce((n, r) => n + r, 0), packs: open.filter(r => r > 0).length } }
+    },
     async recordSessionAttempt(userId, sha) {                                       // the ledger survives session deletion
       const mine = attempts.filter(a => a.user_id === userId)
       if (mine.filter(a => clock() - a.at < 3600_000).length >= SESSION_ATTEMPTS.perAccountHour || mine.filter(a => clock() - a.at < 864e5).length >= SESSION_ATTEMPTS.perAccountDay ||
@@ -345,19 +370,24 @@ export function memoryGiftStore(clock: () => number = Date.now) {
       if (s.refund_requested_at) throw new StoreError('refund_pending')
       const o = orderOf(s)
       if (o && !['created', 'awaiting_artwork', 'cancelled'].includes(o.status)) throw new StoreError('order_not_awaiting_artwork')      // generation needs no order, but not after approval
-      if (effects.length !== 6 || new Set(effects).size !== 6) throw new StoreError('six_distinct_effects_required')
+      if (effects.length < 1 || effects.length > 6 || new Set(effects).size !== effects.length) throw new StoreError('invalid_effect_selection')
       if (previews.some(p => p.session_id === sessionId && effects.includes(p.effect_id))) throw new StoreError('effect_already_used')
       if (previews.some(p => p.session_id === sessionId && p.status !== 'ready')) throw new StoreError('previous_batch_incomplete')
-      const n = batches.filter(b => b.session_id === sessionId).length
-      let kind: BatchKind = 'free', packId: string | null = null
-      if (!freeOf(s).available) {
-        const pack = packs.find(p => p.user_id === userId && p.status === 'paid')
-        if (!pack) throw new StoreError('payment_required')
-        kind = 'paid'; packId = pack.id; pack.status = 'consumed'
-      }
-      const batch: BatchRec = { id: randomUUID(), session_id: sessionId, user_id: userId, batch_index: n + 1, kind, pack_id: packId, idempotency_key: key, effect_ids: [...effects], created_at: iso() }
+      // Free previews first, then the account's packs oldest first; all of it or none of it (the same rule as gift_reserve_batch).
+      const freeUnits = Math.min(effects.length, freeOf(s).remaining), paidUnits = effects.length - freeUnits
+      const open = packs.filter(p => p.user_id === userId && p.status === 'paid').map(p => ({ p, r: packRemaining(p) })).filter(x => x.r > 0)
+      if (open.reduce((m, x) => m + x.r, 0) < paidUnits) throw new StoreError('payment_required')
+      const n = batches.reduce((m, b) => b.session_id === sessionId ? Math.max(m, b.batch_index) : m, 0)
+      const kind: BatchKind = paidUnits > 0 ? 'paid' : 'free'
+      const batch: BatchRec = { id: randomUUID(), session_id: sessionId, user_id: userId, batch_index: n + 1, kind, pack_id: paidUnits > 0 ? open[0].p.id : null, idempotency_key: key, effect_ids: [...effects], created_at: iso(), free_units: freeUnits, paid_units: paidUnits }
       batches.push(batch)
-      if (kind === 'free') freeGrants.push({ user_id: userId, source_sha256: s.source_sha256, session_id: sessionId, batch_id: batch.id, at: clock() })
+      if (freeUnits > 0) freeGrants.push({ user_id: userId, source_sha256: s.source_sha256, session_id: sessionId, batch_id: batch.id, units: freeUnits, at: clock() })
+      let left = paidUnits
+      for (const { p, r } of open) {
+        if (left <= 0) break
+        const take = Math.min(r, left); packDraws.push({ pack_id: p.id, batch_id: batch.id, units: take }); left -= take
+        if (r - take <= 0) { p.status = 'consumed'; p.consumed_batch_id = batch.id }
+      }
       effects.forEach((effect_id, i) => previews.push({ id: randomUUID(), batch_id: batch.id, session_id: sessionId, slot: i + 1, effect_id, status: 'pending', attempts: 0, lease_until: null, master_path: null, preview_path: null, width: null, height: null, error: null }))
       s.last_activity_at = iso()
       if (!s.pinned_at) s.expires_at = iso(Math.min(Date.parse(s.created_at) + 30 * 864e5, Math.max(Date.parse(s.expires_at), clock() + 7 * 864e5)))
@@ -373,7 +403,7 @@ export function memoryGiftStore(clock: () => number = Date.now) {
     },
     async markReady(previewId, r) { const p = previews.find(x => x.id === previewId); if (!p || !sessions.has(p.session_id)) return false; Object.assign(p, r, { status: 'ready', lease_until: null, error: null }); return true },
     async markFailed(previewId, error) { const p = previews.find(x => x.id === previewId)!; if (p.status !== 'ready') Object.assign(p, { status: 'failed', lease_until: null, error }) },
-    async paidPackCount(userId) { return packs.filter(p => p.user_id === userId && p.status === 'paid').length },
+    async paidPackCount(userId) { return packs.filter(p => p.user_id === userId && p.status === 'paid' && packRemaining(p) > 0).length },
     async fulfillPack(userId, stripeSessionId, amountCents) {
       const existing = packs.find(p => p.stripe_session_id === stripeSessionId); if (existing) return existing.id
       const id = randomUUID(); packs.push({ id, user_id: userId, stripe_session_id: stripeSessionId, amount_cents: amountCents, status: 'paid' }); return id
@@ -381,6 +411,7 @@ export function memoryGiftStore(clock: () => number = Date.now) {
     async expiredSessions(nowIso, limit) { return [...sessions.values()].filter(s => s.status === 'active' && !s.pinned_at && s.expires_at < nowIso).slice(0, limit).map(s => structuredClone(s)) },
     async deleteSession(id) {
       sessions.delete(id)
+      for (const d of packDraws) if (batches.some(b => b.id === d.batch_id && b.session_id === id)) d.batch_id = null          // a draw outlives its batch: a purchased preview that was generated stays spent
       for (const list of [batches, previews, lines, compositions] as Array<Array<{ session_id: string }>>) for (let i = list.length - 1; i >= 0; i--) if (list[i].session_id === id) list.splice(i, 1)
     },
 

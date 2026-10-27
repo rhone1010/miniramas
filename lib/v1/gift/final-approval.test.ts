@@ -13,6 +13,7 @@ import { memoryGiftStore } from './store'
 import { selectArtwork, ensureCompositions, approveComposition, correctLine, finalizeOrder, releaseOrder, repairLine } from './compose'
 import { giftOrderRecheck } from './orders'
 import { loadApprovedCompositionWith } from './print-source'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
 const LINES = [{ lineId: 'a', productId: 'fine_art:8x8', copies: 1 }, { lineId: 'b', productId: 'canvas:12x12', copies: 2 }]
@@ -43,7 +44,7 @@ async function paid(r: ReturnType<typeof rig>, lines = LINES) {
   r.store.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: 9000, retail_shipping_cents: 700, items: purchasedItems(lines), prodigi_order_id: null, placed_at: null, owner_key: U1 } as any)
   await r.store.linkOrder(sid, U1, orderId, 'v1')
   await r.store.confirmOrder({ sessionId: sid, orderId, userId: U1, stripeSessionId: cs, paymentIntent: 'pi_1', lines: lines.map(l => ({ lineId: l.lineId, productId: l.productId, sku: purchasedItems([l])[0].sku, copies: l.copies })) })
-  const b = await startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-1' }); await selectArtwork(r.deps, U1, sid, b.batch.previews[0].previewId)
+  const b = await startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1) }); await selectArtwork(r.deps, U1, sid, b.batch.previews[0].previewId)
   await ensureCompositions(r.deps, U1, sid)
   return { sid, orderId }
 }
@@ -109,7 +110,7 @@ describe('finalize: success, and what it can never do', () => {
     const preview = [...r.store.sessions.values()][0].artwork_preview_id!
     for (const [name, fn] of [
       ['selectArtwork', () => selectArtwork(r.deps, U1, sid, preview)], ['correct', () => correctLine(r.deps, U1, sid, 'a')], ['ensureCompositions', () => ensureCompositions(r.deps, U1, sid)],
-      ['approveComposition', () => approveComposition(r.deps, U1, sid, r.store.compositions[0].id)], ['startBatch', () => startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-new' })],
+      ['approveComposition', () => approveComposition(r.deps, U1, sid, r.store.compositions[0].id)], ['startBatch', () => startBatch(r.deps, U1, sid, { idempotencyKey: 'idem-key-new', effectIds: effectsFor(1) })],
       ['retryBatch', () => retryBatch(r.deps, U1, sid, 1)], ['repair', () => repairLine(r.deps, { operator: 'ops@x', userId: U1, sessionId: sid, lineId: 'a', dryRun: true })], ['setLines', () => setLines(r.deps, U1, sid, [])],
     ] as Array<[string, () => Promise<unknown>]>) await expect(fn(), name).rejects.toMatchObject({ code: expect.stringMatching(/order_not_awaiting_artwork|lines_locked/) })
     expect((await getSessionView(r.deps, U1, sid)).compositions.map(c => c.correctionsRemaining)).toEqual(before)

@@ -10,6 +10,7 @@ import { memoryGiftStore } from './store'
 import { selectArtwork } from './compose'
 import { getProductPreview } from './product-preview'
 import { realMockupRenderer } from './mockup-real'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const EVIDENCE = process.env.GIFT_SCENE_EVIDENCE_DIR
@@ -25,7 +26,7 @@ describe('pre-checkout preview, real renderers', () => {
       analyze: async () => ({ status: 'supported', series: 'portraits', peopleCount: null }), kick: vi.fn(async () => ({})),
     } as unknown as GiftDeps
     const photo = (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
-    const v = await createSession(deps, { userId: U1, imageB64: photo }); const b = await startBatch(deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+    const v = await createSession(deps, { userId: U1, imageB64: photo }); const b = await startBatch(deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
     await selectArtwork(deps, U1, v.sessionId, b.batch.previews[0].previewId)
     const canvas = await getProductPreview(deps, U1, v.sessionId, 'canvas:8x8'), premium = await getProductPreview(deps, U1, v.sessionId, 'premium:12x12'), fine = await getProductPreview(deps, U1, v.sessionId, 'framed:12x12'), portrait = await getProductPreview(deps, U1, v.sessionId, 'fine_art:12x18')
     expect(canvas).toMatchObject({ status: 'ready', renderer: 'scene', sceneId: 'gallery-canvas-square', watermarked: true })

@@ -6,6 +6,7 @@ import { createSession, setLines, startBatch, type GiftDeps } from './service'
 import { memoryGiftStore } from './store'
 import { selectArtwork } from './compose'
 import { randomUUID } from 'node:crypto'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
 const req = (body: unknown) => new Request('https://x.test/api', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) })
@@ -33,7 +34,7 @@ async function paidSession(r: ReturnType<typeof rig>) {
   r.store.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: 5000, retail_shipping_cents: 700, items: purchasedItems([{ lineId: 'a', productId: 'fine_art:8x8', copies: 1 }]), prodigi_order_id: null, placed_at: null, customer_email: 'a@example.test' })
   await r.store.linkOrder(v.sessionId, U1, orderId, 'v1')
   await r.store.confirmOrder({ sessionId: v.sessionId, orderId, userId: U1, stripeSessionId: cs, paymentIntent: 'pi_1', lines: [{ lineId: 'a', productId: 'fine_art:8x8', sku: 'GLOBAL-FAP-8X8', copies: 1 }] })
-  const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+  const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
   return { sid: v.sessionId, previews: b.batch.previews }
 }
 

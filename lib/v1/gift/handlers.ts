@@ -22,7 +22,7 @@ export type Authed = { id: string }
 
 export function fail(e: unknown): NextResponse {
   if (e instanceof GiftError) {
-    return json(e.code === 'payment_required' ? { error: e.code, amountCents: PACK_PRICE_CENTS, currency: 'USD' } : { error: e.code, ...(e.details ?? {}) }, e.status)
+    return json(e.code === 'payment_required' ? { error: e.code, amountCents: PACK_PRICE_CENTS, currency: 'USD', ...(e.details ?? {}) } : { error: e.code, ...(e.details ?? {}) }, e.status)          // payment_required also says how many were asked for and what is left
   }
   if (e instanceof PackError) return json({ error: e.code }, e.code === 'invalid_return_path' ? 400 : e.code === 'pack_purchase_not_found' ? 404 : e.code === 'pack_payment_mismatch' ? 409 : 503)
   console.error('[gift] unexpected failure:', e instanceof Error ? e.message : e)
@@ -54,7 +54,7 @@ export async function startBatchH(req: Request, user: Authed, deps: GiftDeps, id
   const b = await body(req); if (!b) return json({ error: 'invalid_json' }, 400)
   try {
     const out = await startBatch(deps, user.id, id, { idempotencyKey: b.idempotencyKey, effectIds: b.effectIds })
-    return json(out.complete ? { status: 'ok', batch: out.batch, session: out.session } : { status: 'partial', batch: out.batch, session: out.session, retryAfterSeconds: 5 }, out.complete ? 200 : 202)
+    return json(out.complete ? { status: 'ok', batch: out.batch, session: out.session, batchSize: out.batchSize, allowance: out.allowance } : { status: 'partial', batch: out.batch, session: out.session, batchSize: out.batchSize, allowance: out.allowance, retryAfterSeconds: 5 }, out.complete ? 200 : 202)
   } catch (e) { return fail(e) }
 }
 export async function getBatchH(user: Authed, deps: GiftDeps, id: string, n: string) {
@@ -63,7 +63,7 @@ export async function getBatchH(user: Authed, deps: GiftDeps, id: string, n: str
 export async function retryBatchH(user: Authed, deps: GiftDeps, id: string, n: string) {
   try {
     const out = await retryBatch(deps, user.id, id, Number(n))
-    return json(out.complete ? { status: 'ok', batch: out.batch, session: out.session } : { status: 'partial', batch: out.batch, session: out.session, retryAfterSeconds: 5 }, out.complete ? 200 : 202)
+    return json(out.complete ? { status: 'ok', batch: out.batch, session: out.session, batchSize: out.batchSize, allowance: out.allowance } : { status: 'partial', batch: out.batch, session: out.session, batchSize: out.batchSize, allowance: out.allowance, retryAfterSeconds: 5 }, out.complete ? 200 : 202)
   } catch (e) { return fail(e) }
 }
 export async function deleteSessionH(user: Authed, deps: GiftDeps, id: string) {

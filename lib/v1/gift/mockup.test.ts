@@ -17,6 +17,7 @@ import { purchasedItems, purchasedLines } from './test-order'
 import { allProducts, getProduct } from '../print/catalog'
 import { realSceneRenderer } from './mockup-real'
 import type { SceneRenderer } from './scenes'
+import { effectsFor } from './test-effects'
 process.env.GIFT_NO_SCENE_PRESENTATION = 'calibrated'   // these tests cover the LEGACY template renderer for products without a scene (off by default); the default artwork-only presentation has its own tests in no-scene-presentation.test.ts
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '20000000-0000-4000-8000-000000000002'
@@ -64,7 +65,7 @@ async function project(r: ReturnType<typeof rig>, lines: Line[], opts: { snapsho
   r.store.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: 9000, retail_shipping_cents: 700, items: purchasedItems(lines, { snapshot: opts.snapshot }), prodigi_order_id: null, placed_at: null })
   await r.store.linkOrder(view.sessionId, user, orderId, 'v1')
   await r.store.confirmOrder({ sessionId: view.sessionId, orderId, userId: user, stripeSessionId: cs, paymentIntent: 'pi_1', lines: purchasedLines(lines) })
-  const b = await startBatch(r.deps, user, view.sessionId, { idempotencyKey: 'idem-key-1' })
+  const b = await startBatch(r.deps, user, view.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, view.source.series) })
   return { sid: view.sessionId, orderId, previews: b.batch.previews, user }
 }
 const ready = async (r: ReturnType<typeof rig>, lines: Line[], opts: { snapshot?: boolean } = {}) => {
@@ -649,7 +650,7 @@ describe('draft compositions (reviewed before payment, no order yet)', () => {
   it('shows a draft composition on the catalog product, repairs a defective one with no order, and releases nothing', async () => {
     const r = rig({ series: 'groups', people: 4 }); r.deps.draftCompositions = true; const photo = (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
     const v = await createSession(r.deps, { userId: U1, imageB64: photo }); await setLines(r.deps, U1, v.sessionId, [L12])
-    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
+    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId)
     await ensureCompositions(r.deps, U1, v.sessionId); expect(r.store.orders.size).toBe(0)
     const m = await getLineMockup(r.deps, U1, v.sessionId, 'a'); expect(m).toMatchObject({ geometrySource: 'catalog', frozenCatalogVersion: null, sku: 'GLOBAL-FAP-12X18', watermarked: true, productionPrintFile: false })
     Object.assign(r.store.compositions[0], { width: 1575, height: 1050 })
@@ -791,7 +792,7 @@ describe('scene mockups (the photographic scene, with the calibrated renderer as
   it('a scene mockup of a DRAFT (before payment) is watermarked after scene placement, never clean', async () => {
     const r = sceneRig({ series: 'groups', people: 4 }); r.deps.draftCompositions = true; const photo = (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
     const v = await createSession(r.deps, { userId: U1, imageB64: photo }); await setLines(r.deps, U1, v.sessionId, [CS])
-    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId); await ensureCompositions(r.deps, U1, v.sessionId)
+    const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) }); await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId); await ensureCompositions(r.deps, U1, v.sessionId)
     const marks = r.watermark.mock.calls.length
     const m = await getLineMockup(r.deps, U1, v.sessionId, 's')
     expect(m).toMatchObject({ renderer: 'scene', watermarked: true, geometrySource: 'catalog' }); expect(r.watermark.mock.calls.length).toBe(marks + 1)

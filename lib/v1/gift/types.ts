@@ -102,7 +102,7 @@ export interface GenerationRecord {
 export interface PreviewQuality { status: GenerationRecord['quality']; attempts: number }
 export interface PreviewView {
   previewId: string
-  slot: number                        // 1..6 within its batch
+  slot: number                        // 1..size within its batch
   effectId: string
   status: PreviewStatus
   /** Signed, short-lived URL of the BAKED-WATERMARK preview. Present only when status is 'ready'. */
@@ -116,7 +116,7 @@ export interface PreviewView {
 
 /**
  * Where a batch's generation stands, from the database alone (so it is right after a refresh, navigation or a dead request):
- *   complete  all six previews are ready (kept forever; never regenerated)
+ *   complete  every preview of the batch is ready (kept forever; never regenerated)
  *   running   a preview is being generated right now (a live lease): poll the session, do not start anything
  *   stalled   unfinished and nothing is running (the request that was generating them ended): POST .../batches/{n}/retry resumes ONLY the unfinished previews
  *   failed    unfinished and every unfinished preview has used its attempts: nothing more can be generated for it
@@ -126,17 +126,23 @@ export type BatchGeneration = 'complete' | 'running' | 'stalled' | 'failed'
 export interface BatchView {
   batchIndex: number                  // 1-based within the session
   kind: BatchKind
-  complete: boolean                   // all six previews ready
-  previews: PreviewView[]             // always six, in slot order
+  complete: boolean                   // every preview of the batch is ready
+  /** How many previews this batch actually holds: exactly the effects the customer selected (1 to 6; 1 for a collection batch). Batches made before migration 060 are all 6. */
+  size: number
+  previews: PreviewView[]             // `size` of them, in slot order
   generation: BatchGeneration
   /** Live counts for a progress display (they always add up to previews.length): ready = finished and stored; generating = being made right now; pending = waiting to start; failed = failed (see retryable and generation). */
   progress: { ready: number; generating: number; pending: number; failed: number }
 }
 
-/** What the customer's next batch would cost, decided by the server from verified records. */
+/**
+ * What the customer's next batch would cost, decided by the server from verified records. `remaining` is the previews left in that source; `maxBatchSize` is the most effects the next
+ * request may select (1 to 6, never more than the previews left across free and packs, nor than the effects not yet used). A request may use both sources; it is refused whole, spending
+ * nothing, if the two together cannot cover it.
+ */
 export type NextBatch =
-  | { kind: 'free' }
-  | { kind: 'paid'; packAvailable: true }
+  | { kind: 'free'; remaining: number; maxBatchSize: number }
+  | { kind: 'paid'; packAvailable: true; remaining: number; maxBatchSize: number }
   | { kind: 'payment_required'; amountCents: 299; currency: 'USD' }
   | { kind: 'blocked'; reason: 'order_payment_required' | 'order_not_awaiting_artwork' | 'order_refunded' | 'refund_pending' | 'previous_batch_incomplete' | 'no_effects_remaining' | 'session_expired' | 'collection_session' | 'generations_flow' }
 
@@ -209,6 +215,11 @@ export interface SessionView {
    * grants no previews.
    */
   entitlement: { freeBatchesTotal: number; freeBatchesUsed: number; paidPacksAvailable: number; freeAvailable: boolean; freeBlockedReason: 'session_limit' | 'photo_limit' | 'daily_limit' | 'lifetime_limit' | null }
+  /**
+   * What is left, in PREVIEWS (migration 060). The entitlement above is the older, batch-shaped view of the same facts and stays for existing readers: freeBatchesUsed is the free previews used
+   * divided by six, rounded up; freeAvailable is `allowance.free.remaining > 0`; paidPacksAvailable is the number of packs with anything left.
+   */
+  allowance: PreviewAllowance
   nextBatch: NextBatch
   expiresAt: string
   catalogVersion: string
@@ -305,16 +316,29 @@ export type SetLinesError = 'invalid_lines' | 'product_not_available' | 'product
 export interface BatchRequest {
   /** 8..80 characters, unique per intended batch. Repeating it returns the SAME batch and never charges or generates twice. */
   idempotencyKey: string
-  /** 0..6 effects the customer picked (hybrid selection). The server fills the rest, never repeating an effect used in this session. */
-  effectIds?: string[]
+  /**
+   * The 1 to 6 effects the customer selected, distinct, none already used in this session. The batch is EXACTLY these: the server adds nothing, so it generates (and spends allowance for) only
+   * what was asked. None, more than six, a repeat or an effect the series cannot use answers 400 invalid_effect_selection; one already used, 400 effect_already_used.
+   */
+  effectIds: string[]
+}
+/** What the customer has left, in previews. `free` is this session's share of the free allowance (within the account limits); `paid` is the account's unused pack previews. */
+export interface PreviewAllowance {
+  free: { total: number; used: number; remaining: number; blockedReason: 'session_limit' | 'photo_limit' | 'daily_limit' | 'lifetime_limit' | null }
+  paid: { remaining: number; packs: number }
+  /** free.remaining + paid.remaining: the most previews that can still be requested. */
+  remaining: number
+  /** The most effects the next request may select now (0 when nothing can be requested: see nextBatch for why). */
+  maxBatchSize: number
 }
 export type BatchResponse =
-  | { status: 'ok'; batch: BatchView; session: SessionView }
-  | { status: 'partial'; batch: BatchView; session: SessionView; retryAfterSeconds: number }   // some previews failed or are still rendering: POST .../retry
+  /** `batchSize` is how many previews this request actually generated (= effectIds.length); `allowance` is what is left after it. */
+  | { status: 'ok'; batch: BatchView; session: SessionView; batchSize: number; allowance: PreviewAllowance }
+  | { status: 'partial'; batch: BatchView; session: SessionView; batchSize: number; allowance: PreviewAllowance; retryAfterSeconds: number }   // some previews failed or are still rendering: POST .../retry
 export type BatchError =
-  | 'invalid_idempotency_key' | 'invalid_effect_selection' | 'effect_already_used' | 'not_enough_effects'   // 400
+  | 'invalid_idempotency_key' | 'invalid_effect_selection' | 'effect_already_used'                          // 400
   | 'session_not_found'                                                                                       // 404
-  | 'payment_required'                                                                                        // 402 { error, amountCents: 299, currency: 'USD' }
+  | 'payment_required'                                                                                        // 402 { error, amountCents: 299, currency: 'USD', requested, allowance }: the allowance cannot cover ALL of the request; nothing was spent
   | 'previous_batch_incomplete' | 'session_expired'                                                           // 409
   | 'generation_unavailable'                                                                                  // 503
 

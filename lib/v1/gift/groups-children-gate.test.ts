@@ -12,6 +12,7 @@ import { analyzeSource } from './real'
 import { createSession, createSessionFromCollection, setLines, startBatch, retryBatch, getSessionView, type GiftDeps, GiftError } from './service'
 import { ensureCompositions } from './compose'
 import { memoryGiftStore } from './store'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const face = (age_class: string, age_confidence = 9) => ({ age_class, age_confidence, face_index: 0 })
@@ -55,25 +56,25 @@ const snapshot = (R: Awaited<ReturnType<typeof rig>>) => JSON.stringify([[...R.s
 describe('sessions that already exist cannot start new processing once the gate is on', () => {
   it('an older unpaid Groups session: starting the first batch is refused before any allowance is reserved or any model is called', async () => {
     const R = await rig(); const v = await createSession(R.deps, { userId: U1, imageB64: R.photo }); R.setVerdict({ status: 'age_restricted' })
-    await expect(startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001' })).rejects.toMatchObject(REFUSED)
+    await expect(startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001', effectIds: effectsFor(1, v.source.series) })).rejects.toMatchObject(REFUSED)
     expect(R.store.batches.length).toBe(0); expect(R.generate).not.toHaveBeenCalled()
     expect((await getSessionView(R.deps, U1, v.sessionId)).entitlement).toMatchObject({ freeBatchesUsed: 0, paidPacksAvailable: 0 })       // nothing spent
   })
   it('a batch reserved before the gate cannot be retried or resumed', async () => {
     const R = await rig(); const v = await createSession(R.deps, { userId: U1, imageB64: R.photo })
-    const first = await startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001' }); R.generate.mockClear()
+    const first = await startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001', effectIds: effectsFor(1, v.source.series) }); R.generate.mockClear()
     for (const p of R.store.previews) if (p.status === 'ready') { p.status = 'failed' as any; p.attempts = 1 }                  // some previews had failed
     R.setVerdict({ status: 'age_restricted' })
     await expect(retryBatch(R.deps, U1, v.sessionId, first.batch.batchIndex)).rejects.toMatchObject(REFUSED); expect(R.generate).not.toHaveBeenCalled()
-    await expect(startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001' })).rejects.toMatchObject(REFUSED)           // the same key again resumes the batch: refused too
+    await expect(startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001', effectIds: effectsFor(1, v.source.series) })).rejects.toMatchObject(REFUSED)           // the same key again resumes the batch: refused too
   })
   it('an adult-only older session is unaffected', async () => {
     const R = await rig(); const v = await createSession(R.deps, { userId: U1, imageB64: R.photo })
-    const out = await startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001' }); expect(out.complete).toBe(true); expect(R.generate).toHaveBeenCalled()
+    const out = await startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001', effectIds: effectsFor(1, v.source.series) }); expect(out.complete).toBe(true); expect(R.generate).toHaveBeenCalled()
   })
   it('an analyser that cannot answer is a retryable 503, never a pass', async () => {
     const R = await rig(); const v = await createSession(R.deps, { userId: U1, imageB64: R.photo }); (R.deps as any).analyze = async () => { throw new Error('down') }
-    await expect(startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001' })).rejects.toMatchObject({ status: 503, code: 'analysis_unavailable' }); expect(R.generate).not.toHaveBeenCalled()
+    await expect(startBatch(R.deps, U1, v.sessionId, { idempotencyKey: 'attempt-0001', effectIds: effectsFor(1, v.source.series) })).rejects.toMatchObject({ status: 503, code: 'analysis_unavailable' }); expect(R.generate).not.toHaveBeenCalled()
   })
   it('a Collection adaptation of an owned Groups piece that needs a generation is refused; an adaptation that needs none, the owned piece and everything paid are untouched', async () => {
     const R = await rig(); const OWNED = '30000000-0000-4000-8000-000000000001'

@@ -6,6 +6,7 @@ import { memoryGiftStore } from './store'
 import { purchasedItems, purchasedLines } from './test-order'
 import { allProducts } from '../print/catalog'
 import { selectArtwork, ensureCompositions, correctLine, approveComposition, approveOrder } from './compose'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '10000000-0000-4000-8000-000000000002'
 
@@ -40,7 +41,7 @@ async function paid(r: ReturnType<typeof rig>, lines = [{ lineId: 'a', productId
   r.store.orders.set(orderId, { id: orderId, status: 'created', paid_at: null, stripe_session_id: cs, stripe_payment_intent: null, retail_total_cents: 9000, retail_shipping_cents: 700, items: purchasedItems(lines), prodigi_order_id: null, placed_at: null })
   await r.store.linkOrder(view.sessionId, user, orderId, 'v1')
   await r.store.confirmOrder({ sessionId: view.sessionId, orderId, userId: user, stripeSessionId: cs, paymentIntent: 'pi_1', lines: purchasedLines(lines) })
-  const b1 = await startBatch(r.deps, user, view.sessionId, { idempotencyKey: 'idem-key-1' })
+  const b1 = await startBatch(r.deps, user, view.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, view.source.series) })
   return { sid: view.sessionId, orderId, previews: b1.batch.previews, user }
 }
 const approveAll = async (r: ReturnType<typeof rig>, sid: string, user = U1) => {

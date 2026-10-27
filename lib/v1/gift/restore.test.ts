@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { createSession, startBatch, retryBatch, getSessionView, restoreSession, deleteSessionNow, type GiftDeps } from './service'
 import { memoryGiftStore } from './store'
 import { liveEffectIds } from './effects'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001', U2 = '20000000-0000-4000-8000-000000000002'
 const DAY = 86_400_000
@@ -162,7 +163,7 @@ describe('no duplicate generation or charge when the Wizard comes back', () => {
   it('a different key while the first batch is unfinished reserves nothing and generates nothing (a restarted page cannot spend a second free batch)', async () => {
     const r = rig(); const v = await createSession(r.deps, { userId: U1, imageB64: await photo() })
     r.state.die = true; await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: sixEffects() }); r.state.die = false; r.generate.mockClear()
-    await expect(startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-2' })).rejects.toMatchObject({ code: 'previous_batch_incomplete' })
+    await expect(startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-2', effectIds: effectsFor(2, v.source.series) })).rejects.toMatchObject({ code: 'previous_batch_incomplete' })
     expect(r.store.batches).toHaveLength(1); expect(r.generate).not.toHaveBeenCalled()
   })
 

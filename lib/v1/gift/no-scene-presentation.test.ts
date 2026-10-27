@@ -14,6 +14,7 @@ import { getProductAvailability } from './availability'
 import { allProducts } from '../print/catalog'
 import { ARTWORK_ONLY_DISCLOSURE } from './presentation'
 import { realSceneRenderer } from './mockup-real'
+import { effectsFor } from './test-effects'
 
 const U1 = '10000000-0000-4000-8000-000000000001'
 const SQUARE_COLOR = { r: 200, g: 40, b: 40 }
@@ -35,7 +36,7 @@ function rig(series: 'portraits' | 'groups' = 'portraits', people: number | null
 }
 const photo = async () => (await sharp({ create: { width: 600, height: 600, channels: 3, background: '#a33' } }).jpeg().toBuffer()).toString('base64')
 async function withFavorite(r: ReturnType<typeof rig>) {
-  const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1' })
+  const v = await createSession(r.deps, { userId: U1, imageB64: await photo() }); const b = await startBatch(r.deps, U1, v.sessionId, { idempotencyKey: 'idem-key-1', effectIds: effectsFor(1, v.source.series) })
   await selectArtwork(r.deps, U1, v.sessionId, b.batch.previews[0].previewId); return v.sessionId
 }
 let saved: Record<string, string | undefined>

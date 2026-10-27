@@ -17,16 +17,16 @@ import { realSceneRenderer } from './mockup-real'
 import { COMPOSITION_MAX_ATTEMPTS, adaptationValidationFor, BATCH_SIZE, FREE_BATCHES, MASTER_ASPECT_DEFAULT, MAX_COPIES, PACK_PRICE_CENTS, RATE_LIMIT_PAUSE_MS, RATE_LIMIT_RETRY_WORKERS, parallelRenders, RETENTION, STORAGE, FREE_GENERATIONS, GENERATIONS_PER_PACK, GENERATION_MAX_ATTEMPTS, MAX_INFLIGHT_GENERATIONS, newSessionFlow } from './policy'
 import { bindGenerationLines } from './generations'
 import { frameColorsFor, lineFrameColor, resolveFrameColor } from './frame-colors'
-import { EffectSelectionError, fillEffects, remainingEffectCount } from './effects'
+import { EffectSelectionError, remainingEffectCount, selectEffects } from './effects'
 import type { GenerationAllowance, GenerationRec } from './generation-store'
-import { StoreError, byNewest, correctionUsed, finalizedAt, type BatchRec, type GiftStore, type PreviewRec, type SessionRec } from './store'
-import { GIFT_CONTRACT_VERSION, type CompositionView, type BatchGeneration, type RestoreResponse, type RestoreStep, type BatchRequest, type BatchView, type GiftLine, type LineGeometry, type NextBatch, type PreviewView, type Series, type SessionView, type SubjectGender, type GenerationView, type GenerationsView } from './types'
+import { StoreError, byNewest, correctionUsed, finalizedAt, type AllowanceRec, type BatchRec, type GiftStore, type PreviewRec, type SessionRec } from './store'
+import { GIFT_CONTRACT_VERSION, type PreviewAllowance, type CompositionView, type BatchGeneration, type RestoreResponse, type RestoreStep, type BatchRequest, type BatchView, type GiftLine, type LineGeometry, type NextBatch, type PreviewView, type Series, type SessionView, type SubjectGender, type GenerationView, type GenerationsView } from './types'
 
 export type GiftErrorCode =
   | 'image_b64_required' | 'image_too_large' | 'image_not_base64' | 'image_unreadable'
   | 'age_restricted' | 'unsupported_subject' | 'analysis_unavailable'
   | 'invalid_lines' | 'product_not_available' | 'invalid_quantity' | 'duplicate_line'
-  | 'invalid_idempotency_key' | 'invalid_effect_selection' | 'effect_already_used' | 'not_enough_effects'
+  | 'invalid_idempotency_key' | 'invalid_effect_selection' | 'effect_already_used'
   | 'session_not_found' | 'payment_required' | 'previous_batch_incomplete' | 'session_expired' | 'generation_unavailable'
   // purchase before generation (migration 048)
   | 'disclosure_required' | 'no_lines' | 'invalid_address' | 'invalid_email' | 'product_not_available_for_artwork' | 'fulfilment_unavailable'
@@ -43,7 +43,7 @@ export type GiftErrorCode =
 const STATUS: Partial<Record<GiftErrorCode, number>> = {
   image_b64_required: 400, image_too_large: 400, image_not_base64: 400, image_unreadable: 400, age_restricted: 403, unsupported_subject: 422, analysis_unavailable: 503,
   invalid_lines: 400, product_not_available: 409, invalid_quantity: 400, duplicate_line: 400, invalid_idempotency_key: 400, invalid_effect_selection: 400,
-  effect_already_used: 400, not_enough_effects: 409, session_not_found: 404, payment_required: 402, previous_batch_incomplete: 409, session_expired: 409, generation_unavailable: 503,
+  effect_already_used: 400, session_not_found: 404, payment_required: 402, previous_batch_incomplete: 409, session_expired: 409, generation_unavailable: 503,
   disclosure_required: 400, no_lines: 400, invalid_address: 400, invalid_email: 400, product_not_available_for_artwork: 409, fulfilment_unavailable: 409,
   shipping_quote_failed: 502, order_already_paid: 409, order_persist_failed: 500, checkout_unavailable: 503, lines_locked: 409,
   final_approval_required: 409, finalization_unavailable: 503, artwork_not_found: 404, artwork_not_compatible: 409, artwork_unavailable: 503, collection_session_no_generation: 409, collection_unavailable: 503, order_payment_required: 402, order_refunded: 409, refund_pending: 409, order_not_awaiting_artwork: 409, preview_not_ready: 409, correction_limit: 409,
@@ -62,7 +62,7 @@ export class GiftError extends Error {
 
 /** Rules enforced in the database arrive as StoreError; the API speaks GiftError. */
 export function fromStoreError(e: unknown): never {
-  if (e instanceof StoreError) throw new GiftError((e.code === 'six_distinct_effects_required' ? 'invalid_effect_selection' : e.code) as GiftErrorCode)
+  if (e instanceof StoreError) throw new GiftError(e.code as GiftErrorCode)
   throw e
 }
 
@@ -308,8 +308,11 @@ function extend(rec: SessionRec, t: number): string {
 
 const IDEMPOTENCY = /^[\w.:-]{8,80}$/
 
-/** Reserve the next batch (free, or paid from a verified pack) and generate it. Safe to repeat with the same key. */
-export async function startBatch(deps: GiftDeps, userId: string, sessionId: string, req: BatchRequest): Promise<{ batch: BatchView; session: SessionView; complete: boolean }> {
+/**
+ * Reserve a batch of exactly the effects the customer selected (1 to 6) and generate it: free previews first, then verified packs, all or nothing. Nothing is added to reach six, so nothing
+ * unrequested is generated or spent, and what is not used stays available for later requests. Safe to repeat with the same key. Returns how many previews the batch holds and what is left.
+ */
+export async function startBatch(deps: GiftDeps, userId: string, sessionId: string, req: BatchRequest): Promise<BatchRun> {
   const rec = await owned(deps, userId, sessionId)
   if (typeof req?.idempotencyKey !== 'string' || !IDEMPOTENCY.test(req.idempotencyKey)) throw new GiftError('invalid_idempotency_key')
   if (req.effectIds !== undefined && !Array.isArray(req.effectIds)) throw new GiftError('invalid_effect_selection')
@@ -326,16 +329,26 @@ export async function startBatch(deps: GiftDeps, userId: string, sessionId: stri
     if (rec.series === 'groups' && rec.source_path) await assertGroupsAdultsOnly(deps, rec.series, await deps.storage.get(rec.source_path))          // before a free or paid batch is reserved: a refused session spends nothing
     const used = batches.flatMap(b => b.previews.map(p => p.effect_id))
     let effects: string[]
-    try { effects = fillEffects(rec.series, req.effectIds, used) }
+    try { effects = selectEffects(rec.series, req.effectIds, used) }
     catch (e) { if (e instanceof EffectSelectionError) throw new GiftError(e.code); throw e }
     try { batchRec = (await deps.store.reserveBatch({ sessionId: rec.id, userId, key: req.idempotencyKey, effects })).batch }
-    catch (e) { fromStoreError(e) }
+    catch (e) {
+      // The allowance cannot cover ALL of the request, and nothing was spent: say what was asked and what is left, so the customer can ask for fewer or buy a pack.
+      if (e instanceof StoreError && e.code === 'payment_required') {
+        const left = await deps.store.allowance(rec.id, userId).then(a => allowanceView(rec, a, used, true)).catch(() => null)
+        throw new GiftError('payment_required', { requested: effects.length, ...(left ? { allowance: left } : {}) })
+      }
+      fromStoreError(e)
+    }
   }
   return runBatch(deps, userId, rec, batchRec.batch_index)
 }
 
+/** A batch after it ran: the batch, the session, whether it is complete, how many previews it holds (the effects selected) and the allowance left. */
+export type BatchRun = { batch: BatchView; session: SessionView; complete: boolean; batchSize: number; allowance: PreviewAllowance }
+
 /** Generate whatever in a batch is not ready: pending, failed (attempts left) or lapsed. Ready previews are never touched. */
-export async function runBatch(deps: GiftDeps, userId: string, recIn: SessionRec, batchIndex: number): Promise<{ batch: BatchView; session: SessionView; complete: boolean }> {
+export async function runBatch(deps: GiftDeps, userId: string, recIn: SessionRec, batchIndex: number): Promise<BatchRun> {
   const rec = (await deps.store.getSession(recIn.id, userId)) ?? recIn
   const all = await deps.store.listBatches(rec.id)
   const target = all.find(b => b.batch.batch_index === batchIndex)
@@ -364,7 +377,15 @@ export async function runBatch(deps: GiftDeps, userId: string, recIn: SessionRec
   }
   const session = await getSessionView(deps, userId, rec.id)
   const batch = session.batches.find(b => b.batchIndex === batchIndex)!
-  return { batch, session, complete: batch.complete }
+  return { batch, session, complete: batch.complete, batchSize: batch.size, allowance: session.allowance }
+}
+
+/** The allowance as the client sees it. `open` is whether a batch can be requested at all right now; maxBatchSize is then the most effects it may select. */
+function allowanceView(rec: Pick<SessionRec, 'series' | 'collection_preview_id'>, a: AllowanceRec, usedEffects: readonly string[], open: boolean): PreviewAllowance {
+  const free = rec.collection_preview_id ? { ...a.free, remaining: 0, blockedReason: 'session_limit' as const } : a.free      // 'session_limit' is an existing value: this session takes no free previews
+  const remaining = free.remaining + a.paid.remaining
+  const unused = rec.series ? remainingEffectCount(rec.series, usedEffects) : 0
+  return { free, paid: a.paid, remaining, maxBatchSize: open ? Math.min(BATCH_SIZE, remaining, unused) : 0 }
 }
 
 const isRateLimited = (error: string | null) => !!error && /\b429\b|rate.?limit|too many requests|throttl/i.test(error)
@@ -443,7 +464,6 @@ export async function generationViewOf(deps: GiftDeps, g: GenerationRec, clock: 
 async function buildView(deps: GiftDeps, rec: SessionRec): Promise<SessionView> {
   const allRaw = await deps.store.listBatches(rec.id)
   const all = allRaw.filter(b => b.batch.kind !== 'generation')          // the generation anchor is internal: the view exposes it as generations.anchorPreviewId
-  const packs = await deps.store.paidPackCount(rec.user_id)
   const order = rec.order_id ? await deps.store.getOrder(rec.order_id) : null
   const comps = await deps.store.listCompositions(rec.id)         // drafts (reviewed before payment) have compositions too
   const jobs = await deps.store.listCompositionJobs(rec.id).catch(() => [])         // 055: what is being prepared, stalled or failed (empty until the migration is applied)
@@ -457,9 +477,10 @@ async function buildView(deps: GiftDeps, rec: SessionRec): Promise<SessionView> 
       views.push({ previewId: p.id, slot: p.slot, effectId: p.effect_id, status: p.status, url, width: p.width, height: p.height, retryable: p.status === 'failed' && p.attempts < 3,
         quality: p.status === 'ready' && p.generation ? { status: p.generation.quality, attempts: p.generation.attempts } : null })
     }
-    const complete = views.length === (batch.kind === 'collection' ? 1 : BATCH_SIZE) && views.every(v => v.status === 'ready')          // a collection batch is the one owned artwork
+    const size = batch.effect_ids.length                                                  // exactly the effects selected for it (1 to 6; a collection batch is the one owned artwork)
+    const complete = views.length === size && views.every(v => v.status === 'ready')
     const count = (s: PreviewRec['status']) => previews.filter(p => p.status === s).length
-    batches.push({ batchIndex: batch.batch_index, kind: batch.kind, complete, previews: views, generation: generationOf(previews, complete, clockNow),
+    batches.push({ batchIndex: batch.batch_index, kind: batch.kind, complete, size, previews: views, generation: generationOf(previews, complete, clockNow),
       progress: { ready: count('ready'), generating: count('generating'), pending: count('pending'), failed: count('failed') } })
   }
   const used = all.flatMap(b => b.previews.map(p => p.effect_id))
@@ -483,9 +504,10 @@ async function buildView(deps: GiftDeps, rec: SessionRec): Promise<SessionView> 
     sku: p.sku, geometrySource: source, frozenCatalogVersion: frozenVersion, adaptationValidation: adaptationValidationFor(rec.series, plan.method),
   }))
   const incomplete = batches.some(b => !b.complete)
-  const free = await deps.store.freeStatus(rec.id, rec.user_id)            // FREE previews: a server-controlled allocation, independent of any purchase (migration 050)
+  const allowanceRec = await deps.store.allowance(rec.id, rec.user_id)     // FREE previews (a server-controlled allocation, independent of any purchase) and pack previews, counted in previews (migrations 050, 060)
   const expired = rec.status !== 'active' || (Date.parse(rec.expires_at) < now(deps) && !rec.pinned_at)
   const paid = !!order?.paid_at && !['created', 'cancelled'].includes(order.status)
+  const allowance = allowanceView(rec, allowanceRec, used, true)
   let nextBatch: NextBatch
   if (expired) nextBatch = { kind: 'blocked', reason: 'session_expired' }
   else if (rec.collection_preview_id) nextBatch = { kind: 'blocked', reason: 'collection_session' }
@@ -494,16 +516,18 @@ async function buildView(deps: GiftDeps, rec: SessionRec): Promise<SessionView> 
   else if (rec.refund_requested_at) nextBatch = { kind: 'blocked', reason: 'refund_pending' }
   else if (order && !['created', 'awaiting_artwork', 'cancelled'].includes(order.status)) nextBatch = { kind: 'blocked', reason: 'order_not_awaiting_artwork' }     // generation needs no purchase, but ends at approval
   else if (incomplete) nextBatch = { kind: 'blocked', reason: 'previous_batch_incomplete' }
-  else if (rec.series && remainingEffectCount(rec.series, used) < BATCH_SIZE) nextBatch = { kind: 'blocked', reason: 'no_effects_remaining' }
-  else if (free.available) nextBatch = { kind: 'free' }
-  else if (packs > 0) nextBatch = { kind: 'paid', packAvailable: true }
+  else if (rec.series && remainingEffectCount(rec.series, used) < 1) nextBatch = { kind: 'blocked', reason: 'no_effects_remaining' }
+  else if (allowance.free.remaining > 0) nextBatch = { kind: 'free', remaining: allowance.free.remaining, maxBatchSize: allowance.maxBatchSize }
+  else if (allowance.paid.remaining > 0) nextBatch = { kind: 'paid', packAvailable: true, remaining: allowance.paid.remaining, maxBatchSize: allowance.maxBatchSize }
   else nextBatch = { kind: 'payment_required', amountCents: PACK_PRICE_CENTS as 299, currency: 'USD' }
+  if (nextBatch.kind === 'blocked' || nextBatch.kind === 'payment_required') allowance.maxBatchSize = 0
   return {
     contractVersion: GIFT_CONTRACT_VERSION, sessionId: rec.id, flow: rec.flow === 'generations' ? 'generations' : 'previews',
     generations: await generationsViewOf(deps, rec, allRaw, expired, order),
     source: { sourceRef: rec.id, width: rec.source_width, height: rec.source_height, series: rec.series!, peopleCount: rec.analysis.peopleCount ?? null, subjectGender: genderFor(rec.series!, rec.analysis.subjectGender), photoUrl: rec.source_path ? await deps.storage.signedUrl(rec.source_path, 3600) : null },
     lines: rec.lines, geometries, masterAspect: rec.master_aspect ?? '', batches, usedEffectIds: used,
-    entitlement: { freeBatchesTotal: FREE_BATCHES, freeBatchesUsed: free.used, paidPacksAvailable: packs, freeAvailable: rec.collection_preview_id ? false : free.available, freeBlockedReason: rec.collection_preview_id ? 'session_limit' : free.reason },          // 'session_limit' is an existing value, so older readers still validate: this session takes no free batch
+    entitlement: { freeBatchesTotal: FREE_BATCHES, freeBatchesUsed: Math.ceil(allowance.free.used / BATCH_SIZE), paidPacksAvailable: allowance.paid.packs, freeAvailable: allowance.free.remaining > 0, freeBlockedReason: allowance.free.blockedReason },          // the older, batch-shaped view of `allowance`
+    allowance,
     nextBatch, expiresAt: rec.expires_at, catalogVersion: catalogVersion(catalog),
     order: orderView(rec, order),
     entrance: rec.collection_preview_id ? 'collection' : 'photo', collection: rec.collection_preview_id ? { previewId: rec.collection_preview_id, portfolioId: rec.unlock_portfolio_id } : null,
