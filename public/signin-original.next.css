@@ -6,6 +6,14 @@
   --serif:'Cormorant Garamond',Georgia,serif;
   --sans:'Manrope',Arial,sans-serif;
 }
+#signinModal.m-scrim{ display:none }
+#signinModal.m-scrim.is-open{
+  display:grid; place-items:center;
+  position:fixed; top:0; right:0; bottom:0; left:0; z-index:1200;
+  background:rgba(31,27,20,.52);
+  padding:24px;
+  overflow-y:auto;
+}
 @scope (#signinModal){
 .signin-lbl{
   display:block; margin:1.1em 0 .35em;
@@ -22,14 +30,6 @@
 .signin-err{ min-height:1.2em; margin-top:.5em;
   font:400 .82rem/1.3 var(--sans, system-ui, sans-serif); color:#a05a5a }
 
-:scope.m-scrim{ display:none }
-:scope.m-scrim.is-open{
-  display:grid; place-items:center;
-  position:fixed; top:0; right:0; bottom:0; left:0; z-index:1200;
-  background:rgba(31,27,20,.52);
-  padding:24px;
-  overflow-y:auto;
-}
 .m-card{
   width:min(680px, 100%);
   background:linear-gradient(180deg,#faf6ec,#f3ecdd);
