@@ -11,6 +11,7 @@ import { RequestSlot } from './backend-state.next.js';
 import { GiftBackend, GiftApiError, isApprovedScene } from './backend.next.js';
 import { newSession, recipientOptions, liveEffects, giftOption, productSubtotal, deliveryValid } from './contracts.next.js';
 const $ = (id) => document.getElementById(id);
+const restorationScreen = $('screen').innerHTML;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n / 100);
 const asset = (s) => new URL(s, import.meta.url).href;
@@ -117,6 +118,20 @@ function confirmGiftExit(destination) {
     dialog.querySelector('#keep-creating').focus();
 }
 function render() {
+    if (serverMode && paymentState === 'restoring' && !restorationComplete) {
+        document.querySelector('.progress').hidden = true;
+        if ($('mobile-progress'))
+            $('mobile-progress').hidden = true;
+        $('left').innerHTML = '';
+        $('right').innerHTML = '';
+        $('error').hidden = true;
+        $('status').textContent = '';
+        $('workspace').setAttribute('aria-busy', 'true');
+        $('screen').setAttribute('aria-busy', 'true');
+        $('screen').dataset.view = 'restoring';
+        $('screen').innerHTML = restorationScreen;
+        return;
+    }
     document.querySelector('.progress').hidden = false;
     $('screen').removeAttribute('aria-busy');
     document.body.classList.toggle('gift-pivot', pivotMode || view === 'effects');
@@ -1920,7 +1935,7 @@ async function retryRestoration() {
     restorationComplete = false;
     clearTimeout(generationTimer);
     paymentState = 'restoring';
-    view = live?.session ? 'payment' : 'photo';
+    view = 'payment';
     busy = true;
     render();
     let suggestedView = null, packConfirmed = false;
@@ -1991,6 +2006,7 @@ async function retryRestoration() {
     busy = false;
     if (state.status === 'ready') {
         if (!state.value) {
+            paymentState = 'pending';
             pivotMode = true;
             live = null;
             session = newSession();
@@ -2173,7 +2189,8 @@ async function start() {
             restorePivotReview();
             pivotRestored = true;
         }
-        render();
+        if (!serverMode)
+            render();
         if (serverMode) {
             view = 'payment';
             await retryRestoration();

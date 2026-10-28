@@ -16,6 +16,7 @@ import {newSession,recipientOptions,liveEffects,giftOption,productSubtotal,deliv
 declare global {interface Window {LitenAuth:{open(next?:string):void};MS_UPLOADER:{readFileAsBase64(file:File):Promise<{b64:string}>};EFFECT_REGISTRY:Registry}}
 type View='entry'|'acceptance'|'complete'|'generation'|'photo'|'products'|'configuration'|'cart'|'effects'|'review'|'focus'|'compare'|'more'|'compositions'|'checkout'|'payment';
 const $=(id:string)=>document.getElementById(id)!;
+const restorationScreen=$('screen').innerHTML;
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
 const asset=(s:string)=>new URL(s,import.meta.url).href;
@@ -75,6 +76,13 @@ function confirmGiftExit(destination:string){
  document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();opener?.focus()},{once:true});dialog.querySelector<HTMLButtonElement>('#keep-creating')!.onclick=()=>dialog.close();dialog.querySelector<HTMLButtonElement>('#confirm-cancel-gift')!.onclick=()=>{rememberView();location.assign(destination)};dialog.showModal();dialog.querySelector<HTMLButtonElement>('#keep-creating')!.focus();
 }
 function render(){
+ if(serverMode&&paymentState==='restoring'&&!restorationComplete){
+  document.querySelector<HTMLElement>('.progress')!.hidden=true;
+  if($('mobile-progress'))$('mobile-progress').hidden=true;
+  $('left').innerHTML='';$('right').innerHTML='';$('error').hidden=true;$('status').textContent='';
+  $('workspace').setAttribute('aria-busy','true');$('screen').setAttribute('aria-busy','true');
+  $('screen').dataset.view='restoring';$('screen').innerHTML=restorationScreen;return;
+ }
  document.querySelector<HTMLElement>('.progress')!.hidden=false;$('screen').removeAttribute('aria-busy');
  document.body.classList.toggle('gift-pivot',pivotMode||view==='effects');if(pivotMode){if(layoutReview)rememberPivotReview();setPivotProgress()}else document.querySelector('.progress')!.innerHTML=legacyProgress;
  if(live?.session?.order.state==='approved'){view='compositions';orderReviewExample=true;}
@@ -822,7 +830,7 @@ async function loadGiftEntry(){
 async function retryRestoration(){
  if(!params.get('sessionId')&&params.get('newGift')!=='1'&&!params.has('gift_order_session')&&!params.has('gift_pack_session')){await loadGiftEntry();return}
  restorationComplete=false;clearTimeout(generationTimer);
- paymentState='restoring';view=live?.session?'payment':'photo';busy=true;render();
+ paymentState='restoring';view='payment';busy=true;render();
  let suggestedView:View|null=null,packConfirmed=false;
  await restoration.run(async signal=>{
   if(params.has('gift_pack_session')){
@@ -854,7 +862,7 @@ async function retryRestoration(){
  });
  const state=restoration.state;busy=false;
  if(state.status==='ready'){
-  if(!state.value){pivotMode=true;live=null;session=newSession();sourceURL='';generationBatch=null;restorationComplete=false;view='photo';await syncCatalog();render();return}
+  if(!state.value){paymentState='pending';pivotMode=true;live=null;session=newSession();sourceURL='';generationBatch=null;restorationComplete=false;view='photo';await syncCatalog();render();return}
   try{await syncCatalog();applyServer(state.value);await loadMockups();paymentState=purchased(state.value)?'payment-verified':'pending';view=state.value.order.state==='none'?(session.batches.length?'review':'effects'):'payment';if(suggestedView)view=suggestedView;restoreView(state.value);if(packConfirmed){params.delete('gift_pack_session');const u=new URL(location.href);u.searchParams.delete('gift_pack_session');window.history.replaceState(null,'',u);if(state.value.nextBatch.kind==='paid'&&!generationBatch)view='effects';}render();void resumeStalledBatches();await resumeCompositionWork(true)}
   catch(e){live?.clear();paymentState='restore-failed';render();error(e instanceof Error?e.message:'request_failed')}
  }else{view='payment';restorationComplete=false;paymentState=state.status==='failed'&&state.httpStatus===401?'auth':state.status==='failed'&&state.code==='payment_pending'?'pending':'restore-failed';render();if(state.status==='failed')error(state.code)}
@@ -917,7 +925,7 @@ async function start(){try{
   params.delete('ownedArtwork');const destination=new URL(location.href);destination.searchParams.delete('ownedArtwork');destination.searchParams.set('sessionId',owned.sessionId);window.history.replaceState(null,'',destination);
   paymentState=purchased(owned)?'payment-verified':'pending';restoreView(owned);render();return;
  }
- initializeLayoutReview();if(pivotMode&&layoutReview){restorePivotReview();pivotRestored=true;}render();
+ initializeLayoutReview();if(pivotMode&&layoutReview){restorePivotReview();pivotRestored=true;}if(!serverMode)render();
  if(serverMode){
   view='payment';await retryRestoration();
  }
