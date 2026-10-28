@@ -29,14 +29,14 @@ const MARKUP=`
   </div>
 </div>
 `;
-let modal,opener,nextPath;
-export function open(next){
+let modal,opener,nextPath,installation;
+export async function open(next){
  if(document.getElementById('signinModal')&&typeof window.openSignin==='function'){window.openSignin();return;}
- if(!modal)install();nextPath=next||location.pathname+location.search+location.hash;opener=document.activeElement;
+ if(!modal)await (installation??=install());nextPath=next||location.pathname+location.search+location.hash;opener=document.activeElement;
  modal.querySelector('#signinAsk').hidden=false;modal.querySelector('#signinSent').hidden=true;modal.querySelector('#signinErr').textContent='';modal.classList.add('is-open');modal.querySelector('#signinEmail').focus();
 }
-function install(){
- const style=document.createElement('link');style.rel='stylesheet';style.href='/signin-original.next.css';document.head.append(style);
+async function install(){
+ const style=document.createElement('link');style.rel='stylesheet';style.href='/signin-original.next.css';await new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=()=>{installation=null;style.remove();reject(new Error('signin_styles_unavailable'));};document.head.append(style);});
  document.body.insertAdjacentHTML('beforeend',MARKUP);modal=document.getElementById('signinModal');
  const close=()=>{modal.classList.remove('is-open');opener?.focus();};
  modal.querySelector('#signinX').onclick=close;modal.querySelector('#signinDone').onclick=close;
