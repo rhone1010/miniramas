@@ -3169,6 +3169,7 @@ body.mc-unlock-review #mycollBackRail{margin-top:auto;padding-top:18px}
 }
 .ac-item .ic img{ max-width:100%; max-height:100%; object-fit:contain }
 .ac-item .body{ flex:1; min-width:0 }
+.ac-activity .t, .ac-activity .s{ display:block }
 .ac-item .t{
   font-family:var(--sans); font-size:.86rem; color:var(--ink);
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -10715,6 +10716,7 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
     if (!acct) return;
     if (!ME){ openSignin(); return; }
     ACCT = null;
+    acAllActivity = false;
     if (mycoll.classList.contains('is-open')) closeMyCollection();
     acct.classList.add('is-open');
     acct.setAttribute('aria-hidden', 'false');
@@ -10820,20 +10822,22 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
     '</div>';
   }
 
+  var acAllActivity = false;
   function acCardActivity(){
     var rows = ACCT ? ACCT.ledger : null;
-    return '<div class="ac-card">' +
-      '<h3>Activity</h3>' +
+    return '<div class="ac-card ac-activity">' +
+      '<h3>Recent activity</h3>' +
       '<p class="note">Reusable unlocks spent on your Collection.</p>' +
-      acRows(rows, function(r){
+      acRows(rows && (acAllActivity ? rows : rows.slice(0, 5)), function(r){
         var out = r.delta < 0;
         return acItem(
-          coinFor(Math.abs(r.delta)),
-          AC_REASON[r.reason] || r.reason,
+          r.thumbnail || coinFor(Math.abs(r.delta)),
+          r.effectName || AC_REASON[r.reason] || r.reason,
           acDate(r.created_at),
           (out ? '' : '+') + r.delta,
           out ? 'is-out' : 'is-in');
       }, 'Nothing yet.') +
+      (rows && rows.length > 5 && !acAllActivity ? '<button class="ac-out" id="acAllActivity" type="button">View all activity</button>' : '') +
     '</div>';
   }
 
@@ -10874,6 +10878,11 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
 
   var acMainEl = document.getElementById('acMain');
   if (acMainEl) acMainEl.addEventListener('click', function(e){
+    if (e.target.closest('#acAllActivity')){
+      acAllActivity = true;
+      renderAccount();
+      return;
+    }
     if (e.target.closest('#acBuy')){
       hideAccount();
       openMyCollection();

@@ -1,4 +1,8 @@
 // Account uses the existing reusable Unlock balance and purchase records.
+import { PREVIEW_BUCKET } from '@/lib/store/preview'
+import { byId } from '@/lib/v1/portraits/effect-registry'
+import { GROUPS_EFFECTS } from '@/lib/v1/groups/groups-effects'
+import { PETS_35 } from '@/lib/v1/pets/pets-catalog-35'
 import { NextResponse } from 'next/server'
 import { getUser } from '@/lib/store/auth'
 import { supabaseAdmin } from '@/lib/supabase'
@@ -13,13 +17,38 @@ export async function GET() {
   const [balance, ledger, purchases, packs, giftOrders] = await Promise.all([
     soft(() => collectionUnlockBalance(user.id)),
     soft(async () => {
-      const { data, error } = await supabaseAdmin.from('entitlements')
-        .select('consumed_at,purchases!inner(status)')
-        .eq('user_id', user.id).eq('locked_style', COLLECTION_UNLOCK_LOCK)
-        .eq('status', 'consumed').eq('purchases.status', 'paid')
-        .order('consumed_at', { ascending: false }).limit(40)
-      if (error) throw error
-      return (data ?? []).map(r => ({ delta: -1, reason: 'unlock', created_at: r.consumed_at }))
+      const rows: { consumed_at: string; locked_variant: string | null }[] = []
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabaseAdmin.from('entitlements')
+          .select('consumed_at,locked_variant,purchases!inner(status)')
+          .eq('user_id', user.id).eq('locked_style', COLLECTION_UNLOCK_LOCK)
+          .eq('status', 'consumed').eq('purchases.status', 'paid')
+          .order('consumed_at', { ascending: false }).order('id', { ascending: false })
+          .range(offset, offset + 499)
+        if (error) throw error
+        rows.push(...(data ?? []))
+        if (!data || data.length < 500) break
+      }
+      const ids = rows.map(r => r.locked_variant).filter((id): id is string => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id))
+      // Only enrich IDs bound to this account's consumed, paid unlocks.
+      // Missing artwork must not hide the financial activity itself.
+      const { data: artwork } = ids.length ? await supabaseAdmin.from('preview_ledger')
+        .select('id,preset,series,storage_path,unlocked_at').in('id', ids) : { data: [] }
+      const images = new Map((artwork ?? []).map(a => [a.id, a]))
+      return Promise.all(rows.map(async r => {
+        const a = r.locked_variant ? images.get(r.locked_variant) : undefined
+        let thumbnail: string | null = null
+        if (a?.unlocked_at && a.storage_path) {
+          try {
+            const { data: signed } = await supabaseAdmin.storage.from(PREVIEW_BUCKET).createSignedUrl(a.storage_path, 3600)
+            thumbnail = signed?.signedUrl ?? null
+          } catch { /* Keep the activity if its thumbnail is unavailable. */ }
+        }
+        const effect = a?.series === 'groups' ? GROUPS_EFFECTS[a.preset ?? '']
+          : a?.series === 'pets' ? PETS_35[a.preset ?? ''] : byId(a?.preset ?? '')
+        return { delta: -1, reason: 'unlock', created_at: r.consumed_at,
+          artworkId: a?.id ?? null, effectName: effect?.label ?? null, thumbnail }
+      }))
     }),
     soft(async () => {
       const { data, error } = await supabaseAdmin.from('purchases')
