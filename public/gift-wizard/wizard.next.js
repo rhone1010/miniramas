@@ -514,7 +514,7 @@ function productPreviewReady(p, o) {
     if (!favoriteId)
         return false;
     const entry = productPreviews.get(configurationPreviewKey(p, o)), v = entry?.value;
-    return !!v && !entry?.failed && (v.status === 'ready' || v.status === 'provisional') && Date.parse(v.urlExpiresAt) > Date.now() + 30000;
+    return !!v && !entry?.failed && (v.status === 'ready' || v.status === 'provisional') && Date.parse(v.urlExpiresAt) > Date.now() + 30000 && (v.status !== 'ready' || !v.beautyInput || Date.parse(v.beautyInput.urlExpiresAt) > Date.now() + 30000 && scenePictures.has(beautyCacheKey(configurationPreviewKey(p, o), v)));
 }
 function cartPreviewsReady() { if (ownedStudio())
     return session.lines.length > 0 && session.lines.every(l => live.session.compositions.some(c => c.lineId === l.id && c.productId === l.productId + ':' + l.size && c.sourceArtworkId === live.session.artworkPreviewId && c.status === 'approved') && !!live.mockups.get(l.id)); if (journeyDemo)
@@ -526,7 +526,7 @@ function configurationPreview(p, o, artworkReference = false) {
         return photo(asset(p.image), p.label, 'gift-feature-image') + '<p class="small">Product photograph. Product-specific artwork will be prepared after payment.</p>';
     const owner = live, favoriteId = owner.session.artworkPreviewId, productId = p.id + ':' + o.size, key = configurationPreviewKey(p, o);
     let entry = productPreviews.get(key);
-    if (entry?.value && ['ready', 'provisional'].includes(entry.value.status) && 'urlExpiresAt' in entry.value && Date.parse(entry.value.urlExpiresAt) <= Date.now() + 30000) {
+    if (entry?.value && ['ready', 'provisional'].includes(entry.value.status) && 'urlExpiresAt' in entry.value && (Date.parse(entry.value.urlExpiresAt) <= Date.now() + 30000 || entry.value.status === 'ready' && entry.value.beautyInput && Date.parse(entry.value.beautyInput.urlExpiresAt) <= Date.now() + 30000)) {
         productPreviews.delete(key);
         entry = undefined;
     }
@@ -544,6 +544,22 @@ function configurationPreview(p, o, artworkReference = false) {
     const v = entry.value;
     if (!v)
         return '<p role="status">Preparing product preview…</p>';
+    if (v.status === 'ready' && v.beautyInput) {
+        const input = v.beautyInput, cacheKey = beautyCacheKey(key, v);
+        const failed = () => '<p role="alert">This product preview could not load.</p><button class="secondary" data-product-preview="' + esc(key) + '">Check Again</button>';
+        if (p.id !== 'mug' || input.favoriteId !== favoriteId || input.kind !== 'mug_full_wrap_view' || !isMugSingleLayout(input.placement?.layout))
+            return failed();
+        if (scenePictures.has(cacheKey))
+            return photo(scenePictures.get(cacheKey), p.label, 'gift-feature-image');
+        if (sceneFailures.has(cacheKey))
+            return failed();
+        if (!scenePending.has(cacheKey)) {
+            scenePending.add(cacheKey);
+            void mugSinglePanelPreview(input).then((url) => scenePictures.set(cacheKey, url)).catch(() => sceneFailures.add(cacheKey)).finally(() => { scenePending.delete(cacheKey); if (live === owner && owner.session?.artworkPreviewId === favoriteId && ['products', 'configuration', 'cart', 'checkout'].includes(view))
+                render(); });
+        }
+        return '<p role="status">Preparing product preview…</p>';
+    }
     if (v.status === 'ready')
         return photo(v.url, p.label, 'gift-feature-image') + (v.renderer === 'artwork' ? '<p class="small">' + esc(v.disclosure) + '</p>' : '') + (artworkReference ? '' : '<p class="small">Product-specific artwork will be prepared after payment.</p>');
     if (ownedStudio() && v.status === 'provisional')

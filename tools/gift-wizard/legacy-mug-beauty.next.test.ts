@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+test('legacy selected artwork waits for the shared white-mug renderer before allowing cart',async()=>{
+ const source=fs.readFileSync('public/gift-wizard/wizard.next.ts','utf8');
+ const tree=ts.createSourceFile('wizard.ts',source,ts.ScriptTarget.Latest,true);
+ const names=['configurationPreview','configurationPreviewKey','productPreviewReady','beautyCacheKey'];
+ const functions=tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name!.text)).map(n=>n.getText(tree)).join('\n');
+ let finish:(url:string)=>void=()=>{};
+ const input={favoriteId:'favorite',kind:'mug_full_wrap_view',url:'https://example.test/view.png',urlExpiresAt:'2099-01-01',placement:{layout:'mug_single_panel_v2'}};
+ const value={status:'ready',sku:'mug',url:'https://example.test/old-flat.png',urlExpiresAt:'2099-01-01',beautyInput:input,beauty:{sceneId:'mug'}};
+ const p={id:'mug',label:'Mug',available:true},o={size:'11oz',sku:'mug'};
+ const requests:any[]=[];
+ const context:any={live:{id:'project',session:{artworkPreviewId:'favorite'},api:{productPreview:async()=>value}},productPreviews:new Map(),scenePictures:new Map(),sceneFailures:new Set(),scenePending:new Set(),ownedStudio:()=>false,isMugSingleLayout:(s:string)=>s==='mug_single_panel_v2',mugSinglePanelPreview:(v:any)=>{requests.push(v);return new Promise<string>(resolve=>{finish=resolve})},view:'cart',render:()=>{},photo:(url:string)=>url,esc:String,Date,p,o};
+ vm.createContext(context);vm.runInContext(ts.transpileModule(functions,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,context);
+ assert.match(context.configurationPreview(p,o),/Preparing product preview/);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(context.configurationPreview(p,o),/Preparing product preview/);
+ assert.equal(context.productPreviewReady(p,o),false);
+ assert.equal(requests.length,1);assert.equal(requests[0],input);
+ finish('blob:white-mug');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(context.configurationPreview(p,o),'blob:white-mug');
+ assert.equal(context.productPreviewReady(p,o),true);
+ assert.equal(requests.length,1);
+ context.scenePictures.clear();input.favoriteId='wrong-favorite';
+ assert.match(context.configurationPreview(p,o),/could not load/);
+ assert.equal(requests.length,1);
+});

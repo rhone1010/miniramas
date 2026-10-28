@@ -202,7 +202,7 @@ function productPreviewReady(p:Product,o:CatalogOption){
  if(!live)return true;
  const favoriteId=live.session?.artworkPreviewId;if(!favoriteId)return false;
  const entry=productPreviews.get(configurationPreviewKey(p,o)),v=entry?.value;
- return !!v&&!entry?.failed&&(v.status==='ready'||v.status==='provisional')&&Date.parse(v.urlExpiresAt)>Date.now()+30000;
+ return !!v&&!entry?.failed&&(v.status==='ready'||v.status==='provisional')&&Date.parse(v.urlExpiresAt)>Date.now()+30000&&(v.status!=='ready'||!v.beautyInput||Date.parse(v.beautyInput.urlExpiresAt)>Date.now()+30000&&scenePictures.has(beautyCacheKey(configurationPreviewKey(p,o),v)));
 }
 function cartPreviewsReady(){if(ownedStudio())return session.lines.length>0&&session.lines.every(l=>live!.session!.compositions.some(c=>c.lineId===l.id&&c.productId===l.productId+':'+l.size&&c.sourceArtworkId===live!.session!.artworkPreviewId&&c.status==='approved')&&!!live!.mockups.get(l.id));if(journeyDemo)return session.lines.length>0&&demoAccepted;if(live?.session?.flow==='generations')return session.lines.every(l=>live!.session!.generations?.items.some(g=>g.generationId===l.generationId&&g.status==='ready'&&g.accepted));return session.lines.every(l=>{const {product,option}=giftOption(l,products);return productPreviewReady(product,option)})}
 function configurationPreviewKey(p:Product,o:CatalogOption){return live!.id+':'+live!.session!.artworkPreviewId+':'+p.id+':'+o.size+(ownedStudio()?':'+(selectedFinish(p,o)||''):'')}
@@ -210,12 +210,23 @@ function configurationPreview(p:Product,o:CatalogOption,artworkReference=false){
  if(!live?.session?.artworkPreviewId)return photo(asset(p.image),p.label,'gift-feature-image')+'<p class="small">Product photograph. Product-specific artwork will be prepared after payment.</p>';
  const owner=live,favoriteId=owner.session!.artworkPreviewId!,productId=p.id+':'+o.size,key=configurationPreviewKey(p,o);
  let entry=productPreviews.get(key);
- if(entry?.value&&['ready','provisional'].includes(entry.value.status)&&'urlExpiresAt' in entry.value&&Date.parse(entry.value.urlExpiresAt)<=Date.now()+30000){productPreviews.delete(key);entry=undefined}
+ if(entry?.value&&['ready','provisional'].includes(entry.value.status)&&'urlExpiresAt' in entry.value&&(Date.parse(entry.value.urlExpiresAt)<=Date.now()+30000||entry.value.status==='ready'&&entry.value.beautyInput&&Date.parse(entry.value.beautyInput.urlExpiresAt)<=Date.now()+30000)){productPreviews.delete(key);entry=undefined}
  if(!entry){entry={};productPreviews.set(key,entry);void owner.api.productPreview(owner.id,productId,favoriteId,undefined,undefined,ownedStudio()?selectedFinish(p,o):undefined).then(value=>{if(value.sku!==o.sku&&value.status!=='not_available')throw new GiftApiError('invalid_product_preview_response',0);productPreviews.set(key,{value})}).catch(e=>productPreviews.set(key,{failed:true,unavailable:e instanceof GiftApiError&&e.code==='approved_scene_required'})).finally(()=>{if(live===owner&&owner.session?.artworkPreviewId===favoriteId&&((['products','configuration'].includes(view)&&studioState.step==='review'&&studioState.productId===p.id&&studioState.size===o.size)||view==='cart'||view==='checkout'||ownedStudio()&&['generation','acceptance'].includes(view)))render()})}
  if(entry.unavailable)return '<p role="status">Not currently available</p>';
  if(entry.failed)return '<p role="alert">This product preview could not load.</p><button class="secondary" data-product-preview="'+esc(key)+'">Check Again</button>';
  const v=entry.value;
  if(!v)return '<p role="status">Preparing product preview…</p>';
+ if(v.status==='ready'&&v.beautyInput){
+  const input=v.beautyInput,cacheKey=beautyCacheKey(key,v);
+  const failed=()=>'<p role="alert">This product preview could not load.</p><button class="secondary" data-product-preview="'+esc(key)+'">Check Again</button>';
+  if(p.id!=='mug'||input.favoriteId!==favoriteId||input.kind!=='mug_full_wrap_view'||!isMugSingleLayout(input.placement?.layout))return failed();
+  if(scenePictures.has(cacheKey))return photo(scenePictures.get(cacheKey)!,p.label,'gift-feature-image');
+  if(sceneFailures.has(cacheKey))return failed();
+  if(!scenePending.has(cacheKey)){
+   scenePending.add(cacheKey);void mugSinglePanelPreview(input).then((url:string)=>scenePictures.set(cacheKey,url)).catch(()=>sceneFailures.add(cacheKey)).finally(()=>{scenePending.delete(cacheKey);if(live===owner&&owner.session?.artworkPreviewId===favoriteId&&['products','configuration','cart','checkout'].includes(view))render()});
+  }
+  return '<p role="status">Preparing product preview…</p>';
+ }
  if(v.status==='ready')return photo(v.url,p.label,'gift-feature-image')+(v.renderer==='artwork'?'<p class="small">'+esc(v.disclosure)+'</p>':'')+(artworkReference?'':'<p class="small">Product-specific artwork will be prepared after payment.</p>');
  if(ownedStudio()&&v.status==='provisional')return photo(v.url,p.label+' provisional product preview','gift-feature-image')+'<p class="small">Provisional product preview. The neutral surround is not artwork.</p>';
  if(v.status==='provisional')return photo(v.url,p.label+' provisional product preview','gift-feature-image')+(v.renderer==='artwork'?'<p class="small">'+esc(v.provisional.disclosure)+'</p>':'')+'<p class="small">Provisional product preview. The neutral surround is not artwork.</p>'+(artworkReference?'':'<p class="small">'+(v.provisional.finalComposition==='generated'?'After payment, a new composition of the same effect will be generated for this product. You will review it before approval.':v.provisional.finalComposition==='deterministic'?'After payment, your artwork will be extended to fit this product. You will review it before approval.':'Product-specific artwork will be prepared after payment.')+'</p>');

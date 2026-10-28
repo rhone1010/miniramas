@@ -160,7 +160,7 @@ export class GiftBackend {
             throw new GiftApiError('approved_scene_required', 0);
         if (v.status === 'ready' && frameColor && v.frameColor !== frameColor)
             throw new GiftApiError('invalid_product_preview_response', 0);
-        if (v.status === 'ready' && v.beautyInput && (!previewURL(v.beautyInput.url) || v.beautyInput.generationId !== generationId || Date.parse(v.beautyInput.urlExpiresAt) <= Date.now() || !(v.beautyInput.width > 0 && v.beautyInput.height > 0)))
+        if (v.status === 'ready' && v.beautyInput && (!previewURL(v.beautyInput.url) || v.beautyInput.generationId !== generationId || !generationId && v.beautyInput.favoriteId !== favoriteId || !(Date.parse(v.beautyInput.urlExpiresAt) > Date.now()) || !(v.beautyInput.width > 0 && v.beautyInput.height > 0)))
             throw new GiftApiError('invalid_product_preview_response', 0);
         if (generationId && !['ready', 'not_available'].includes(v.status))
             throw new GiftApiError('invalid_product_preview_response', 0);
