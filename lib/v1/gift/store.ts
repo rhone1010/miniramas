@@ -190,7 +190,7 @@ export function supabaseGiftStore(db: any): GiftStore {
       return batches.map(batch => ({ batch, previews: previews.filter(p => p.batch_id === batch.id) }))
     },
     async reserveBatch({ sessionId, userId, key, effects }) {
-      const { data, error } = await db.rpc('gift_reserve_batch', { p_session: sessionId, p_user: userId, p_key: key, p_effects: effects, ...FREE_ARGS })       // the p_*_previews names are 060's: a database without it refuses the call instead of reading these as batch caps
+      const { data, error } = await db.rpc('gift_reserve_previews', { p_session: sessionId, p_user: userId, p_key: key, p_effects: effects, ...FREE_ARGS })       // 060's own function name: a database without it refuses the call (fails closed). The older gift_reserve_batch / gift_free_status keep serving the previous build, in batches
       if (error) fromRpc(error)
       const row = Array.isArray(data) ? data[0] : data
       const batch: BatchRec = await one(db.from('gift_batches').select('*').eq('id', row.o_batch_id).single())
@@ -329,7 +329,7 @@ export function memoryGiftStore(clock: () => number = Date.now) {
   const iso = (ms = clock()) => new Date(ms).toISOString()
   const orderOf = (s: SessionRec) => (s.order_id ? orders.get(s.order_id) ?? null : null)
   const owned = (id: string, userId: string) => { const s = sessions.get(id); if (!s || s.user_id !== userId) throw new StoreError('session_not_found'); return s }
-  /** The free allowance in previews: the tightest of the four limits decides how many are left. Mirrors gift_free_status (060). */
+  /** The free allowance in previews: the tightest of the four limits decides how many are left. Mirrors gift_free_previews (060). */
   const freeOf = (s: SessionRec): AllowanceRec['free'] => {
     const sum = (list: typeof freeGrants) => list.reduce((n, g) => n + (g.units ?? 1), 0)
     const used = batches.filter(b => b.session_id === s.id && (b.kind === 'free' || b.kind === 'paid')).reduce((n, b) => n + (b.free_units ?? (b.kind === 'free' ? b.effect_ids.length : 0)), 0)
@@ -373,7 +373,7 @@ export function memoryGiftStore(clock: () => number = Date.now) {
       if (effects.length < 1 || effects.length > 6 || new Set(effects).size !== effects.length) throw new StoreError('invalid_effect_selection')
       if (previews.some(p => p.session_id === sessionId && effects.includes(p.effect_id))) throw new StoreError('effect_already_used')
       if (previews.some(p => p.session_id === sessionId && p.status !== 'ready')) throw new StoreError('previous_batch_incomplete')
-      // Free previews first, then the account's packs oldest first; all of it or none of it (the same rule as gift_reserve_batch).
+      // Free previews first, then the account's packs oldest first; all of it or none of it (the same rule as gift_reserve_previews).
       const freeUnits = Math.min(effects.length, freeOf(s).remaining), paidUnits = effects.length - freeUnits
       const open = packs.filter(p => p.user_id === userId && p.status === 'paid').map(p => ({ p, r: packRemaining(p) })).filter(x => x.r > 0)
       if (open.reduce((m, x) => m + x.r, 0) < paidUnits) throw new StoreError('payment_required')

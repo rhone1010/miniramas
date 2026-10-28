@@ -68,20 +68,21 @@ it.skipIf(!PGlite)('migration 060: 1 to 6 selected effects, preview-unit allowan
     expect(await packRow(P1)).toMatchObject({ status: 'consumed', remaining: 0 }); expect(await packRow(P2)).toMatchObject({ status: 'paid', remaining: 6, consumed_batch_id: null })
     expect((await q('select * from gift_allowance($1,$2)', [L, U(1)]))[0]).toEqual({ o_free_total: 12, o_free_used: 12, o_free_remaining: 0, o_reason: 'session_limit', o_paid_remaining: 6, o_paid_packs: 1 })
     const post = await q(pf); expect(post.filter((r: any) => /^FAIL/.test(r.result) || /not applied yet/.test(r.result)), JSON.stringify(post)).toEqual([])
-    expect(post.find((r: any) => /browser roles/.test(r.check_name)).result).toBe('ok'); expect(post.find((r: any) => /functions: pack_remaining/.test(r.check_name)).result).toBe('4 of 4 present')
-    expect((await q(`select count(*)::int n from pg_proc where proname in ('gift_reserve_batch','gift_free_status')`))[0].n).toBe(2)          // replaced, not overloaded
+    expect(post.find((r: any) => /browser roles/.test(r.check_name)).result).toBe('ok'); expect(post.find((r: any) => /functions: pack_remaining/.test(r.check_name)).result).toBe('7 of 7 present')
+    expect((await q(`select count(*)::int n from pg_proc where proname in ('gift_reserve_batch','gift_free_status')`))[0].n).toBe(2)          // KEPT for the deployed build (not dropped, not overloaded) ...
+    expect((await q(`select proname, count(*)::int n from pg_proc where pronamespace = 'public'::regnamespace and proname in ('gift_reserve_batch','gift_free_status','gift_reserve_previews','gift_free_previews','gift_allowance','gift_free_counts','gift_pack_remaining') group by 1 order by 1`)).every((r: any) => r.n === 1)).toBe(true)          // ... and every name has exactly one definition
 
     // ── a legacy session keeps working from its pack, a preview at a time, and what it did not use is still there
-    const l4 = (await q('select * from gift_reserve_batch($1,$2,$3,$4)', [L, U(1), key('L4'), eff(1, 18)]))[0]
+    const l4 = (await q('select * from gift_reserve_previews($1,$2,$3,$4)', [L, U(1), key('L4'), eff(1, 18)]))[0]
     expect(l4).toMatchObject({ o_kind: 'paid', o_batch_index: 4, o_free_units: 0, o_paid_units: 1, o_reused: false }); await ready(L)
     expect(await packRow(P2)).toMatchObject({ status: 'paid', remaining: 5 })
-    const l5 = (await q('select * from gift_reserve_batch($1,$2,$3,$4)', [L, U(1), key('L5'), eff(5, 19)]))[0]; await ready(L)
+    const l5 = (await q('select * from gift_reserve_previews($1,$2,$3,$4)', [L, U(1), key('L5'), eff(5, 19)]))[0]; await ready(L)
     expect(l5).toMatchObject({ o_paid_units: 5 }); expect(await packRow(P2)).toMatchObject({ status: 'consumed', remaining: 0, consumed_batch_id: l5.o_batch_id })
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [L, U(1), key('L6'), eff(1, 24)])).toMatch(/payment_required/)
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [L, U(1), key('L6'), eff(1, 24)])).toMatch(/payment_required/)
 
     // ── FRESH ACCOUNT: only the selected effects are generated, and only they are spent
     const A = await mk(U(2), 'photo-A')
-    const res = (s: string, user: string, k: string, e: string[], caps: number[] = []) => q('select * from gift_reserve_batch($1,$2,$3,$4::text[]' + caps.map((_, i) => `,$${5 + i}`).join('') + ')', [s, user, k, e, ...caps])
+    const res = (s: string, user: string, k: string, e: string[], caps: number[] = []) => q('select * from gift_reserve_previews($1,$2,$3,$4::text[]' + caps.map((_, i) => `,$${5 + i}`).join('') + ')', [s, user, k, e, ...caps])
     const free = async (s: string, user: string) => (await q('select * from gift_allowance($1,$2)', [s, user]))[0]
     expect(await free(A, U(2))).toEqual({ o_free_total: 12, o_free_used: 0, o_free_remaining: 12, o_reason: null, o_paid_remaining: 0, o_paid_packs: 0 })
     const a1 = (await res(A, U(2), key(1), eff(3)))[0]
@@ -89,7 +90,7 @@ it.skipIf(!PGlite)('migration 060: 1 to 6 selected effects, preview-unit allowan
     expect(await batchOf(a1.o_batch_id)).toMatchObject({ n: 3, previews: 3, free_units: 3 })                  // exactly three previews exist: nothing was added
     expect(await q('select slot, effect_id from gift_previews where batch_id=$1 order by slot', [a1.o_batch_id])).toEqual([{ slot: 1, effect_id: 'e1' }, { slot: 2, effect_id: 'e2' }, { slot: 3, effect_id: 'e3' }])
     expect((await free(A, U(2))).o_free_remaining).toBe(9)                                                       // 12 - 3: the other nine are still there
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [A, U(2), key(2), eff(1, 3)])).toMatch(/previous_batch_incomplete/)          // finish the batch you started first
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [A, U(2), key(2), eff(1, 3)])).toMatch(/previous_batch_incomplete/)          // finish the batch you started first
     await ready(A)
     // a repeat of the same request (refresh, double click, retry after a dropped connection) returns the same batch and spends nothing more
     const again = (await res(A, U(2), key(1), eff(3)))[0]
@@ -101,17 +102,17 @@ it.skipIf(!PGlite)('migration 060: 1 to 6 selected effects, preview-unit allowan
     expect((await q('select units from gift_free_grants where user_id=$1 order by created_at, id', [U(2)])).map((r: any) => r.units)).toEqual([3, 1, 6])
     // a request for more than is left, with nothing to pay with, is refused whole: nothing is generated and nothing is spent
     const spent = JSON.stringify([await q('select * from gift_batches where session_id=$1', [A]), await q('select * from gift_free_grants where user_id=$1', [U(2)]), await q('select * from gift_pack_draws')])
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [A, U(2), key(4), eff(3, 10)])).toMatch(/payment_required/)
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [A, U(2), key(4), eff(3, 10)])).toMatch(/payment_required/)
     expect(JSON.stringify([await q('select * from gift_batches where session_id=$1', [A]), await q('select * from gift_free_grants where user_id=$1', [U(2)]), await q('select * from gift_pack_draws')])).toBe(spent)
     const a4 = (await res(A, U(2), key(5), eff(2, 10)))[0]; await ready(A); expect(a4).toMatchObject({ o_free_units: 2, o_paid_units: 0, o_kind: 'free' })
     expect(await free(A, U(2))).toMatchObject({ o_free_remaining: 0, o_reason: 'session_limit' })
 
     // ── the selection itself is validated in the database as well: 1 to 6, distinct, not used before in the session
     const B = await mk(U(3), 'photo-B')
-    for (const [what, e] of [['none', []], ['seven', eff(7)], ['a repeat', ['e1', 'e1']]] as Array<[string, string[]]>) expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4::text[])', [B, U(3), key('v' + what.length), e]), what).toMatch(/invalid_effect_selection/)
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4::text[])', [B, U(3), key('vnull'), null])).toMatch(/invalid_effect_selection/)
+    for (const [what, e] of [['none', []], ['seven', eff(7)], ['a repeat', ['e1', 'e1']]] as Array<[string, string[]]>) expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4::text[])', [B, U(3), key('v' + what.length), e]), what).toMatch(/invalid_effect_selection/)
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4::text[])', [B, U(3), key('vnull'), null])).toMatch(/invalid_effect_selection/)
     expect((await res(B, U(3), key('b1'), ['x1', 'x2']))[0].o_free_units).toBe(2); await ready(B)
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [B, U(3), key('b2'), ['x2', 'x3']])).toMatch(/effect_already_used/)
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [B, U(3), key('b2'), ['x2', 'x3']])).toMatch(/effect_already_used/)
     expect((await free(B, U(3))).o_free_remaining).toBe(10)                                                      // the refused attempts spent nothing
     expect(await bad(`update gift_batches set effect_ids = '{}' where id = $1`, [a1.o_batch_id])).toMatch(/check/i)                              // the table itself refuses 0 and 7
     expect(await bad(`update gift_batches set effect_ids = $2 where id = $1`, [a1.o_batch_id, eff(7)])).toMatch(/check/i)
@@ -126,7 +127,7 @@ it.skipIf(!PGlite)('migration 060: 1 to 6 selected effects, preview-unit allowan
     expect(await batchOf(c3.o_batch_id)).toMatchObject({ kind: 'paid', free_units: 1, paid_units: 3, pack_id: K1, n: 4, previews: 4 })
     expect(await packRow(K1)).toMatchObject({ status: 'paid', remaining: 3 })                                    // the pack's other three previews are kept
     expect((await free(C, U(4)))).toMatchObject({ o_free_remaining: 0, o_paid_remaining: 3, o_paid_packs: 1 })
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [C, U(4), key('c4'), eff(4, 15)])).toMatch(/payment_required/)          // 3 left, 4 asked: nothing is trimmed
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [C, U(4), key('c4'), eff(4, 15)])).toMatch(/payment_required/)          // 3 left, 4 asked: nothing is trimmed
     expect(await packRow(K1)).toMatchObject({ status: 'paid', remaining: 3 }); expect((await q('select count(*)::int n from gift_batches where session_id=$1', [C]))[0].n).toBe(3)
     // a request that spans two packs draws the older first and records both
     const K2 = await pack(U(4), 'k2')
@@ -161,12 +162,12 @@ it.skipIf(!PGlite)('migration 060: 1 to 6 selected effects, preview-unit allowan
     const P_ = await mk(U(5), 'photo-P'); await res(P_, U(5), key('p1'), eff(6)); await ready(P_); await res(P_, U(5), key('p2'), eff(4, 6)); await ready(P_)
     const P2s = await mk(U(5), 'photo-P')                                                                       // a new session of the same photograph
     expect(await free(P2s, U(5))).toMatchObject({ o_free_used: 0, o_free_remaining: 2, o_reason: null })         // 12 per photograph, 10 used
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [P2s, U(5), key('p3'), eff(3, 20)])).toMatch(/payment_required/)
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [P2s, U(5), key('p3'), eff(3, 20)])).toMatch(/payment_required/)
     expect((await res(P2s, U(5), key('p4'), eff(2, 20)))[0]).toMatchObject({ o_free_units: 2 }); await ready(P2s)
     expect(await free(P2s, U(5))).toMatchObject({ o_free_used: 2, o_free_remaining: 0, o_reason: 'photo_limit' })          // this session used 2, but the photograph's 12 are spent
     await q('delete from gift_sessions where id = any($1::uuid[])', [[P_, P2s]])                                  // delete both: the ledger does not forget
     const P3s = await mk(U(5), 'photo-P'); expect(await free(P3s, U(5))).toMatchObject({ o_free_remaining: 0, o_reason: 'photo_limit' })
-    const day = async (caps: number[]) => (await q('select * from gift_free_status($1,$2,$3,$4,$5,$6)', [await mk(U(5), 'photo-Q' + caps.join('-')), U(5), ...caps]))[0]
+    const day = async (caps: number[]) => (await q('select * from gift_free_previews($1,$2,$3,$4,$5,$6)', [await mk(U(5), 'photo-Q' + caps.join('-')), U(5), ...caps]))[0]
     expect(await day([12, 12, 12, 120])).toMatchObject({ o_available: false, o_reason: 'daily_limit', o_remaining: 0 })
     expect(await day([12, 12, 36, 12])).toMatchObject({ o_available: false, o_reason: 'lifetime_limit' })
     expect(await day([12, 12, 14, 120])).toMatchObject({ o_available: true, o_remaining: 2, o_reason: null })       // the tightest cap decides how many are left
@@ -181,12 +182,12 @@ it.skipIf(!PGlite)('migration 060: 1 to 6 selected effects, preview-unit allowan
 
     // ── one account cannot read or spend another's allowance
     expect(await bad('select * from gift_allowance($1,$2)', [A, U(3)])).toMatch(/session_not_found/)
-    expect(await bad('select * from gift_reserve_batch($1,$2,$3,$4)', [A, U(3), key('x1'), eff(1, 60)])).toMatch(/session_not_found/)
+    expect(await bad('select * from gift_reserve_previews($1,$2,$3,$4)', [A, U(3), key('x1'), eff(1, 60)])).toMatch(/session_not_found/)
 
     // ── permissions: service role only
     expect(await q(`select p.proname, has_function_privilege('anon', p.oid, 'execute') a, has_function_privilege('authenticated', p.oid, 'execute') b, has_function_privilege('service_role', p.oid, 'execute') c
-      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('gift_pack_remaining','gift_allowance','gift_free_status','gift_reserve_batch','gift_generation_slot','gift_reserve_generation','gift_fail_generation','gift_generation_status') order by 1`))
-      .toEqual(['gift_allowance', 'gift_fail_generation', 'gift_free_status', 'gift_generation_slot', 'gift_generation_status', 'gift_pack_remaining', 'gift_reserve_batch', 'gift_reserve_generation'].map(proname => ({ proname, a: false, b: false, c: true })))
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('gift_pack_remaining','gift_allowance','gift_free_counts','gift_free_previews','gift_reserve_previews','gift_free_status','gift_reserve_batch','gift_generation_slot','gift_reserve_generation','gift_fail_generation','gift_generation_status') order by 1`))
+      .toEqual(['gift_allowance', 'gift_fail_generation', 'gift_free_counts', 'gift_free_previews', 'gift_free_status', 'gift_generation_slot', 'gift_generation_status', 'gift_pack_remaining', 'gift_reserve_batch', 'gift_reserve_generation', 'gift_reserve_previews'].map(proname => ({ proname, a: false, b: false, c: true })))
     expect(await q(`select has_table_privilege('anon','public.gift_pack_draws','select') a, has_table_privilege('authenticated','public.gift_pack_draws','select') b, has_table_privilege('service_role','public.gift_pack_draws','insert') c`)).toEqual([{ a: false, b: false, c: true }])
 
     // ── re-running 060 changes nothing (and a second run does not re-backfill)
