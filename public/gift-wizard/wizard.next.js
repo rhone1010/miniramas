@@ -1359,7 +1359,7 @@ function renderEffects() {
     const focused = all.find(e => e.id === effectFocus);
     $('filters').innerHTML = '<h2>' + esc((session.source?.series || fixtureSeries) === 'groups' ? 'Groups' : (session.source?.series || fixtureSeries) === 'pets' ? 'Pets' : 'Portraits') + '</h2><div class="filters">' + silos.map(x => '<button data-silo="' + x.id + '" aria-pressed="' + (silo === x.id) + '">' + esc(x.label) + '</button>').join('') + '</div>';
     $('screen').innerHTML = '<div class="palette effect-library">' + silos.map(x => '<section id="effect-section-' + x.id + '"><h2>' + esc(x.label) + '</h2><div class="grid">' + all.filter(e => e.category === x.id).map(e => '<button class="tile" data-effect="' + e.id + '" aria-pressed="' + (session.effectIds.includes(e.id)) + '">' + effectPhoto(e.id, e.label) + '<span>' + esc(e.label) + '</span></button>').join('') + '</div></section>').join('') + '</div>';
-    $('right').innerHTML = effectPhoto(focused.id, focused.label, 'context-image') + '<h2>' + esc(focused.label) + '</h2><p class="small">YOUR PREVIEW COLLECTION</p><p class="small">' + session.effectIds.length + ' of 6 selected · LITEN will choose ' + (6 - session.effectIds.length) + '</p><div class="tray">' + Array.from({ length: 6 }, (_, i) => { const id = session.effectIds[i], e = all.find(e => e.id === id); return '<div class="tray-slot">' + (e ? effectPhoto(e.id, e.label) + '<button data-remove-effect="' + e.id + '" aria-label="Remove ' + esc(e.label) + '"><span aria-hidden="true">×</span></button>' : '') + '</div>'; }).join('') + '</div><p class="small">Sample artwork only. Your photo is not transformed in this preview.</p>';
+    $('right').innerHTML = effectPhoto(focused.id, focused.label, 'context-image') + '<h2>' + esc(focused.label) + '</h2><p class="small">YOUR PREVIEW COLLECTION</p><p class="small">' + session.effectIds.length + ' of 6 selected' + '</p><div class="tray">' + Array.from({ length: 6 }, (_, i) => { const id = session.effectIds[i], e = all.find(e => e.id === id); return '<div class="tray-slot">' + (e ? effectPhoto(e.id, e.label) + '<button data-remove-effect="' + e.id + '" aria-label="Remove ' + esc(e.label) + '"><span aria-hidden="true">×</span></button>' : '') + '</div>'; }).join('') + '</div><p class="small">Sample artwork only. Your photo is not transformed in this preview.</p>';
     document.querySelectorAll('[data-silo]').forEach(b => b.onclick = () => { silo = b.dataset.silo; document.querySelectorAll('[data-silo]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.silo === silo))); const section = $('effect-section-' + silo), scroller = window.matchMedia('(max-width: 760px)').matches ? document.querySelector('.effect-library') : document.querySelector('.center'); if (section && scroller)
         scroller.scrollTo({ top: scroller.scrollTop + section.getBoundingClientRect().top - scroller.getBoundingClientRect().top, behavior: 'smooth' }); });
     document.querySelectorAll('[data-effect]').forEach(b => b.onclick = () => { effectFocus = b.dataset.effect; const i = session.effectIds.indexOf(effectFocus); if (i >= 0)
@@ -1376,8 +1376,8 @@ function renderEffects() {
         $('right').insertAdjacentHTML('beforeend', secondary('existing-previews', 'Return to My Art'));
         $('existing-previews').onclick = () => go('review');
     }
-    $('right').insertAdjacentHTML('beforeend', '<p class="small">Your first two sets of six artwork previews are free. No product purchase is required. Additional sets of six: $2.99. Preview access is verified by the server.</p>');
-    primary('Craft My Six Previews', () => { if (layoutReview) {
+    $('right').insertAdjacentHTML('beforeend', '<p class="small">No product purchase is required. Additional sets of six: $2.99. Preview access is verified by the server.</p>');
+    primary('Craft My Previews', () => { if (layoutReview) {
         session.batches = [fixtures];
         batchIndex = 0;
         artFocus = fixtures[0]?.id || '';
@@ -2461,7 +2461,7 @@ function adaptServerView() {
         }
     }
     if (view === 'effects' && !pivotMode) {
-        $('right').insertAdjacentHTML('beforeend', '<p class="small" role="status">' + esc(s.nextBatch.kind === 'free' ? 'Free · Six Previews' : s.nextBatch.kind === 'paid' ? 'Six previews available' : s.nextBatch.kind === 'payment_required' ? 'Six More · $2.99' : s.nextBatch.reason) + '</p>');
+        $('right').insertAdjacentHTML('beforeend', '<p class="small" role="status">' + esc(s.nextBatch.kind === 'free' ? 'Free · ' + s.allowance.free.remaining + ' previews available' : s.nextBatch.kind === 'paid' ? s.allowance.paid.remaining + ' previews available' : s.nextBatch.kind === 'payment_required' ? 'Six More · $2.99' : s.nextBatch.reason) + '</p>');
         document.querySelectorAll('[data-effect]').forEach(b => { b.disabled = s.usedEffectIds.includes(b.dataset.effect); });
         primaryLive(() => s.nextBatch.kind === 'payment_required' ? go('more') : void generate(), !session.effectIds.length || !canCraft(s) && s.nextBatch.kind !== 'payment_required');
         if (s.nextBatch.kind === 'payment_required')
@@ -2475,7 +2475,7 @@ function adaptServerView() {
         if ($('another-batch')) {
             $('another-batch').disabled = !canCraft(s) && s.nextBatch.kind !== 'payment_required';
             if (s.nextBatch.kind === 'paid')
-                $('another-batch').textContent = 'Craft My Six Previews';
+                $('another-batch').textContent = 'Craft My Previews';
             if (s.nextBatch.kind === 'payment_required')
                 $('another-batch').textContent = 'Six More · $2.99';
             $('another-batch').onclick = s.nextBatch.kind === 'payment_required' ? () => go('more') : () => go('effects');
