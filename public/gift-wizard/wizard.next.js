@@ -38,15 +38,38 @@ const params = new URLSearchParams(location.search), fixtureSeries = ['portraits
 const fail = params.get('fixtureFailure');
 let generationAttempts = 0, compositionAttempts = 0;
 let generationBatch = null, generationRequestPending = false, generationReadError = '', generationTimer;
-function error(s) { $('error').hidden = false; $('error').textContent = s; }
+function error(s) { if (s === 'age_restricted') {
+    openGiftAgeGate();
+    return;
+} $('error').hidden = false; $('error').textContent = s; }
+function openGiftAgeGate() {
+    const gate = $('ageGate');
+    if (!gate) {
+        $('error').hidden = false;
+        $('error').textContent = 'age_restricted';
+        return;
+    }
+    $('ageGatePolicy').classList.remove('is-open');
+    $('ageGateMore').textContent = 'Why we do this';
+    $('ageGateMore').setAttribute('aria-expanded', 'false');
+    gate.classList.add('is-open');
+    $('ageGateGo').focus();
+    $('ageGateMore').onclick = () => { const open = $('ageGatePolicy').classList.toggle('is-open'); $('ageGateMore').setAttribute('aria-expanded', String(open)); $('ageGateMore').textContent = open ? 'Close' : 'Why we do this'; };
+    $('ageGateGo').onclick = () => { gate.classList.remove('is-open'); if (live?.session)
+        location.assign('/gift-wizard.next.html?newGift=1');
+    else {
+        go('photo');
+        document.querySelector('input[type="file"]')?.click();
+    } };
+}
 function registry() { return registries[session.source?.series || fixtureSeries]; }
 function effects() { return liveEffects(registry()); }
 function currentArt() { return session.batches.flat().find(p => p.id === artFocus) || session.batches[batchIndex]?.[0]; }
 function favorite() { return session.batches.flat().find(p => p.id === (shoppingFavoriteId || session.favoriteId)); }
 function ownedStudio() { return live?.session?.entrance === 'collection' && !purchased(live.session); }
 function stage() { if (ownedStudio())
-    return view === 'generation' ? 2 : view === 'acceptance' ? 3 : view === 'cart' ? 4 : view === 'checkout' ? 5 : studioState.step === 'product' ? 0 : 1; if (pivotMode)
-    return view === 'acceptance' ? 5 : view === 'generation' ? 4 : ['cart', 'checkout', 'compositions', 'payment', 'complete'].includes(view) ? 6 : ['entry', 'photo'].includes(view) ? 0 : view === 'effects' ? 1 : studioState.step === 'product' ? 2 : 3; return view === 'photo' ? 0 : view === 'effects' ? 1 : ['review', 'focus', 'compare', 'more'].includes(view) ? 2 : ['products', 'configuration', 'cart'].includes(view) ? 3 : view === 'compositions' ? 5 : 4; }
+    return view === 'generation' || view === 'acceptance' ? 2 : view === 'cart' ? 3 : view === 'checkout' ? 4 : studioState.step === 'product' ? 0 : 1; if (pivotMode)
+    return view === 'acceptance' || view === 'generation' ? 4 : ['cart', 'checkout', 'compositions', 'payment', 'complete'].includes(view) ? 5 : ['entry', 'photo'].includes(view) ? 0 : view === 'effects' ? 1 : studioState.step === 'product' ? 2 : 3; return view === 'photo' ? 0 : view === 'effects' ? 1 : ['review', 'focus', 'compare', 'more'].includes(view) ? 2 : ['products', 'configuration', 'cart'].includes(view) ? 3 : view === 'compositions' ? 5 : 4; }
 function go(v, record = true) { if (busy)
     return; if (live?.session?.entrance === 'collection' && ['photo', 'effects', 'review', 'focus', 'compare', 'more'].includes(v))
     v = purchased(live.session) ? 'compositions' : 'products'; if (live?.session && purchased(live.session) && ['photo', 'products', 'configuration', 'cart', 'checkout'].includes(v)) {
@@ -188,6 +211,8 @@ function render() {
         renderPayment();
     if (serverMode)
         adaptServerView();
+    if (view === 'effects' && sourceURL)
+        $('filters').insertAdjacentHTML('afterbegin', photo(sourceURL, 'Source photo', 'source-reference'));
     if (view === 'effects' && !pivotMode) {
         const filters = $('filters');
         for (const id of ['back', 'new-gift'])
@@ -233,7 +258,7 @@ function renderMobileProgress() {
         const panel = document.createElement('div');
         panel.id = 'mobile-progress';
         panel.className = 'mobile-progress-name';
-        panel.textContent = ['Choose Product', 'Product Details', 'Personalized Review', 'Approve', 'Cart', 'Checkout'][stage()];
+        panel.textContent = ['Choose Product', 'Product Details', 'Personalized Review', 'Cart', 'Checkout'][stage()];
         document.querySelector('.progress').after(panel);
         return;
     }
@@ -499,9 +524,9 @@ async function upload(file) {
         busy = false;
         analyzingSource = false;
         if (e instanceof GiftApiError && e.status === 401) {
-            paymentState = 'auth';
-            view = 'payment';
+            view = 'photo';
             render();
+            window.LitenAuth.open('/gift-wizard.next.html' + location.search);
             return;
         }
         render();
@@ -644,6 +669,13 @@ async function persistCart(lines, acceptedLineId) {
         return result;
     }, 'cart');
 }
+let cartInspectionId = '';
+function inspectCartLine(line) {
+    cartInspectionId = line.id;
+    const { product: p, option: o } = giftOption(line, products);
+    const thumbnail = $('screen').querySelectorAll('.cart-thumbnail')[session.lines.findIndex(l => l.id === line.id)];
+    $('right').innerHTML = '<h2>' + esc(p.label) + '</h2><p>' + esc(o.label) + '</p><div class="cart-inspection">' + (thumbnail?.innerHTML || '') + '</div>';
+}
 function bindCart() {
     document.querySelectorAll('[id="refresh-mockups"]').forEach(b => b.onclick = async () => { if (busy)
         return; b.disabled = true; try {
@@ -652,30 +684,28 @@ function bindCart() {
     finally {
         render();
     } });
-    if (ownedStudio())
-        document.querySelectorAll('.cart-thumbnail').forEach((thumbnail, index) => {
-            const line = session.lines[index];
-            if (!line || !thumbnail.querySelector('img'))
-                return;
-            const { product: p, option: o } = giftOption(line, products);
-            thumbnail.setAttribute('role', 'button');
-            thumbnail.tabIndex = 0;
-            thumbnail.setAttribute('aria-label', p.label + ' · ' + o.label);
-            const open = () => { editId = line.id; activeProduct = line.productId; size = line.size; copies = line.copies; studioState = { ...studioState, productId: line.productId, size: line.size, copies: line.copies }; if (line.frameColor)
-                frameDrafts[line.productId + ':' + line.size] = line.frameColor; cartPreview = true; go('generation'); };
-            thumbnail.onclick = open;
-            thumbnail.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                open();
-            } };
-            if (!live.session.compositions.some(c => c.lineId === line.id && c.status === 'approved')) {
-                const review = document.createElement('button');
-                review.type = 'button';
-                review.textContent = 'Review & Approve';
-                review.onclick = open;
-                thumbnail.closest('.cart-line')?.querySelector('.cart-details .row')?.append(review);
-            }
-        });
+    document.querySelectorAll('.cart-thumbnail').forEach((thumbnail, index) => {
+        const line = session.lines[index];
+        if (!line || !thumbnail.querySelector('img'))
+            return;
+        const { product: p, option: o } = giftOption(line, products);
+        thumbnail.setAttribute('role', 'button');
+        thumbnail.tabIndex = 0;
+        thumbnail.setAttribute('aria-label', p.label + ' · ' + o.label);
+        const open = () => inspectCartLine(line);
+        thumbnail.onclick = open;
+        thumbnail.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            open();
+        } };
+        if (ownedStudio() && !live.session.compositions.some(c => c.lineId === line.id && c.status === 'approved')) {
+            const review = document.createElement('button');
+            review.type = 'button';
+            review.textContent = 'Approve & Add to Cart';
+            review.onclick = () => { editId = line.id; studioState = { ...studioState, productId: line.productId, size: line.size, copies: line.copies }; cartPreview = true; go('generation'); };
+            thumbnail.closest('.cart-line')?.querySelector('.cart-details .row')?.append(review);
+        }
+    });
     document.querySelectorAll('[data-qty]').forEach(b => b.onclick = () => void persistCart(session.lines.map(l => l.id === b.dataset.qty ? { ...l, copies: l.copies + Number(b.dataset.delta) } : l)));
     document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const l = session.lines.find(l => l.id === b.dataset.edit); activeProduct = l.productId; size = l.size; copies = l.copies; editId = l.id; if (l.frameColor)
         frameDrafts[l.productId + ':' + l.size] = l.frameColor; if (pivotMode) {
@@ -694,6 +724,16 @@ function renderCart() {
     $('add-another').onclick = () => { editId = null; studioState.step = 'product'; go('products'); };
     $('right').innerHTML = (session.lines.length ? '<div data-order-summary><h2>Order summary</h2><p>Product subtotal<br>' + money(productSubtotal(session, products)) + '</p><p class="small">Shipping and tax calculated before payment.</p></div>' : '');
     primary('Next: Checkout', () => go('checkout'), !session.lines.length || !cartPreviewsReady());
+    const summary = $('right').querySelector('.context-body');
+    if (summary) {
+        const checkout = $('primary');
+        summary.classList.add('cart-summary');
+        summary.append(checkout);
+        $('screen').append(summary);
+    }
+    const inspected = session.lines.find(l => l.id === cartInspectionId) || session.lines[0];
+    if (inspected)
+        inspectCartLine(inspected);
 }
 // Isolated review adapter for the approved migration-059 screens. No generation API is invented.
 const legacyProgress = document.querySelector('.progress').innerHTML;
@@ -705,10 +745,10 @@ function rememberPivotReview() { if (!pivotRestored)
 catch { } }
 function setPivotProgress() {
     if (ownedStudio()) {
-        document.querySelector('.progress').innerHTML = ['Choose Product', 'Product Details', 'Personalized Review', 'Approve', 'Cart', 'Checkout'].map(x => '<li>' + x + '</li>').join('');
+        document.querySelector('.progress').innerHTML = ['Choose Product', 'Product Details', 'Personalized Review', 'Cart', 'Checkout'].map(x => '<li>' + x + '</li>').join('');
         return;
     }
-    document.querySelector('.progress').innerHTML = ['Upload Photo', 'Choose One Effect', 'Choose Gift', 'Gift Details', 'Personalized Review', 'Approve', 'Checkout'].map(x => '<li>' + x + '</li>').join('');
+    document.querySelector('.progress').innerHTML = ['Upload Photo', 'Choose One Effect', 'Choose Gift', 'Gift Details', 'Personalized Review', 'Checkout'].map(x => '<li>' + x + '</li>').join('');
 }
 function restorePivotReview() {
     setPivotProgress();
@@ -1092,7 +1132,19 @@ function ownedCompositionPicture(l) {
     return serverMockup(l);
 }
 function ownedProductLine() { return session.lines.find(l => l.id === editId) || session.lines.find(l => l.productId === studioState.productId && l.size === studioState.size); }
-let cartPreview = false;
+let cartPreview = false, savingApproval = false;
+async function approveOwnedProduct() {
+    const line = ownedProductLine(), c = live?.session?.compositions.find(c => c.lineId === line?.id);
+    if (!live || busy || !c?.compositionId || !['ready', 'approved'].includes(c.status))
+        return;
+    savingApproval = true;
+    try {
+        await serverAction(() => c.status === 'approved' ? Promise.resolve(live.session) : live.api.approveComposition(live.id, c.compositionId), 'cart');
+    }
+    finally {
+        savingApproval = false;
+    }
+}
 async function prepareOwnedProduct() {
     const { p, o } = selectedProduct();
     if (!live || busy || !p || !o)
@@ -1126,14 +1178,11 @@ function renderOwnedProductReview(approval) {
     }
     const line = ownedProductLine(), c = live?.session?.compositions.find(c => c.lineId === line?.id), m = line ? live?.mockups.get(line.id) : null;
     pivotRail(approval ? 'Approve<br>Composition' : 'Personalized<br>Review');
-    $('screen').innerHTML = busy && !approval ? '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><p>Preparing product preview…</p></section>' : line ? ownedCompositionPicture(line) : configurationPreview(p, o, true);
+    $('screen').innerHTML = busy && !savingApproval ? '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><p>Preparing product preview…</p></section>' : line ? ownedCompositionPicture(line) : configurationPreview(p, o, true);
     $('screen').setAttribute('aria-busy', String(busy));
     $('right').innerHTML = '<h2>' + esc(p.label) + '</h2><p>' + esc(o.label) + ' · ' + money(o.retailCents) + '</p><p>' + esc(Object.entries({ ...o.attributes, ...(selectedFinish(p, o) ? { color: selectedFinish(p, o) } : {}) }).map(([k, v]) => k + ': ' + v).join(' · ')) + '</p>';
     const ready = !busy && !$('screen').querySelector('.craft-progress') && !!c?.compositionId && ['ready', 'approved'].includes(c.status) && !!m && Date.parse(m.urlExpiresAt) > Date.now();
-    if (approval)
-        primary('Accept Composition', () => void serverAction(() => live.api.approveComposition(live.id, c.compositionId), 'cart'), !ready);
-    else
-        primary('Review &amp; Approve', () => go('acceptance'), !ready);
+    primary('Approve &amp; Add to Cart', () => void approveOwnedProduct(), !ready);
     $('right').insertAdjacentHTML('beforeend', secondary('owned-change-product', 'Choose a Product'));
     $('owned-change-product').onclick = () => { cartPreview = false; editId = line && c?.status !== 'approved' ? line.id : null; studioState.step = 'product'; go('products'); };
     if (cartPreview)
@@ -1158,7 +1207,7 @@ function renderProductGeneration() {
     pivotRail('Your<br>Crafted Images');
     $('screen').innerHTML = g?.url ? generationPicture(g) : '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><h2>' + (g?.status === 'failed' ? 'Crafting did not finish' : 'Crafting Your Image') + '</h2><p>' + (journeyDemo ? 'Development demonstration · no generation request.' : g?.status === 'failed' ? 'Your selections are here. Change Effect or Product to try again.' : 'Your selected effect is being prepared for your gift. This may take a little time.') + '</p></section>';
     $('right').innerHTML = generationDetails();
-    primary('Review &amp; Approve', () => go('acceptance'), !g || g.status !== 'ready' || !g.url || !g.sha256 || !generationPreviewReady(g));
+    primary('Approve &amp; Add to Cart', () => journeyDemo ? go('acceptance') : void acceptProductGeneration(), !g || g.status !== 'ready' || !g.url || !g.sha256 || !generationPreviewReady(g));
     $('right').insertAdjacentHTML('beforeend', '<div class="actions">' + secondary('change-generation', 'Change Effect or Product') + '</div>');
     $('change-generation').onclick = changeGenerationSelection;
     const items = journeyDemo ? demoItems : live?.session?.generations?.items.filter(x => x.status === 'ready') || [];
@@ -1224,13 +1273,12 @@ async function acceptProductGeneration() {
     const identity = finishIdentity(g), color = selectedFinish(p, o);
     if (!compositionAccepted(g)) {
         if (!g.accepted) {
-            await serverAction(async () => { const r = await live.api.acceptGeneration(live.id, g.generationId); acceptedFinishes.add(identity); return r.session; }, 'acceptance');
+            await serverAction(async () => { const r = await live.api.acceptGeneration(live.id, g.generationId); acceptedFinishes.add(identity); return r.session; }, 'generation');
+            if (!compositionAccepted(selectedGeneration()))
+                return;
         }
-        else {
+        else
             acceptedFinishes.add(identity);
-            render();
-        }
-        return;
     }
     const id = editId || crypto.randomUUID();
     await persistCart([...session.lines.filter(l => l.id !== editId), { id, productId: p.id, size: o.size, copies: studioState.copies, generationId: g.generationId, ...(color ? { frameColor: color } : {}) }], id);
@@ -1938,7 +1986,7 @@ async function retryRestoration() {
     view = 'payment';
     busy = true;
     render();
-    let suggestedView = null, packConfirmed = false;
+    let suggestedView = null, packConfirmed = false, orderConfirmed = false;
     await restoration.run(async (signal) => {
         if (params.has('gift_pack_session')) {
             const pack = params.get('gift_pack_session'), id = sessionStorage.getItem('liten-gift-pack:' + pack);
@@ -1961,15 +2009,12 @@ async function retryRestoration() {
             if (live && live.id !== confirmation.session.sessionId)
                 throw new GiftApiError('session_identity_mismatch', 0);
             live = new LiveGift(api, confirmation.session.sessionId);
+            orderConfirmed = true;
             params.delete('gift_order_session');
         }
         if (!live) {
-            if (params.get('newGift') === '1') {
-                const auth = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store', signal });
-                if (!auth.ok)
-                    throw new GiftApiError(auth.status === 401 ? 'sign_in_required' : 'request_failed', auth.status);
+            if (params.get('newGift') === '1')
                 return null;
-            }
             const api = new GiftBackend((url, init) => fetch(url, init)), hint = readResume();
             if (hint?.sessionId && /^[\w-]{1,80}$/.test(hint.sessionId)) {
                 try {
@@ -2035,9 +2080,12 @@ async function retryRestoration() {
                 if (state.value.nextBatch.kind === 'paid' && !generationBatch)
                     view = 'effects';
             }
+            if (orderConfirmed)
+                view = 'payment';
             render();
             void resumeStalledBatches();
-            await resumeCompositionWork(true);
+            if (!orderConfirmed)
+                await resumeCompositionWork(true);
         }
         catch (e) {
             live?.clear();
@@ -2066,6 +2114,14 @@ function renderDemoPayment() {
 function renderPayment() {
     if (journeyDemo) {
         renderDemoPayment();
+        return;
+    }
+    if (paymentState === 'payment-verified' && live?.session && purchased(live.session)) {
+        const s = live.session;
+        rail('Your<br>Gift', '');
+        $('screen').innerHTML = '<h2>Your purchase is confirmed.</h2><p>Review your personalized gifts before production.</p><p>Production begins only after final artwork approval.</p>';
+        $('right').innerHTML = '<h2>Your purchased products</h2>' + session.lines.map(l => { const { product: p, option: o } = giftOption(l, products); return '<div class="summary-item"><div><h3>' + esc(p.label) + '</h3><p>' + esc(o.label) + ' · Quantity ' + l.copies + '</p></div></div>'; }).join('') + '<p>' + esc(s.order.orderId) + '</p>';
+        primary('Review Your Gifts', () => go('compositions'), true);
         return;
     }
     if (paymentState === 'payment-verified') {
@@ -2396,7 +2452,7 @@ function serverMockup(l) {
     if (c?.state === 'stalled')
         return '<section role="status"><h2>Preparing Your Masterpiece</h2></section>' + secondary('check-composition-' + l.id, 'Check Again');
     if (c?.state === 'preparing' || (compositionRequestPending && !c?.compositionId))
-        return '<section role="status"><h2>Preparing Your Masterpiece</h2>' + (favorite() ? photo(favorite().url, 'Selected artwork') : '') + '</section>';
+        return '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><h2>Preparing Your Masterpiece</h2></section>';
     if (live?.compositionIssues.has(l.id))
         return "<section role=\"status\" data-composition-state=\"repair-required\"><h3>We're preparing your artwork for this gift</h3><p>Your artwork needs a small adjustment to fit this product correctly. We're taking care of it.</p><p>Your selected artwork and purchase are safe. No action is needed right now.</p></section>" + secondary('check-composition-' + l.id, 'Check Again');
     if (live?.unavailableScenes.has(l.id))

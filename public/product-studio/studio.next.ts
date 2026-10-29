@@ -41,10 +41,12 @@ export function mountStudio(host:HTMLElement,a:StudioAdapter){
   if(!p)return;
   if(!p.options.some(o=>o.size===s.size))s.size=p.options.find(o=>o.compatible!==false)?.size||p.options[0]?.size||'';
   const o=p.options.find(o=>o.size===s.size);
+  const singleMugSize=p.id==='mug'&&p.options.length===1&&!!a.configurationHtml;
+  if(singleMugSize)sizeConfirmed=true;
   media.innerHTML=a.detailsHtml&&s.step!=='product'?a.detailsHtml(p,o):s.step==='review'&&p.available&&o?a.previewHtml(p,o):photo(p.image,p.label);
   let body='';
   if(s.step==='product'){
-   body='<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">'+a.products.map(x=>'<button type="button" data-feature="'+esc(x.id)+'" aria-pressed="'+(x.id===s.productId)+'">'+photo(x.image,x.label)+'<span>'+esc(x.label)+'</span><small>'+(x.available&&x.options.length?'From '+money(Math.min(...x.options.map(o=>o.retailCents))):'Not currently available')+'</small></button>').join('')+'</div>'+(a.productContinue?'<button type="button" class="primary" data-product-continue '+(!p.available||!p.options.length?'disabled':'')+'>Continue</button>':'');
+   body='<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">'+a.products.map(x=>'<article class="studio-product-choice"><button type="button" data-feature="'+esc(x.id)+'" aria-pressed="'+(x.id===s.productId)+'">'+photo(x.image,x.label)+'<span>'+esc(x.label)+'</span><small>'+(x.available&&x.options.length?'From '+money(Math.min(...x.options.map(o=>o.retailCents))):'Not currently available')+'</small></button>'+(a.productContinue&&x.id===s.productId?'<button type="button" class="primary product-accept" data-product-continue '+(!x.available||!x.options.length?'disabled':'')+'>Accept</button>':'')+'</article>').join('')+'</div>';
   }else if(!p.available||!o){
    body='<h2 tabindex="-1">'+esc(p.label)+'</h2><p role="status">Not currently available</p>'+(p.unavailableOptions||[]).map(x=>'<p class="small">'+esc(x.label)+' · '+esc(x.reason)+'</p>').join('');
   }else if(s.step==='size'){
@@ -58,6 +60,7 @@ export function mountStudio(host:HTMLElement,a:StudioAdapter){
    body='<h2 tabindex="-1">'+esc(p.label)+'</h2><p>'+esc(o.label)+' · '+money(o.retailCents)+'</p><p>'+esc(Object.entries(o.attributes||{}).map(([k,v])=>k+': '+v).join(' · '))+'</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="'+s.copies+'"></label><button id="primary" class="primary" '+(a.busy||!a.canAdd(p,o)?'disabled':'')+'>'+esc(a.addLabel||'Add to Cart')+' →</button>';
   }
   if(o&&s.step!=='product'&&a.configurationHtml){const extra=a.configurationHtml(p,o);body=s.step==='review'?body.replace('<label class="field">',extra+'<label class="field">'):body+extra;}
+  if(singleMugSize&&s.step==='size')body=body.replace(/<h3>[^<]*<\/h3><div class="sizes">[\s\S]*?<\/div>/g,block=>block.includes('data-size=')?'':block);
   if(s.step==='size'&&a.productContinue&&p.available&&o)body+='<button type="button" class="primary" data-size-continue '+(!sizeConfirmed||o.compatible===false?'disabled':'')+'>Continue</button>';
   a.navigationHost?.querySelector('#studio-back')?.remove();
   panel.innerHTML='<div class="actions"><button type="button" id="studio-back">← Back</button></div>'+body+(a.utilityHtml||'');

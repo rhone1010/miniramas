@@ -644,7 +644,7 @@ test('product generation accepts exact identity and binds it to cart without fin
  const g={generationId:'11111111-1111-4111-8111-111111111111',productId:'canvas:8x8',geometryKey:'a1000',status:'ready',width:1024,height:1024,url:'https://liten.invalid/generated.jpg',sha256:'a'.repeat(64),accepted:false};
  s.route=(url:string,init:any)=>{if(url.endsWith('/generations')&&init.method==='POST'){posts++;s.generations.items=[g];return {generation:g,session:s}}if(url.endsWith('/accept')){g.accepted=true;return {generation:g,session:s}}if(url.endsWith('/lines')){cart=JSON.parse(init.body);s.lines=cart.lines.map((l:any)=>({...l,size:l.productId.split(':')[1]}));s.artworkPreviewId='anchor';s.geometries=s.lines.map((l:any)=>{const p=catalog.products.find((p:any)=>p.productId===l.productId)!;return {lineId:l.lineId,productId:l.productId,sku:p.sku,requiredPx:p.requirements.finalPx}});return s}return null};
  const {win,dom,calls}=await boot('sessionId=project',s);
- try{win.document.querySelector('[data-feature="canvas"]').click();win.document.querySelector('[data-size]').click();win.document.getElementById('primary').click();await new Promise(r=>setTimeout(r,30));assert.equal(posts,1);assert.equal(win.document.querySelector('#screen img').src,'https://liten.invalid/product.jpg');assert(calls.some(x=>x.includes('generationId='+g.generationId)));assert(!calls.some(x=>x.includes('generationId=')&&x.includes('provisional=1')));win.document.getElementById('primary').click();await new Promise(r=>setTimeout(r,30));assert.equal(g.accepted,false);win.document.getElementById('primary').click();await new Promise(r=>setTimeout(r,30));assert.equal(g.accepted,true);win.document.getElementById('primary').click();await new Promise(r=>setTimeout(r,30));assert.equal(cart.lines[0].generationId,g.generationId);assert.equal(win.document.getElementById('screen').dataset.view,'cart');assert(!calls.some(x=>x.endsWith('/finalize')))}finally{dom.window.close()}
+ try{win.document.querySelector('[data-feature="canvas"]').click();win.document.querySelector('[data-product-continue]').click();win.document.querySelector('[data-size]').click();win.document.querySelector('[data-size-continue]').click();win.document.getElementById('primary').click();await new Promise(r=>setTimeout(r,30));assert.equal(posts,1);assert.equal(win.document.querySelector('#screen img').src,'https://liten.invalid/product.jpg');assert(calls.some(x=>x.includes('generationId='+g.generationId)));assert(!calls.some(x=>x.includes('generationId=')&&x.includes('provisional=1')));win.document.getElementById('primary').click();await new Promise(r=>setTimeout(r,30));assert.equal(g.accepted,true);assert.equal(cart.lines[0].generationId,g.generationId);assert.equal(win.document.getElementById('screen').dataset.view,'cart');assert(!calls.some(x=>x.endsWith('/finalize')))}finally{dom.window.close()}
 });
 test('generations restore retains delivered identity without POST and legacy sessions remain legacy',async()=>{
  const s:any=project('none');s.order.orderId=null;s.lines=[];s.geometries=[];s.flow='generations';s.artworkPreviewId='anchor';s.generations={effectId:'jade',items:[{generationId:'ready',productId:'canvas:8x8',status:'ready',width:1024,height:1024,sha256:'a'.repeat(64),url:'https://liten.invalid/ready.jpg',accepted:false}],allowance:{freeTotal:6,freeRemaining:5,next:'free'}};
@@ -891,4 +891,16 @@ test('saved-session restore keeps the loading mark visible instead of the upload
  assert.ok(observed.every(v=>v==='restoring'));
  assert.notEqual(win.document.getElementById('screen').dataset.view,'restoring');
  dom.window.close();
+});
+
+
+test('approval and quantity updates reuse mockup; finish and payment changes invalidate it',async()=>{
+ const s:any=project('none');s.entrance='collection';s.collection={previewId:'art',portfolioId:'owned'};s.order.orderId=null;s.artworkPreviewId='art';s.lines[0].frameColor='black';
+ s.compositions=[{lineId:'line',productId:'framed:12x18',sourceArtworkId:'art',compositionId:'comp',attempt:1,status:'ready',sku:s.geometries[0].sku,correctionsRemaining:1}];
+ const m:any={compositionId:'comp',attempt:1,sku:s.geometries[0].sku,sourceArtworkId:'art',productId:'framed:12x18',url:'https://liten.invalid/mockup.jpg',urlExpiresAt:'2099-01-01'};
+ let requests=0;const owner=new live.LiveGift({mockup:async()=>{requests++;return m}} as any,'project');owner.accept(s);await owner.mockup('line');assert.equal(requests,1);
+ s.compositions[0].status='approved';owner.accept(s);await owner.mockup('line');assert.equal(requests,1);
+ s.lines[0].copies=2;owner.accept(s);await owner.mockup('line');assert.equal(requests,1);
+ s.lines[0].frameColor='white';owner.accept(s);assert.equal(owner.mockups.size,0);await owner.mockup('line');assert.equal(requests,2);
+ s.order.orderId='paid';s.order.state='awaiting_artwork';owner.accept(s);assert.equal(owner.mockups.size,0);
 });
