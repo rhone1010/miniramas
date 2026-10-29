@@ -20,16 +20,18 @@ beforeEach(async () => {
     }`)
   for (const t of ['ceramic-mug', 'greeting-card', 'fine-art']) { fs.mkdirSync(path.join(dir, 'public/gift-wizard/mockup-templates', t), { recursive: true }); fs.writeFileSync(path.join(dir, 'public/gift-wizard/mockup-templates', t, 'template.next.json'), '{}') }
   fs.writeFileSync(path.join(dir, 'public/gift-wizard/catalog.next.json'), '{"products":[]}')
+  fs.mkdirSync(path.join(dir, 'tools/product-scenes'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'tools/product-scenes/adapter.next.cjs'), `module.exports = {calls: [], revision: () => require('fs').readFileSync(__filename,'utf8'), renderScene: async function(i) {module.exports.calls.push(i); return {png: Buffer.from('beauty'), width:2048, height:2048, visualizationKey:'beauty-'+i.artworkId}}}`)
   process.env.GIFT_MOCKUP_TOOLS_DIR = dir
 })
 afterEach(() => { delete process.env.GIFT_MOCKUP_TOOLS_DIR; fs.rmSync(dir, { recursive: true, force: true }) })
 
 describe('realMockupRenderer for the mug and the card', () => {
-  it('mug: uses the template entry with no target geometry, and reports our SKU and the 2670 x 1110 contract', async () => {
+  it('mug: the fallback uses the upright beauty renderer and the original print geometry', async () => {
     const { realMockupRenderer } = await import('./mockup-real'); const adapter = (await import('node:module')).createRequire(path.join(dir, 'package.json'))(path.join(dir, 'tools/product-mockup/gift-visualization-adapter.next.cjs'))
     const out = await realMockupRenderer.render({ templateId: 'ceramic-mug', productFamily: 'mug', size: '11oz', sku: 'GLOBAL-MUG-W', artworkId: 'comp-1', artwork: Buffer.from('x') })
-    expect(adapter.calls[0]).toMatchObject({ templateId: 'ceramic-mug', artworkId: 'comp-1', allowCrop: false }); expect(adapter.calls[0].targetGeometry).toBeUndefined()
-    expect(out).toMatchObject({ width: 400, height: 300, visualizationKey: 'vk-comp-1', configuration: { sku: 'GLOBAL-MUG-W', requiredPx: { w: 2670, h: 1110 } } })
+    expect(adapter.calls).toHaveLength(0)
+    expect(out).toMatchObject({ width: 2048, height: 2048, visualizationKey: 'beauty-comp-1', configuration: { sku: 'GLOBAL-MUG-W', requiredPx: { w: 2670, h: 1110 } } })
   })
   it('card: the front is 5 x 7 in, and the contract is the 6118 x 2161 spread of the self-send SKU', async () => {
     const { realMockupRenderer } = await import('./mockup-real'); const adapter = (await import('node:module')).createRequire(path.join(dir, 'package.json'))(path.join(dir, 'tools/product-mockup/gift-visualization-adapter.next.cjs'))
@@ -41,9 +43,9 @@ describe('realMockupRenderer for the mug and the card', () => {
     const { realMockupRenderer } = await import('./mockup-real')
     await expect(realMockupRenderer.render({ templateId: 'ceramic-mug', productFamily: 'mug', size: '11oz', sku: 'NOT-A-SKU', artworkId: 'c', artwork: Buffer.from('x') })).rejects.toThrow('unknown_sku')
   })
-  it('the revision covers the mug and card template directories, so a revised template re-renders', async () => {
+  it('the mug fallback revision tracks the beauty renderer, invalidating old template caches', async () => {
     const { realMockupRenderer } = await import('./mockup-real')
-    const a = await realMockupRenderer.revision('ceramic-mug'); fs.writeFileSync(path.join(dir, 'public/gift-wizard/mockup-templates/ceramic-mug/template.next.json'), '{"changed":true}')
+    const a = await realMockupRenderer.revision('ceramic-mug'); fs.appendFileSync(path.join(dir, 'tools/product-scenes/adapter.next.cjs'), '\n// changed')
     vi.resetModules(); const b = await (await import('./mockup-real')).realMockupRenderer.revision('ceramic-mug'); expect(b).not.toBe(a)
   })
 })

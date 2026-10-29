@@ -2402,7 +2402,7 @@ function serverMockup(l) {
     if (live?.unavailableScenes.has(l.id))
         return '<p role="status">Not currently available</p>';
     const m = live?.mockups.get(l.id);
-    return m && Date.parse(m.urlExpiresAt) > Date.now() ? photo(m.url, giftOption(l, products).product.label) + (m.renderer === 'artwork' ? '<p class="small">' + esc(m.disclosure) + '</p>' : '') : '<p role="status">This product preview could not load.</p>' + secondary('refresh-mockups', 'Try again');
+    return m && Date.parse(m.urlExpiresAt) > Date.now() ? photo(m.url, giftOption(l, products).product.label, 'gift-feature-image') + (m.renderer === 'artwork' ? '<p class="small">' + esc(m.disclosure) + '</p>' : '') : '<p role="status">This product preview could not load.</p>' + secondary('refresh-mockups', 'Try again');
 }
 function adaptServerView() {
     if (view === 'payment') {

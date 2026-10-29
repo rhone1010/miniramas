@@ -19,3 +19,13 @@ it('legacy mug previews use the upright beauty scene and preserve its background
  expect(changed).toBeGreaterThan(100000)
  expect(result.templateRevision).toBe(adapter.revision('ceramic-mug'))
 })
+
+it('the fallback renders the same upright scene and uses its revision', async () => {
+ const { realMockupRenderer, realSceneRenderer } = await import('./mockup-real')
+ const artwork = await sharp({create:{width:1335,height:555,channels:3,background:'#6a483a'}}).png().toBuffer()
+ const direct = await realSceneRenderer.render({sceneId:'ceramic-mug',productFamily:'mug',artworkId:'test',artwork})
+ const fallback = await realMockupRenderer.render({templateId:'ceramic-mug',productFamily:'mug',size:'11oz',sku:'GLOBAL-MUG-W',artworkId:'test',artwork})
+ expect(fallback.png.equals(direct.png)).toBe(true)
+ expect([fallback.width,fallback.height]).toEqual([2048,2048])
+ expect(await realMockupRenderer.revision('ceramic-mug')).toBe(direct.templateRevision)
+})

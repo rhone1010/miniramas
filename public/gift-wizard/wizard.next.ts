@@ -1017,7 +1017,7 @@ function serverMockup(l:GiftLine){
  if(live?.compositionIssues.has(l.id))return "<section role=\"status\" data-composition-state=\"repair-required\"><h3>We're preparing your artwork for this gift</h3><p>Your artwork needs a small adjustment to fit this product correctly. We're taking care of it.</p><p>Your selected artwork and purchase are safe. No action is needed right now.</p></section>"+secondary('check-composition-'+l.id,'Check Again');
  if(live?.unavailableScenes.has(l.id))return '<p role="status">Not currently available</p>';
  const m=live?.mockups.get(l.id);
- return m&&Date.parse(m.urlExpiresAt)>Date.now()?photo(m.url,giftOption(l,products).product.label)+(m.renderer==='artwork'?'<p class="small">'+esc(m.disclosure)+'</p>':''):'<p role="status">This product preview could not load.</p>'+secondary('refresh-mockups','Try again');
+ return m&&Date.parse(m.urlExpiresAt)>Date.now()?photo(m.url,giftOption(l,products).product.label,'gift-feature-image')+(m.renderer==='artwork'?'<p class="small">'+esc(m.disclosure)+'</p>':''):'<p role="status">This product preview could not load.</p>'+secondary('refresh-mockups','Try again');
 }
 function adaptServerView(){
  if(view==='payment'){

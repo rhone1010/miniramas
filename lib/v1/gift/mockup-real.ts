@@ -112,8 +112,15 @@ export const realSceneRenderer: SceneRenderer = {
 
 export const realMockupRenderer: MockupRenderer = {
   scenes: realSceneRenderer,
-  revision: revisionOf,
+  revision: templateId => templateId === 'ceramic-mug' ? realSceneRenderer.revision('ceramic-mug') : revisionOf(templateId),
   async render(i) {
+    if (i.productFamily === 'mug') {
+      const p = getProductBySku(i.sku)
+      if (!p || p.family !== 'mug') throw new Error('unknown_sku')
+      const r = await realSceneRenderer.render({ sceneId: 'ceramic-mug', productFamily: 'mug', artworkId: i.artworkId, artwork: i.artwork })
+      return { png: r.png, width: r.width, height: r.height, visualizationKey: r.visualizationKey,
+        configuration: { sku: p.sku, requiredPx: { ...p.requirements.finalPx } }, crop: null }
+    }
     const a = loadAdapter()
     // The mug and the card are not in the adapter's catalog snapshot (Codex's catalog.next.json lists no options for them), so they go through its template entry
     // with the geometry the backend knows (card front 5 x 7 in; the mug's wrap geometry is built in by the adapter). The SKU and pixel contract come from OUR catalog.
