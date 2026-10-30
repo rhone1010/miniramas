@@ -38,3 +38,33 @@ test('receipt uses verified order totals and address, escapes data, and does not
  assert(document.body.classList.contains('gift-receipt'));assert.equal(document.querySelectorAll('script').length,0);
  assert.match(document.body.textContent!,/Test address/);assert.match(document.body.textContent!,/\$26.62/);assert.match(document.body.textContent!,/\$19.99/);assert.doesNotMatch(document.body.textContent!,/Review Your Gifts|After final approval|4242/);dom.window.close();
 });
+
+
+test('switching product never paints the previous product while the new request is pending',()=>{
+ const old={generationId:'print',productId:'fine_art:12x18',status:'ready',url:'print'};
+ const mug={generationId:'mug',productId:'mug:11oz',status:'generating'};
+ const c:any={journeyDemo:false,view:'generation',productGenerationPending:false,selectedGenerationId:'print',studioState:{productId:'mug',size:'11oz'},matchesMugComposition:()=>true,live:{session:{generations:{items:[old]}}}};
+ vm.createContext(c);vm.runInContext(functions(['selectedGeneration','craftingImage']),c);
+ assert.equal(c.selectedGeneration(),undefined);
+ c.productGenerationPending=true;assert.equal(c.craftingImage(),true);assert.equal(c.selectedGeneration(),undefined);
+ c.live.session.generations.items.push(mug);c.productGenerationPending=false;
+ assert.equal(c.selectedGeneration(),mug);assert.equal(c.craftingImage(),true);
+ mug.status='ready';assert.equal(c.craftingImage(),false);
+});
+
+test('crafting locks photo, effect, product and Back controls together',()=>{
+ const dom=new JSDOM('<aside id="left"><h1></h1><button id="back"></button></aside><div id="right"></div>');
+ const c:any={document:dom.window.document,$:(id:string)=>dom.window.document.getElementById(id),view:'generation',busy:false,craftingImage:()=>true,ownedStudio:()=>false,sourceURL:'photo',layoutReview:false,startOverGift:()=>{},requestAnimationFrame:()=>{},fitStage:()=>{},params:new URLSearchParams()};
+ vm.createContext(c);vm.runInContext(functions(['sharedStageLayout']),c);c.sharedStageLayout();
+ assert.equal((c.$('pivot-start') as HTMLButtonElement).disabled,true);
+ assert.equal((c.$('change-effect') as HTMLButtonElement).disabled,true);
+ dom.window.close();
+});
+
+test('standalone account contains existing cards and no Portraits workshop',()=>{
+ const html=fs.readFileSync('public/account.next.html','utf8');
+ assert.match(html,/acCardPurchases/);assert.match(html,/acCardActivity/);
+ assert.doesNotMatch(html,/id="curator"|id="mycoll"|Back to the workshop|openMyCollection|onAuthButton/);
+ assert.match(html,/url.origin===location.origin/);
+ assert.match(fs.readFileSync('middleware.ts','utf8'),/'\/account': '\/account.next.html'/);
+});

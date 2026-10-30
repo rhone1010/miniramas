@@ -1,0 +1,5 @@
+Approved Gift Shop baseline: 8414b8a462fe1925356d26e04a335104ee92b590
+Approved by Rich on 2026-10-30 after browser review.
+Preview: https://miniramas-2xgbgpseu-litenco.vercel.app/gifts.next.html
+This is the earliest permitted restoration point. Fix forward from this baseline; do not restore earlier implementations without explicit approval from Rich.
+Preserve approved cookies, centered continuous mug panorama, and the reviewed design.

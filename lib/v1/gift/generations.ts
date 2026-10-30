@@ -274,11 +274,11 @@ export async function addGenerationToCart(deps: GiftDeps, userId: string, sessio
   // The request itself is the customer's explicit statement of the finish for this picture.
   ;(line as { acceptFinish?: boolean }).acceptFinish = true
   const others = rec.lines.filter(l => l.lineId !== lineId)
-  await acceptGeneration(deps, userId, sessionId, generationId)          // before the cart is touched: an unfinished or failed version stops here and nothing changes
+  try { await deps.store.acceptGeneration(rec.id, userId, generationId) } catch (e) { fromStoreError(e) }          // before the cart is touched: an unfinished or failed version stops here and nothing changes
   const session = await setLines(deps, userId, sessionId, [...others, line])
   const saved = session.lines.find(l => l.lineId === lineId)!
   const changed = !target || target.generationId !== saved.generationId || target.copies !== saved.copies || (target.frameColor ?? null) !== (saved.frameColor ?? null)
-  return { generation: await getGeneration(deps, userId, sessionId, generationId), session, line: saved, changed }
+  return { generation: session.generations?.items.find(item => item.generationId === generationId) ?? await getGeneration(deps, userId, sessionId, generationId), session, line: saved, changed }
 }
 
 // ── the cart: an accepted generation IS the line's approved composition ───────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Account · Liten &amp; Co</title>
+<link rel="stylesheet" href="/shared-masthead.next.css">
+<script src="/shared-masthead.next.js" defer></script>
+<style>
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400; font-display: swap; src: url('/homepage/assets/fonts/cormorant-garamond-regular.ttf') format('truetype'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap; src: url('/homepage/assets/fonts/cormorant-garamond-italic.ttf') format('truetype'); }
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400; font-display: swap; src: url('/homepage/assets/fonts/manrope-regular.ttf') format('truetype'); }
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 600; font-display: swap; src: url('/homepage/assets/fonts/manrope-semibold.ttf') format('truetype'); }
+:root{
+  --ink:#231f1b;
+  --parchment:#f1ece3;      /* real --limestone */
+  --masthead:#26201a;       /* real --espresso */
+  --oxblood:#7d4242;        /* real --oxblood */
+  --oxblood-line:rgba(196,169,110,.28); /* real --card-line */
+  --gold:#b68a53;           /* real --gold */
+  --brass:#75623a;          /* real --brass */
+  --vellum:#f3ede1;
+  --vellum-100:#f8f4eb;
+  --gold-soft:#d9b876;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Manrope',Arial,sans-serif;
+
+  /* Ported from the mockup thread -- confirmed values anchored at
+     1920px, extrapolated at other steps, --stage-margin-right and
+     --card-ar/--cur-type/--mark-h/--photo-size/--title-icon-* are
+     NEW here, didn't exist in this file before this port. */
+  /* MASTHEAD (acceptance, 2026-09-13): 30px shorter at the 1920 reference
+     (90 -> 60), and the same rule everywhere: 30px less, never below 60 --
+     the masthead's 44px controls with 8px above and below. The mark keeps
+     the same 8px clearance (--mark-h = --mh-h - 16px). --mh-h is the ONE
+     source: .shell, the rail, the stage fold and My Collection's top all
+     derive from it. The phone (<=767) is already 56px and unchanged. */
+  --mh-h:60px;
+  --mark-h:44px;
+  --nav-h:80px;
+  --rail-w:340px;
+  --cur-type:15px;
+  --nav-gap:16px;
+  --nav-fs:.7rem;
+  --stage-pad-x:40px;
+  --card-gap:18px;
+  --fs-brand:1.1rem;
+  --fs-navlink:.85rem;
+  --grid-cols:4;
+  --card-ar:.75;
+  --stage-margin-right:0px;
+  --photo-size:185px;
+  --title-icon-badge:84px;
+  --title-icon-img:64px;
+}
+.acct{
+  position:fixed; z-index:220;
+  top:var(--mh-h); bottom:0; right:0;
+  left:var(--rail-w);
+  display:flex; flex-direction:column;
+  padding:clamp(16px,1.2vw,26px) clamp(14px,1vw,22px) 0;
+  isolation:isolate;
+  background-color:var(--limestone);
+  background-image:
+    radial-gradient(circle at 8% 0%, rgba(255,255,255,.4), transparent 44%),
+    radial-gradient(circle at 94% 96%, rgba(118,82,45,.04), transparent 46%),
+    linear-gradient(0deg,
+      rgba(241,236,227,var(--ls-wash)), rgba(241,236,227,var(--ls-wash))),
+    url("/textures/limestone.jpg");
+  background-repeat:no-repeat,no-repeat,repeat,repeat;
+  background-size:auto,auto,auto,var(--ls-tile) var(--ls-tile);
+  border-left:1px solid rgba(137,105,67,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), -1.2rem 0 2.4rem rgba(46,32,18,.18);
+  transform:translateX(101%);
+  transition:transform .72s cubic-bezier(.16,1,.3,1);
+  overflow:hidden;
+}
+.acct.is-open{ transform:translateX(0) }
+.acct::before{
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background-image:url("/textures/noise.png");
+  background-repeat:repeat; background-size:14rem 14rem;
+  opacity:.045; mix-blend-mode:multiply;
+}
+.acct > *{ position:relative; z-index:1 }
+.acct .mc-head{ border-bottom-color:rgba(137,105,67,.22) }
+.acct .mc-close{ color:var(--ink-soft) }
+.acct .mc-close:hover{ color:var(--oxblood) }
+.acct .mc-title{ color:var(--ink) }
+.acct .mc-n{ color:var(--ink-soft) }
+
+
+/* ---- the account, as cards ----------------------------------------------
+   Five cards on two columns. The sidebar is gone: five sections behind five
+   clicks was hiding four of them, and a customer opening their account wants
+   the balance, what they have spent and where their prints are at once. */
+.ac-head{ margin-bottom:clamp(14px,1.2vw,24px) }
+.ac-head h2{
+  font-family:var(--serif); font-size:clamp(1.9rem,2.2vw,2.6rem);
+  font-weight:400; color:var(--ink); line-height:1.1;
+}
+.ac-head p{
+  font-family:var(--sans); font-size:.88rem; color:var(--ink-soft);
+  margin-top:.3em;
+}
+.ac-cards{
+  display:grid; gap:clamp(12px,1.1vw,20px);
+  grid-template-columns:1.35fr 1fr;
+  align-items:start;
+  padding-bottom:2rem;
+}
+@media (max-width:1279px){ .ac-cards{ grid-template-columns:1fr } }
+.ac-card{
+  padding:clamp(16px,1.3vw,26px);
+  border-radius:10px;
+  background:rgba(255,255,255,.5);
+  border:1px solid rgba(137,105,67,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 .4rem 1.2rem rgba(59,41,25,.07);
+}
+.ac-card h3{
+  display:flex; align-items:center; gap:.5em;
+  font-family:var(--serif); font-size:1.45rem; font-weight:400; color:var(--ink);
+}
+.ac-card h3 img{ width:1.3em; height:1.3em; object-fit:contain }
+.ac-card > p.note{
+  font-family:var(--sans); font-size:.78rem; color:var(--ink-soft);
+  margin:.25em 0 1em;
+}
+/* Credits spans the left column; the pair under it share it. */
+.ac-credits{ grid-column:1; grid-row:1 }
+.ac-you{ grid-column:2; grid-row:1 }
+.ac-pair{ grid-column:1; grid-row:2; display:grid; gap:inherit;
+  grid-template-columns:1fr 1fr }
+.ac-prints{ grid-column:2; grid-row:2 }
+@media (max-width:1279px){
+  .ac-credits,.ac-you,.ac-pair,.ac-prints{ grid-column:1; grid-row:auto }
+  .ac-pair{ grid-template-columns:1fr }
+}
+@media (max-width:900px){ .ac-pair{ grid-template-columns:1fr } }
+
+/* the balance */
+.ac-balance{ position:relative; display:flex; align-items:flex-start; gap:1.4em }
+.ac-balance .fig{ flex:1; min-width:0 }
+.ac-balance .n{
+  font-family:var(--serif); font-size:clamp(3rem,4.4vw,4.4rem); line-height:.95;
+  color:var(--oxblood); font-variant-numeric:tabular-nums;
+}
+.ac-balance .u{
+  font-family:var(--serif); font-size:1.15rem; color:var(--ink); margin-top:.1em;
+}
+/* The coin, quietly behind the number. */
+.ac-balance .seal{
+  width:clamp(74px,7vw,116px); height:auto; flex:0 0 auto;
+  opacity:.5; align-self:center;
+}
+.ac-acts{ display:flex; gap:.6em; flex-wrap:wrap; margin-top:1.2em }
+.ac-acts button{
+  padding:.7em 1.4em; border-radius:8px; cursor:pointer;
+  font-family:var(--serif); font-style:italic; font-size:1.15rem;
+}
+.ac-buy{ border:0; background:var(--oxblood); color:var(--vellum-100) }
+.ac-second{
+  background:transparent; border:1px solid rgba(137,105,67,.34); color:var(--ink);
+}
+.ac-second:hover{ background:rgba(125,66,66,.07); border-color:var(--oxblood) }
+.ac-second:disabled{ opacity:.45; cursor:default }
+
+/* rows — activity, purchases, prints */
+.ac-list{ margin-top:.2em }
+.ac-item{
+  display:flex; align-items:center; gap:.8em;
+  padding:.6em 0; border-bottom:1px solid rgba(137,105,67,.14);
+}
+.ac-item:last-child{ border-bottom:0 }
+.ac-item .ic{
+  width:38px; height:38px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+}
+.ac-item .ic img{ max-width:100%; max-height:100%; object-fit:contain }
+.ac-item .body{ flex:1; min-width:0 }
+.ac-activity .t, .ac-activity .s{ display:block }
+.ac-item .t{
+  font-family:var(--sans); font-size:.86rem; color:var(--ink);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.ac-item .s{
+  font-family:var(--sans); font-size:.74rem; color:var(--ink-soft); margin-top:.15em;
+}
+.ac-item .v{
+  font-family:var(--sans); font-size:.9rem; color:var(--ink);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.ac-item .v.is-out{ color:var(--oxblood) }
+.ac-item .v.is-in{ color:#4a6141 }
+
+/* your details */
+.ac-row{
+  display:flex; align-items:baseline; gap:1em;
+  padding:.65em 0; border-bottom:1px solid rgba(137,105,67,.14);
+  font-family:var(--sans); font-size:.86rem;
+}
+.ac-row .k{ flex:0 0 34%; color:var(--ink-soft) }
+.ac-row .v{ flex:1; min-width:0; color:var(--ink); word-break:break-word }
+.ac-out{
+  width:100%; margin-top:1.2em; padding:.7em;
+  border:0; border-radius:8px; background:var(--oxblood);
+  font-family:var(--serif); font-style:italic; font-size:1.15rem;
+  color:var(--vellum-100); cursor:pointer;
+}
+
+/* the one nudge on this page, and only when it is true */
+.ac-nudge{
+  display:flex; align-items:center; gap:1em; flex-wrap:wrap;
+  padding:.9em 1.1em; margin-bottom:1em; border-radius:8px;
+  background:rgba(196,169,110,.12); border:1px solid rgba(196,169,110,.3);
+  font-family:var(--sans); font-size:.84rem; color:var(--ink); line-height:1.45;
+}
+.ac-nudge button{
+  margin-left:auto; padding:.55em 1.1em; border:0; border-radius:7px;
+  background:var(--oxblood); color:var(--vellum-100); cursor:pointer;
+  font-family:var(--serif); font-style:italic; font-size:1.05rem;
+  white-space:nowrap;
+}
+.ac-gap{
+  font-family:var(--sans); font-size:.78rem; color:rgba(60,48,34,.5);
+  padding:.8em 0; line-height:1.5;
+}
+
+/* ---- the two columns ---------------------------------------------------- */
+.ac-body{ flex:1; min-height:0; display:flex; gap:clamp(16px,1.6vw,32px); overflow:hidden }
+.ac-side{
+  flex:0 0 17%; min-width:150px;
+  display:flex; flex-direction:column; gap:.15em;
+  padding-top:.4em;
+}
+.ac-nav{
+  display:block; width:100%; text-align:left;
+  padding:.6em .8em; border:0; border-radius:5px; background:transparent;
+  font-family:var(--serif); font-size:1.1875rem; line-height:1.2;
+  color:var(--ink-soft); cursor:pointer;
+  transition:background .2s ease, color .2s ease;
+}
+.ac-nav:hover{ background:rgba(125,66,66,.07); color:var(--ink) }
+.ac-nav.is-on{ background:rgba(125,66,66,.1); color:var(--oxblood) }
+.ac-nav:focus-visible{ outline:2px solid var(--gold); outline-offset:2px }
+
+.ac-main{ flex:1; min-width:0; overflow-y:auto; padding-bottom:2rem }
+.ac-sec{ margin-bottom:2.2rem }
+.ac-sec[hidden]{ display:none }
+.ac-h{
+  font-family:var(--serif); font-size:1.5rem; color:var(--ink);
+  margin-bottom:.15em;
+}
+.ac-sub{
+  font-family:var(--sans); font-size:.82rem; color:var(--ink-soft);
+  margin-bottom:1em; line-height:1.5;
+}
+
+/* ---- the balance -------------------------------------------------------- */
+.ac-bal{
+  display:flex; align-items:center; gap:1.4em; flex-wrap:wrap;
+  padding:1.4em 1.6em; border-radius:10px;
+  background:rgba(255,255,255,.6);
+  border:1px solid rgba(137,105,67,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+.ac-bal .n{
+  font-family:var(--serif); font-size:3rem; line-height:1;
+  color:var(--ink); font-variant-numeric:tabular-nums;
+}
+.ac-bal .u{ font-family:var(--sans); font-size:.82rem; color:var(--ink-soft) }
+.ac-bal .sp{ flex:1 }
+.ac-buy{
+  padding:.7em 1.4em; border:0; border-radius:8px; background:var(--oxblood);
+  font-family:var(--serif); font-style:italic; font-size:1.2rem;
+  color:var(--vellum-100); cursor:pointer;
+}
+
+/* ---- rows: the ledger, purchases, orders -------------------------------- */
+.ac-rows{ border-top:1px solid rgba(137,105,67,.18) }
+.ac-row{
+  display:flex; align-items:baseline; gap:1em;
+  padding:.7em .2em;
+  border-bottom:1px solid rgba(137,105,67,.14);
+  font-family:var(--sans); font-size:.86rem; color:var(--ink-soft);
+}
+.ac-row .what{ flex:1; min-width:0; color:var(--ink) }
+.ac-row .when{ flex:0 0 auto; font-size:.78rem }
+.ac-row .amt{
+  flex:0 0 5.5em; text-align:right; font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.ac-row .amt.is-out{ color:var(--oxblood) }
+.ac-row .amt.is-in{ color:#4a6141 }
+.ac-row .bal{
+  flex:0 0 6em; text-align:right; font-size:.78rem;
+  font-variant-numeric:tabular-nums;
+}
+.ac-tag{
+  display:inline-block; padding:.1em .5em; border-radius:999px;
+  font-size:.68rem; letter-spacing:.04em;
+  background:rgba(137,105,67,.14); color:var(--ink-soft);
+}
+.ac-tag.is-live{ background:rgba(74,97,65,.16); color:#3f5637 }
+.ac-tag.is-held{ background:rgba(125,66,66,.12); color:var(--oxblood) }
+.ac-empty{
+  font-family:var(--serif); font-style:italic; font-size:1.1rem;
+  color:rgba(60,48,34,.5); padding:1.2em 0;
+}
+
+/* ---- the notice about fulfilment ---------------------------------------- */
+.ac-note{
+  display:flex; gap:.7em; align-items:flex-start;
+  padding:.9em 1.1em; margin-bottom:1.2em; border-radius:8px;
+  background:rgba(125,66,66,.07);
+  border:1px solid rgba(125,66,66,.24);
+  font-family:var(--sans); font-size:.84rem; line-height:1.5;
+  color:var(--ink);
+}
+
+/* ---- the door out ------------------------------------------------------- */
+.ac-out{
+  padding:.65em 1.3em; border-radius:8px; cursor:pointer;
+  background:transparent; border:1px solid rgba(137,105,67,.34);
+  font-family:var(--serif); font-style:italic; font-size:1.15rem;
+  color:var(--ink);
+}
+.ac-out:hover{ background:rgba(125,66,66,.08); border-color:var(--oxblood) }
+.ac-id{
+  font-family:var(--mono, ui-monospace, monospace); font-size:.72rem;
+  color:rgba(60,48,34,.45); word-break:break-all;
+}
+
+:where(.acct) .mc-head{
+  display:flex; align-items:center; gap:.6em;
+  padding-bottom:.5em;
+  border-bottom:1px solid rgba(196,169,110,.18);
+}
+:where(.acct) .mc-title{
+  font-family:var(--serif); font-style:italic; font-size:1.7rem;
+  color:var(--series);
+}
+:where(.acct) .mc-n{
+  font-family:var(--sans); font-size:.8rem; letter-spacing:.09em;
+  text-transform:uppercase; color:rgba(233,222,200,.42);
+}
+:where(.acct) .mc-close{
+  /* was margin-left:auto, which threw it to the far right — the corner
+     furthest from the workshop it returns to. */
+  margin-right:.5em;
+  display:inline-flex; align-items:center; gap:.45em;
+  height:38px; padding:0 .9em;
+  border:1px solid rgba(196,169,110,.3); border-radius:6px;
+  background:rgba(255,255,255,.03);
+  font-family:var(--serif); font-style:italic; font-size:1.15rem;
+  color:rgba(243,237,225,.82); cursor:pointer;
+  transition:background 160ms ease, color 160ms ease;
+}
+:where(.acct) .mc-close:hover{ background:rgba(196,169,110,.14); color:#fff }
+:where(.acct) .mc-close svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6 }
+
+
+.acct .ac-card,.acct .ac-pair{ min-width:0 }
+.acct{ --ink-soft:#5a5248; --limestone:#f1ece3; --ls-wash:.42; --ls-tile:900px; --vellum-100:#f8f4eb; --series:var(--gold) }
+@media (max-width:1024px){ .acct{ left:0 } }
+
+
+@media (max-width:767px){
+  :where(.acct) .mc-head{
+    flex-wrap:wrap; gap:.4em .6em;
+    padding-bottom:.6em;
+  }
+  :where(.acct) .mc-close{
+    order:-1; width:100%; height:44px; margin-right:0;
+    justify-content:center;
+  }
+  :where(.acct) .mc-title{ font-size:1.5rem }
+  :where(.acct) .mc-n{ font-size:.72rem }
+  .ac-row, .acct .row{
+    flex-direction:column; align-items:flex-start; gap:.25em;
+  }
+  .ac-row .v, .acct .row .v{
+    text-align:left; white-space:normal; max-width:100%;
+  }
+  .ac-acts .ac-buy{ width:100%; min-height:44px }
+}
+
+*{ box-sizing:border-box }
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--parchment)}
+.acct{position:relative;z-index:auto;top:auto;bottom:auto;right:auto;left:0;transform:none;transition:none;min-height:calc(100dvh - var(--mh-h));box-shadow:none;border-left:0}
+.ac-main{overflow:visible}
+</style>
+</head>
+<body>
+<header class="liten-masthead"></header>
+  <section class="acct" id="acct" aria-hidden="false" aria-label="Your account">
+    <div class="mc-head">
+      <button class="mc-close" id="acClose" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="false"><path d="M10 3 5 8l5 5"/></svg>
+        Back
+      </button>
+      <span class="mc-title">Your Account</span>
+      <span class="mc-n" id="acWho"></span>
+    </div>
+
+    <!-- Cards, not a sidebar. Five sections behind five clicks was hiding
+         four of them. -->
+    <div class="ac-main" id="acMain"></div>
+  </section>
+<script>
+(function(){
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+                    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  var ACCOUNT_URL = '/api/v1/account';
+  var ACCT   = null;      /* the last read, or null */
+  var AC_SEC = 'credits';
+  var acct   = document.getElementById('acct');
+
+  function acMoney(c){ return '$' + ((c || 0) / 100).toFixed(2); }
+  function acDate(s){
+    if (!s) return '';
+    var d = new Date(s);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' });
+  }
+
+  /* The ledger's own words, not ours. `reason` is what the database
+     recorded; this only makes it readable. */
+  var AC_REASON = { unlock: 'Collection piece unlocked' };
+
+  function showAccount(){
+    if (!acct) return;
+    ACCT = null;
+    acAllActivity = false;
+    acct.classList.add('is-open');
+    acct.setAttribute('aria-hidden', 'false');
+    renderAccount();
+    loadAccount();
+  }
+  function hideAccount(){
+    var target=new URLSearchParams(location.search).get('returnTo');
+    try{var url=new URL(target||'',location.origin);if(target&&url.origin===location.origin){location.assign(url.pathname+url.search+url.hash);return}}catch(_){}
+    if(document.referrer&&new URL(document.referrer).origin===location.origin){history.back();return}
+    location.assign('/gifts.next.html');
+  }
+
+  function loadAccount(){
+    return fetch(ACCOUNT_URL, { credentials:'same-origin' })
+      .then(function(r){ if(r.status===401)import('/signin-original.next.js').then(function(modal){modal.open(location.pathname+location.search)});return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d || !d.user) return null;
+        ACCT = d;
+        renderAccount();
+        return d;
+      })
+      .catch(function(e){
+        console.warn('[account] not loaded:', e.message || e);
+        return null;
+      });
+  }
+
+  function acRows(rows, render){
+    if (!rows) return '<p class="ac-empty">This could not be read just now.</p>';
+    if (!rows.length) return '<p class="ac-empty">Nothing here yet.</p>';
+    return '<div class="ac-rows">' + rows.map(render).join('') + '</div>';
+  }
+
+  /* ---- the coins ----------------------------------------------------------
+     public/icons/acount/ — spelled that way on disk, and used verbatim
+     rather than quietly corrected into a 404.
+
+     Sized by the purchase, because a hundred credits should not look like
+     ten. */
+  var COIN = '/icons/acount/';
+  function coinFor(n){
+    if (n >= 100) return COIN + 'credits_big_stack.png';
+    if (n >= 50)  return COIN + 'credits_small_stack.png';
+    if (n >= 20)  return COIN + 'credits_2_coins.png';
+    return COIN + 'litenco_credit.png';
+  }
+
+  function acItem(icon, title, sub, value, cls){
+    return '<div class="ac-item">' +
+      '<span class="ic">' + (icon ? '<img src="' + esc(icon) + '" alt="">' : '') + '</span>' +
+      '<span class="body"><span class="t">' + esc(title) + '</span>' +
+        (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</span>' +
+      (value ? '<span class="v' + (cls ? ' ' + cls : '') + '">' + esc(value) + '</span>' : '') +
+    '</div>';
+  }
+
+  /* A section that could not be read says so. A section that is genuinely
+     empty says that instead — they are different facts and a customer can
+     tell them apart. */
+  function acRows(rows, render, empty){
+    if (!rows) return '<p class="ac-gap">This could not be read just now.</p>';
+    if (!rows.length) return '<p class="ac-gap">' + esc(empty) + '</p>';
+    return '<div class="ac-list">' + rows.map(render).join('') + '</div>';
+  }
+
+  function acCardCredits(){
+    var bal = ACCT && ACCT.unlocks ? ACCT.unlocks.reusable : null;
+
+    return '<div class="ac-card ac-credits">' +
+      '<h3>Collection Unlocks</h3>' +
+      '<div class="ac-balance">' +
+        '<span class="fig">' +
+          '<span class="n">' + (bal == null ? '\u2014' : bal) + '</span>' +
+          '<span class="u" style="display:block">' +
+            (bal === 1 ? 'reusable unlock available' : 'reusable unlocks available') + '</span>' +
+          '<p class="note" style="margin-top:.7em">Use one unlock on one locked Collection piece.<br>' +
+            'Reusable unlocks never expire.</p>' +
+        '</span>' +
+        '<img class="seal" src="' + COIN + 'litenco_credit.png" alt="">' +
+      '</div>' +
+      '<div class="ac-acts">' +
+        '<button class="ac-buy" id="acBuy" type="button">Purchase Unlocks</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function acCardYou(){
+    var u = ACCT ? ACCT.user : null;
+    return '<div class="ac-card ac-you">' +
+      '<h3>Your details</h3>' +
+      '<p class="note">Sign in with Google or an email link. There is no password to remember ' +
+        'or to lose.</p>' +
+      '<div class="ac-row"><span class="k">Email</span>' +
+        '<span class="v">' + esc((u && u.email) || '\u2014') + '</span></div>' +
+      (u && u.since
+        ? '<div class="ac-row"><span class="k">With the studio since</span>' +
+          '<span class="v">' + esc(acDate(u.since)) + '</span></div>'
+        : '') +
+      /* Shown, not edited here. One form for an address, in the place it
+         is used — two would eventually disagree with each other. */
+      '<button class="ac-out" id="acOut" type="button">Sign out</button>' +
+    '</div>';
+  }
+
+  var acAllActivity = false;
+  function acCardActivity(){
+    var rows = ACCT ? ACCT.ledger : null;
+    return '<div class="ac-card ac-activity">' +
+      '<h3>Recent activity</h3>' +
+      '<p class="note">Reusable unlocks spent on your Collection.</p>' +
+      acRows(rows && (acAllActivity ? rows : rows.slice(0, 5)), function(r){
+        var out = r.delta < 0;
+        return acItem(
+          r.thumbnail || coinFor(Math.abs(r.delta)),
+          r.effectName || AC_REASON[r.reason] || r.reason,
+          acDate(r.created_at),
+          (out ? '' : '+') + r.delta,
+          out ? 'is-out' : 'is-in');
+      }, 'Nothing yet.') +
+      (rows && rows.length > 5 && !acAllActivity ? '<button class="ac-out" id="acAllActivity" type="button">View all activity</button>' : '') +
+    '</div>';
+  }
+
+  function acCardPurchases(){
+    var rows = ACCT ? ACCT.purchases : null;
+    return '<div class="ac-card">' +
+      '<h3>Purchases</h3>' +
+      '<p class="note">Your purchases. A checkout closed before paying ' +
+        'shows as unfinished and was never charged.</p>' +
+      acRows(rows, function(r){
+        var label = r.label || r.sku_id || 'Purchase';
+        return acItem(
+          null,
+          label,
+          acDate(r.created_at) + (r.status === 'paid' ? '' : ' \u00b7 unfinished'),
+          acMoney(r.amount_cents), '');
+      }, 'Nothing bought yet.') +
+    '</div>';
+  }
+
+  function renderAccount(){
+    var main = document.getElementById('acMain');
+    var who  = document.getElementById('acWho');
+    if (!main) return;
+    if (who) who.textContent = (ACCT && ACCT.user && ACCT.user.email) || '';
+    main.innerHTML =
+      '<div class="ac-head"><h2>Your Account</h2>' +
+        '<p>Manage your unlocks, your work and your details.</p></div>' +
+      '<div class="ac-cards">' +
+        acCardCredits() +
+        acCardYou() +
+        '<div class="ac-pair">' + acCardActivity() + acCardPurchases() + '</div>' +
+      '</div>';
+  }
+
+
+  /* The section nav is gone with the sidebar. */
+
+  var acMainEl = document.getElementById('acMain');
+  if (acMainEl) acMainEl.addEventListener('click', function(e){
+    if (e.target.closest('#acAllActivity')){
+      acAllActivity = true;
+      renderAccount();
+      return;
+    }
+    if (e.target.closest('#acBuy')){
+      location.assign('/collection?from='+(['portraits','groups','pets'].includes(new URLSearchParams(location.search).get('from'))?new URLSearchParams(location.search).get('from'):'portraits')+'&returnTo='+encodeURIComponent(location.pathname+location.search));
+      return;
+    }
+    if (e.target.closest('#acOut')){
+      document.querySelector('.liten-masthead [data-action=auth]').click();
+    }
+  });
+
+  var acCloseBtn = document.getElementById('acClose');
+  if (acCloseBtn) acCloseBtn.addEventListener('click', hideAccount);
+
+  window.__showAccount = showAccount;
+
+
+  showAccount();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Account port, 2026-10-30. Source: public/discovery-consolidated-draft.html, 10925 lines.
+Destination: public/account.next.html.
+CSS block 3047-3377 copied byte-for-byte: 331 lines in/out.
+Markup copied from existing account section; only aria-hidden true -> false and Back to the workshop -> Back.
+Script copied; adaptations: remove workshop ME/mycoll dependencies; standalone initial load; 401 uses existing sign-in modal; Back returns safe same-origin returnTo/referrer; Purchase Unlocks uses existing Collection route; sign-out delegates existing masthead; remove workshop navigation event hooks.
+Layout overrides remove overlay position, workshop offset, animation, shadow and nested scroller, as requested. No card design/copy changes.
+Existing /account route now rewrites to the standalone page. Shared masthead avoids a duplicate Back button.
+CSS destination lines 56-386. Exact comparison passed: True
+Tokens: source lines 12-53 (42 lines); destination 14-55 (42 lines). Deviations as itemized above.
+Markup: source lines 10676-10689 (14 lines); destination 396-409 (14 lines). Deviations as itemized above.
+Account script: source lines 10693-10915 (223 lines); destination 411-620 (210 lines). Deviations as itemized above.
+Destination total: 622 lines, 2026-10-30.

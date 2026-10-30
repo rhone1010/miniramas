@@ -130,7 +130,7 @@ const PAGES: Record<string, string> = {
      panel it was asked for, or this lands somebody on the workshop
      floor wondering where their collection went. See
      scripts/patch-portraits-panel-boot.py. */
-  '/account': '/discovery-consolidated-draft.html',
+  '/account': '/account.next.html',
   '/collection': '/pets.html',
   '/print': '/portraits.html',
   '/help': '/discovery-consolidated-draft.html',

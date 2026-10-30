@@ -70,7 +70,7 @@ function ownedStudio() { return live?.session?.entrance === 'collection' && !pur
 function stage() { if (ownedStudio())
     return view === 'generation' || view === 'acceptance' ? 2 : view === 'cart' ? 3 : view === 'checkout' ? 4 : studioState.step === 'product' ? 0 : 1; if (pivotMode)
     return view === 'acceptance' || view === 'generation' ? 4 : ['cart', 'checkout', 'compositions', 'payment', 'complete'].includes(view) ? 5 : ['entry', 'photo'].includes(view) ? 0 : view === 'effects' ? 1 : studioState.step === 'product' ? 2 : 3; return view === 'photo' ? 0 : view === 'effects' ? 1 : ['review', 'focus', 'compare', 'more'].includes(view) ? 2 : ['products', 'configuration', 'cart'].includes(view) ? 3 : view === 'compositions' ? 5 : 4; }
-function go(v, record = true) { if (busy)
+function go(v, record = true) { if (busy || craftingImage())
     return; if (live?.session?.entrance === 'collection' && ['photo', 'effects', 'review', 'focus', 'compare', 'more'].includes(v))
     v = purchased(live.session) ? 'compositions' : 'products'; if (live?.session && purchased(live.session) && ['photo', 'products', 'configuration', 'cart', 'checkout'].includes(v)) {
     view = 'payment';
@@ -957,6 +957,8 @@ function confirmStageAction(title, message, label, action) {
     dialog.querySelector('#stage-keep').focus();
 }
 function startOverGift() {
+    if (busy || craftingImage())
+        return;
     confirmStageAction('Start Over', journeyDemo ? 'Start a new development walkthrough? The current walkthrough progress will be cleared.' : 'Start a new gift? Your saved gift remains available. This does not cancel a paid order.', 'Start Over', () => {
         if (serverMode) {
             rememberView();
@@ -1021,6 +1023,7 @@ function sharedStageLayout() {
     }
     start.onclick = ownedStudio() ? () => location.assign('/collection?from=' + live.session.source.series) : startOverGift;
     start.textContent = ownedStudio() ? 'Change Artwork' : sourceURL ? 'Change Photo' : 'Start Over';
+    start.disabled = busy || craftingImage();
     const nav = document.createElement('div');
     nav.className = 'stage-navigation';
     const backButton = $('studio-back') || $('back');
@@ -1030,7 +1033,7 @@ function sharedStageLayout() {
         const changeEffect = document.createElement('button');
         changeEffect.id = 'change-effect';
         changeEffect.textContent = 'Change Effect';
-        changeEffect.disabled = busy;
+        changeEffect.disabled = busy || craftingImage();
         changeEffect.onclick = () => { if (!busy)
             go('effects'); };
         nav.append(changeEffect);
@@ -1094,7 +1097,9 @@ function pivotRail(title) {
 let selectedGenerationId = '';
 let productGenerationPending = false, productGenerationTimer;
 function selectedGeneration() { if (journeyDemo)
-    return demoItems.find(g => g.generationId === selectedGenerationId) || demoItems.at(-1); return live?.session?.generations?.items.find(g => g.generationId === selectedGenerationId) || live?.session?.generations?.items.at(-1); }
+    return demoItems.find(g => g.generationId === selectedGenerationId) || demoItems.at(-1); if (productGenerationPending)
+    return undefined; const items = live?.session?.generations?.items.filter(g => g.productId === studioState.productId + ':' + studioState.size && matchesMugComposition(g)); return items?.find(g => g.generationId === selectedGenerationId) || items?.at(-1); }
+function craftingImage() { return view === 'generation' && (productGenerationPending || ['pending', 'generating'].includes(selectedGeneration()?.status || '')); }
 function generationLineImage(l) { const g = (journeyDemo ? demoItems : live?.session?.generations?.items)?.find(g => g.generationId === l.generationId); return g?.url ? generationPicture(g, l.productId, l.size, l.frameColor) : '<p role="status">This product preview could not load.</p>'; }
 function mugOptions() { return productAvailability.get('mug:11oz')?.generation.options || []; }
 function selectedMugOption() {
@@ -1435,6 +1440,7 @@ function renderProductGeneration() {
     $('right').innerHTML = generationDetails();
     primary('Approve &amp; Add to Cart', () => void acceptProductGeneration(), !g || g.status !== 'ready' || !g.url || !g.sha256 || !generationPreviewReady(g));
     $('right').insertAdjacentHTML('beforeend', '<div class="actions">' + secondary('change-generation', 'Change Effect or Product') + '</div>');
+    $('change-generation').disabled = busy || craftingImage();
     $('change-generation').onclick = changeGenerationSelection;
     const items = journeyDemo ? demoItems : live?.session?.generations?.items.filter(x => x.status === 'ready' && x.geometryKey === g?.geometryKey) || [];
     const versions = versionGroup(g);
@@ -1449,8 +1455,9 @@ function renderProductGeneration() {
     document.querySelectorAll('[data-generation]').forEach(b => b.onclick = () => { if (busy)
         return; selectedGenerationId = b.dataset.generation; render(); });
     $('right').insertAdjacentHTML('beforeend', a ? '<p class="small">' + a.freeRemaining + ' / ' + a.freeTotal + ' free generations remaining</p>' : journeyDemo ? '<p class="small">Development demonstration · no generation allowance consumed.</p>' : '');
-    $('back').disabled = busy;
-    $('back').onclick = () => { studioState.step = 'size'; go('products'); };
+    $('back').disabled = busy || craftingImage();
+    $('back').onclick = () => { if (busy || craftingImage())
+        return; studioState.step = 'size'; go('products'); };
 }
 function renderCompositionAcceptance() {
     if (ownedStudio()) {
