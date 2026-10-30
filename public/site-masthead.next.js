@@ -1,7 +1,7 @@
 /* Mount the approved shared masthead; retain legacy nodes and handlers for page controls. */
 (function(){
 'use strict';
-document.addEventListener('click',function(e){if(location.pathname!=='/account'||!e.target.closest('#acClose'))return;var series=new URLSearchParams(location.search).get('from');if(['groups','pets','portraits'].includes(series)){e.preventDefault();e.stopImmediatePropagation();location.assign('/'+series);}},true);
+document.addEventListener('click',function(e){if(location.pathname!=='/account'||!e.target.closest('#acClose'))return;var returnTo=new URLSearchParams(location.search).get('returnTo');if(returnTo){try{var target=new URL(returnTo,location.origin);if(target.origin===location.origin){e.preventDefault();e.stopImmediatePropagation();location.assign(target.pathname+target.search+target.hash);return}}catch(_){}}var series=new URLSearchParams(location.search).get('from');if(['groups','pets','portraits'].includes(series)){e.preventDefault();e.stopImmediatePropagation();location.assign('/'+series);}},true);
 if(document.querySelector('.liten-masthead'))return;
 var legacy=document.querySelector('header.mh,header.masthead,header#masthead');if(!legacy)return;
 legacy.classList.add('site-legacy-masthead');

@@ -647,6 +647,7 @@ function orderView(rec: SessionRec, order: Awaited<ReturnType<GiftDeps['store'][
     manufacturing: !order ? 'not_released' : ['placed', 'in_production', 'shipped', 'delivered'].includes(order.status) ? 'with_lab' : ['paid', 'withheld', 'error'].includes(order.status) && rec.approved_at ? 'released' : 'not_released',
     unlockPortfolioId: rec.unlock_portfolio_id,
     totalCents: order?.retail_total_cents ?? null, disclosureVersion: rec.disclosure_version,
+    receipt: order?.paid_at ? { paidAt: order.paid_at, email: order.customer_email ?? null, shippingAddress: order.shipping_address ?? null, shippingMethod: order.shipping_method ?? null, shippingCents: order.retail_shipping_cents, items: order.items.map(i => ({ copies: i.copies, retailCents: i.retailCents, sku: i.sku })) } : null,
   }
 }
 

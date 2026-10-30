@@ -6,7 +6,7 @@ import ts from 'typescript';
 import {JSDOM} from 'jsdom';
 const source=fs.readFileSync('public/gift-wizard/wizard.next.ts','utf8');
 const tree=ts.createSourceFile('wizard.ts',source,ts.ScriptTarget.Latest,true);
-const names=['renderMobileProgress','craftProduct','selectedGeneration','versionGroup','exploreVersions','renderProductGeneration','renderCompositionAcceptance','acceptProductGeneration','renderPivotEffects'];
+const names=['renderMobileProgress','craftProduct','selectedGeneration','versionGroup','exploreVersions','renderProductGeneration','renderCompositionAcceptance','acceptProductGeneration','renderPivotEffects','giftSiloIcon'];
 const code=tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name!.text)).map(n=>n.getText(tree)).join('\n');
 function setup(initial=1){
  const dom=new JSDOM('<div class="center"><div id="screen"></div></div><aside id="right"></aside><div id="filters"></div><button id="back"></button>',{url:'https://test.invalid'});

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {JSDOM} from 'jsdom';
+const source=fs.readFileSync('public/gift-wizard/wizard.next.ts','utf8');
+const tree=ts.createSourceFile('wizard.ts',source,ts.ScriptTarget.Latest,true);
+function functions(names:string[]){return ts.transpileModule(tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name!.text)).map(n=>n.getText(tree)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText}
+
+test('centered panorama full-wrap retains every pixel; legacy view unrolling remains distinct',async()=>{
+ const text=fs.readFileSync('public/gift-wizard/mug-beauty.next.js','utf8');
+ const ast=ts.createSourceFile('mug.js',text,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+ const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='mugBeautyViews')!.getText(ast).replace('export ','').replace('import.meta.url',"'https://test.invalid/mug.js'");
+ const w=267,h=111,data=new Uint8ClampedArray(w*h*4);for(let i=0;i<data.length;i++)data[i]=(i*13+Math.floor(i/4))%251;
+ const c:any={URL,JSON,Math,Uint8ClampedArray,cache:new Map(),MUG:{wrap:{w:2670,h:1110},faceCentersX:[734],mockupFaceCenterX:2069},pixels:async(url:any)=>String(url)==='art'?{width:w,height:h,data}:{width:1,height:1,data:new Uint8ClampedArray(4)},fetch:async()=>({ok:true,json:async()=>({})}),mugSurface:()=>new Uint8ClampedArray(4),output:async(d:any)=>Array.from(d)};
+ vm.createContext(c);vm.runInContext(fn,c);
+ const centered=await c.mugBeautyViews('art',1200,{layout:'mug_panorama_21x9_centered'});
+ assert.deepEqual(centered.wrap,Array.from(data));
+ const legacy=await c.mugBeautyViews('art',1200,{layout:'mug_panorama_21x9'});
+ assert.notDeepEqual(legacy.wrap,centered.wrap);assert.equal(legacy.wrap.length,centered.wrap.length);
+});
+
+test('cart advances after authoritative approval even while optional mockups remain pending',async()=>{
+ const frames:any[]=[];let accept:(x:any)=>void=()=>{};
+ const c:any={live:{accept:()=>{}},busy:false,serverMutation:0,view:'generation',pivotMode:true,session:{batches:[]},applyServer:()=>{},loadMockups:()=>new Promise(()=>{}),render:()=>frames.push([c.view,c.busy]),GiftApiError:class extends Error{},error:()=>{throw Error('unexpected failure')}};
+ vm.createContext(c);vm.runInContext(functions(['serverAction']),c);
+ const request=c.serverAction(()=>new Promise(r=>{accept=r}),'cart');
+ assert.deepEqual(frames,[['generation',true]]);assert.equal(c.view,'generation');
+ accept({});await request;assert.equal(c.view,'cart');assert.equal(c.busy,false);assert.deepEqual(frames.at(-1),['cart',false]);
+});
+
+test('receipt uses verified order totals and address, escapes data, and does not add another approval',()=>{
+ const dom=new JSDOM('<ol class="progress"></ol><main id="workspace"><aside id="left"></aside><div id="screen"></div><aside id="right"></aside></main>');
+ const document=dom.window.document,c:any={document,innerHeight:1080,session:{lines:[]},products:[],setPivotProgress:()=>{},esc:(s:any)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),money:(n:number)=>'$'+(n/100).toFixed(2),$:(id:string)=>document.getElementById(id),location:{},sessionStorage:{}};
+ vm.createContext(c);vm.runInContext(functions(['renderReceipt']),c);
+ c.renderReceipt({order:{orderId:'order-1',state:'approved',totalCents:2662,receipt:{paidAt:'2026-10-30T12:00:00Z',shippingAddress:{name:'<script> Example',line1:'Test address',city:'Test city',countryCode:'US'},shippingMethod:'Standard',shippingCents:663,items:[{copies:1,retailCents:1999,sku:'mug'}]}}});
+ assert(document.body.classList.contains('gift-receipt'));assert.equal(document.querySelectorAll('script').length,0);
+ assert.match(document.body.textContent!,/Test address/);assert.match(document.body.textContent!,/\$26.62/);assert.match(document.body.textContent!,/\$19.99/);assert.doesNotMatch(document.body.textContent!,/Review Your Gifts|After final approval|4242/);dom.window.close();
+});

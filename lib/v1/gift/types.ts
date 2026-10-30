@@ -252,6 +252,7 @@ export interface SessionView {
 /** 'needs_attention': the order is in a state the Gift flow does not expect (for example paid by another path before confirmation, so no batches were granted). Never shown as 'approved'; a person must look. */
 export type OrderState = 'none' | 'checkout_open' | 'awaiting_artwork' | 'approved' | 'with_lab' | 'refund_requested' | 'refunded' | 'cancelled' | 'needs_attention'
 export interface OrderView {
+  receipt?: { paidAt: string; email: string | null; shippingAddress: Record<string, unknown> | null; shippingMethod: string | null; shippingCents: number; items: Array<{ copies: number; retailCents: number; sku: string }> } | null
   orderId: string | null
   state: OrderState
   /** Always 2: the free previews are no longer granted by payment (see entitlement). Kept so existing readers keep working. */

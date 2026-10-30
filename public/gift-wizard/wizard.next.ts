@@ -79,6 +79,7 @@ function confirmGiftExit(destination:string){
  rememberView();location.assign(destination);
 }
 function render(){
+ document.body.classList.remove('gift-receipt');
  document.body.classList.toggle('gift-restoring',serverMode&&paymentState==='restoring'&&!restorationComplete);
  if(serverMode&&paymentState==='restoring'&&!restorationComplete){
   document.querySelector<HTMLElement>('.progress')!.hidden=true;
@@ -89,7 +90,7 @@ function render(){
  }
  document.querySelector<HTMLElement>('.progress')!.hidden=false;$('screen').removeAttribute('aria-busy');
  document.body.classList.toggle('gift-pivot',pivotMode||view==='effects');if(pivotMode){if(layoutReview)rememberPivotReview();setPivotProgress()}else document.querySelector('.progress')!.innerHTML=legacyProgress;
- if(live?.session?.order.state==='approved'){view='compositions';orderReviewExample=true;}
+ if(live?.session?.order.state==='approved'&&view!=='payment'){view='compositions';orderReviewExample=true;}
  $('left').hidden=false;
  $('error').hidden=true;$('error').textContent='';$('status').textContent=layoutReview?'Layout review · sample artwork · no payment or order':'';$('screen').dataset.view=view;$('right').classList.toggle('artwork-actions',['review','focus','compare'].includes(view));$('left').classList.toggle('effects-rail',view==='effects');$('workspace').setAttribute('aria-busy',String(busy));$('screen').innerHTML='';$('right').innerHTML='';
  document.querySelectorAll('.progress li').forEach((el,i)=>{el.classList.toggle('done',i<stage());if(i===stage())el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')});
@@ -103,7 +104,7 @@ function render(){
  document.querySelectorAll<HTMLButtonElement>('[data-product-preview]').forEach(b=>b.onclick=()=>{productPreviews.delete(b.dataset.productPreview!);for(const key of sceneFailures)if(key.startsWith(b.dataset.productPreview!+':beauty:'))sceneFailures.delete(key);render()});
  adaptMobileView();
  document.querySelector<HTMLElement>('.progress')!.hidden=view==='entry';if($('mobile-progress'))$('mobile-progress').hidden=view==='entry';
- if(pivotMode||view==='effects')sharedStageLayout();
+ if((pivotMode||view==='effects')&&!document.body.classList.contains('gift-receipt'))sharedStageLayout();
  rememberView();
 }
 
@@ -214,7 +215,7 @@ async function requestProductPreview(){
  if(busy||productGenerationPending)return;
  if(!photoDraft){await craftProduct();return}
  const draft=photoDraft,effectId=session.effectIds[0];if(!effectId)return;
- busy=true;render();
+ busy=true;view='generation';render();
  try{
   draft.effectId=effectId;draft.studio=structuredClone(studioState);draft.finishes={...frameDrafts};
   photoDraftId ||= crypto.randomUUID();
@@ -245,10 +246,10 @@ async function restorePhotoDraft(){
  photoDraft=draft;photoDraftId=id;sourceURL=URL.createObjectURL(draft.file);
  session=newSession();session.source={status:'supported',series:draft.series,sourceRef:id,fixture:false};session.effectIds=draft.effectId?[draft.effectId]:[];effectFocus=draft.effectId||'';
  if(draft.studio)studioState=draft.studio;Object.assign(frameDrafts,draft.finishes||{});
- await syncCatalog();restorationComplete=true;paymentState='pending';pivotMode=true;view=draft.studio?'products':'effects';busy=false;render();
+ await syncCatalog();restorationComplete=true;paymentState='pending';pivotMode=true;view=draft.studio?'generation':'effects';busy=!!draft.studio;render();
  // A successful sign-in resumes the customer's explicit preview request once.
  const auth=await fetch('/api/v1/auth/me',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
- if(auth?.user&&draft.effectId&&draft.studio)await requestProductPreview();
+ busy=false;if(auth?.user&&draft.effectId&&draft.studio)await requestProductPreview();else{view=draft.studio?'products':'effects';render()}
  return true;
 }
 
@@ -371,7 +372,7 @@ function bindCart(){
 }
 function renderCart(){
  rail('Choose<br>Your Gift','<p>Bring your art to life in a format that fits your space and style.</p>');
- $('screen').innerHTML='<h2>Your gifts</h2>'+(session.lines.length?session.lines.map(l=>lineMarkup(l).replace('<h3>','<h3><span class="cart-effect">'+esc(cartEffectLabel(l))+'</span>')).join(''):'<p>Choose Your Gift</p>')+secondary('add-another','Add Another Gift');bindCart();$('add-another').onclick=()=>{editId=null;studioState.step='product';go('products')};
+ $('screen').innerHTML='<h2>Your gifts</h2>'+(session.lines.length?session.lines.map(l=>lineMarkup(l).replace('<h3>','<h3><span class="cart-effect">'+esc(cartEffectLabel(l))+'</span>')).join(''):'<p>Choose Your Gift</p>')+secondary('add-another','Add Another Gift');const cartItems=document.createElement('div');cartItems.className='cart-items';$('screen').querySelectorAll('.cart-line').forEach(line=>cartItems.append(line));$('add-another').before(cartItems);bindCart();$('add-another').onclick=()=>{editId=null;studioState.step='product';go('products')};
  $('right').innerHTML=(session.lines.length?'<div data-order-summary><h2>Order summary</h2><p>Product subtotal<br>'+money(productSubtotal(session,products))+'</p><p class="small">Shipping and tax calculated before payment.</p></div>':'');
  primary('Next: Checkout',()=>go('checkout'),!session.lines.length||!cartPreviewsReady());
  const summary=$('right').querySelector('.context-body');if(summary){const checkout=$('primary');summary.classList.add('cart-summary');summary.append(checkout);$('screen').append(summary)}
@@ -408,7 +409,7 @@ function startOverGift(){
  sessionStorage.removeItem(pivotKey);session.effectIds=[];studioState={step:'product',productId:'',size:'',copies:1,drafts:{}};sourceURL='';history=[];for(const key of Object.keys(previewFrameColors))delete previewFrameColors[key];if(journeyDemo)for(const p of products)if(frameColors(p.id).length)for(const o of p.options)o.attributes={...o.attributes,color:'black'};demoItems=[];demoAccepted=false;session.lines=[];go('photo',false);
  });
 }
-function fitStage(){if(pivotMode)$('workspace').style.setProperty('--stage-height',Math.max(360,innerHeight-$('workspace').getBoundingClientRect().top)+'px')}
+function fitStage(){if(pivotMode||document.body.classList.contains('gift-receipt'))$('workspace').style.setProperty('--stage-height',Math.max(360,innerHeight-$('workspace').getBoundingClientRect().top)+'px')}
 window.addEventListener('resize',fitStage);
 function sharedStageLayout(){
  const rail=$('left');const disclosure=rail.querySelector('#gift-disclosure');if(disclosure)$('right').append(disclosure);if(view==='cart'){rail.querySelector('h1')!.textContent='Your gifts';rail.querySelectorAll(':scope > p').forEach(p=>p.remove())}const oldGuidance=rail.querySelector('.stage-guidance');if(oldGuidance){while(oldGuidance.firstChild)rail.insertBefore(oldGuidance.firstChild,oldGuidance);oldGuidance.remove()}if(view!=='photo'){rail.querySelector('.eyebrow')?.remove();rail.querySelector('.rule')?.remove()}rail.querySelector('.stage-fixture-note')?.remove();if(layoutReview&&['products','configuration'].includes(view)){const note=document.createElement('p');note.className='small stage-fixture-note';note.textContent='Development walkthrough · sample artwork';rail.append(note)}rail.querySelector('.tagline')?.remove();$('new-gift')?.remove();
@@ -520,7 +521,7 @@ function serverGenerationPicture(g:GenerationView,p:Product,o:CatalogOption,colo
   }
   if(sceneFailures.has(cacheKey))return failed();
   if(!scenePending.has(cacheKey)){
-   const picture=p.id==='mug'&&input.kind==='mug_full_wrap_view'?(isMugSingleLayout(input.placement?.layout)?mugSinglePanelPreview(input):mugBeautyViews(input.url,1200).then(mug=>{mugPictures.set(cacheKey,mug);return mug.front})):productScene(source,input.url,input.aspect,frame?.selected,1200);
+   const picture=p.id==='mug'&&input.kind==='mug_full_wrap_view'?(isMugSingleLayout(input.placement?.layout)?mugSinglePanelPreview(input):mugBeautyViews(input.url,1200,input.placement).then(mug=>{mugPictures.set(cacheKey,mug);return mug.front})):productScene(source,input.url,input.aspect,frame?.selected,1200);
    scenePending.add(cacheKey);void picture.then((url:string)=>scenePictures.set(cacheKey,url)).catch(()=>sceneFailures.add(cacheKey)).finally(()=>{scenePending.delete(cacheKey);if(live===owner&&['generation','acceptance','cart','checkout','complete','payment'].includes(view))render()});
   }
   return '<p role="status">Preparing product preview…</p>';
@@ -529,7 +530,7 @@ function serverGenerationPicture(g:GenerationView,p:Product,o:CatalogOption,colo
 }
 function generationPicture(g:GenerationView,productId=studioState.productId,size=studioState.size,frameColor?:string){
  const p=products.find(p=>p.id===productId),o=p?.options.find(o=>o.size===size);if(!p||!o||!g.url)return '';
- if(live?.session?.flow==='generations'&&!purchased(live.session))return serverGenerationPicture(g,p,o,frameColor||selectedFinish(p,o));
+ if(live?.session?.flow==='generations')return serverGenerationPicture(g,p,o,frameColor||selectedFinish(p,o));
  const source=live&&purchased(live.session)?productPhotography.get(p.id+':'+o.size):beautyPhoto(p,o),key=g.generationId+':'+p.id+':'+o.size+':'+(journeyDemo?generationFrameColors[g.generationId]||'black':'');
  if(scenePictures.has(key))return photo(scenePictures.get(key)!,p.label+' · '+o.label+' · personalized composition','gift-feature-image');
  if(source&&!scenePending.has(key)&&!sceneFailures.has(key)){
@@ -634,12 +635,13 @@ async function acceptProductGeneration(){
  await serverAction(async()=>{const r=await live!.api.addGenerationToCart(live!.id,g.generationId,{productId:p.id+':'+o.size,...(line?{lineId:line.id}:{}),copies:studioState.copies,...(color?{frameColor:color}:{})});editId=null;return r.session},'cart');
 }
 
+function giftSiloIcon(id:string){const aliases:Record<string,string>={portrait_collections:'artists_gallery',crafted_collections:'made_by_hand',sculpted:'earth_ore',material_magic:'light_glass',artists_studio:'artists_gallery',curiosities:'fantasy_future',cast_carved:'earth_ore',by_hand:'made_by_hand',painted:'artists_gallery',another_time:'another_age',make_believe:'fantasy_future'};return '<img src="/icons/discovery-filters/'+(aliases[id]||id)+'.png" alt="">'}
 function renderPivotEffects(){
  pivotRail('Choose<br>an Effect');const all=effects(),silos=registry().silos.filter(x=>all.some(e=>e.category===x.id));
  if(!effectFocus||!all.some(e=>e.id===effectFocus))effectFocus=session.effectIds[0]||all[0]?.id||'';
  if(silo==='all'||!silos.some(x=>x.id===silo))silo=silos[0]?.id||'';
  const focused=all.find(e=>e.id===effectFocus);if(!focused)return;
- $('filters').innerHTML='<h2>'+esc((session.source?.series||fixtureSeries)==='groups'?'Groups':(session.source?.series||fixtureSeries)==='pets'?'Pets':'Portraits')+'</h2><div class="filters">'+silos.map(x=>'<button data-silo="'+x.id+'" aria-pressed="'+(silo===x.id)+'">'+esc(x.label)+'</button>').join('')+'</div>';
+ $('filters').innerHTML='<h2>'+esc((session.source?.series||fixtureSeries)==='groups'?'Groups':(session.source?.series||fixtureSeries)==='pets'?'Pets':'Portraits')+'</h2><div class="gift-icon-nav">'+silos.map(x=>'<button class="icon-nav__item" data-silo="'+x.id+'" aria-pressed="'+(silo===x.id)+'">'+giftSiloIcon(x.id)+'<span>'+esc(x.label)+'</span></button>').join('')+'</div>';
  $('screen').innerHTML='<div class="palette effect-library">'+silos.map(x=>'<section id="effect-section-'+x.id+'"><h2>'+esc(x.label)+'</h2><div class="grid">'+all.filter(e=>e.category===x.id).map(e=>'<button class="tile" data-effect="'+e.id+'" aria-pressed="'+(effectFocus===e.id)+'">'+effectPhoto(e.id,e.label)+'<span>'+esc(e.label)+'</span></button>').join('')+'</div></section>').join('')+'</div>';
  $('right').innerHTML='<h2>'+esc(focused.label)+'</h2><div class="effect-feature-photo">'+effectPhoto(focused.id,focused.label,'context-image')+(sourceURL?photo(sourceURL,'Source photo','effect-source-overlay'):'')+'</div>';
  document.querySelectorAll<HTMLButtonElement>('[data-silo]').forEach(b=>b.onclick=()=>{silo=b.dataset.silo!;document.querySelectorAll('[data-silo]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.silo===silo)));const section=$('effect-section-'+silo),scroller=window.matchMedia('(max-width: 760px)').matches?document.querySelector<HTMLElement>('.effect-library'):document.querySelector<HTMLElement>('.center');if(section&&scroller)scroller.scrollTo({top:scroller.scrollTop+section.getBoundingClientRect().top-scroller.getBoundingClientRect().top,behavior:'smooth'})});
@@ -708,7 +710,7 @@ function renderEffects(){
  const activeSilo=mobileLayout.matches?mobileSilo:silo;
  if(!effectFocus||!all.some(e=>e.id===effectFocus))effectFocus=all[0].id;
  const focused=all.find(e=>e.id===effectFocus)!;
- $('filters').innerHTML='<h2>'+esc((session.source?.series||fixtureSeries)==='groups'?'Groups':(session.source?.series||fixtureSeries)==='pets'?'Pets':'Portraits')+'</h2><div class="filters">'+silos.map(x=>'<button data-silo="'+x.id+'" aria-pressed="'+(silo===x.id)+'">'+esc(x.label)+'</button>').join('')+'</div>';
+ $('filters').innerHTML='<h2>'+esc((session.source?.series||fixtureSeries)==='groups'?'Groups':(session.source?.series||fixtureSeries)==='pets'?'Pets':'Portraits')+'</h2><div class="gift-icon-nav">'+silos.map(x=>'<button class="icon-nav__item" data-silo="'+x.id+'" aria-pressed="'+(silo===x.id)+'">'+giftSiloIcon(x.id)+'<span>'+esc(x.label)+'</span></button>').join('')+'</div>';
  $('screen').innerHTML='<div class="palette effect-library">'+silos.map(x=>'<section id="effect-section-'+x.id+'"><h2>'+esc(x.label)+'</h2><div class="grid">'+all.filter(e=>e.category===x.id).map(e=>'<button class="tile" data-effect="'+e.id+'" aria-pressed="'+(session.effectIds.includes(e.id))+'">'+effectPhoto(e.id,e.label)+'<span>'+esc(e.label)+'</span></button>').join('')+'</div></section>').join('')+'</div>';
  $('right').innerHTML=effectPhoto(focused.id,focused.label,'context-image')+'<h2>'+esc(focused.label)+'</h2><p class="small">YOUR PREVIEW COLLECTION</p><p class="small">'+session.effectIds.length+' of 6 selected'+'</p><div class="tray">'+Array.from({length:6},(_,i)=>{const id=session.effectIds[i],e=all.find(e=>e.id===id);return '<div class="tray-slot">'+(e?effectPhoto(e.id,e.label)+'<button data-remove-effect="'+e.id+'" aria-label="Remove '+esc(e.label)+'"><span aria-hidden="true">×</span></button>':'')+'</div>'}).join('')+'</div><p class="small">Sample artwork only. Your photo is not transformed in this preview.</p>';
  document.querySelectorAll<HTMLButtonElement>('[data-silo]').forEach(b=>b.onclick=()=>{silo=b.dataset.silo!;document.querySelectorAll('[data-silo]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.silo===silo)));const section=$('effect-section-'+silo),scroller=window.matchMedia('(max-width: 760px)').matches?document.querySelector<HTMLElement>('.effect-library'):document.querySelector<HTMLElement>('.center');if(section&&scroller)scroller.scrollTo({top:scroller.scrollTop+section.getBoundingClientRect().top-scroller.getBoundingClientRect().top,behavior:'smooth'})});
@@ -885,7 +887,7 @@ function restoreView(s:SessionView){
  const incomplete=s.batches.find(b=>!b.complete);
  generationBatch=incomplete?.batchIndex??null;
  if(generationBatch){view='review';if(hint?.batchIntent&&typeof hint.batchIntent.idempotencyKey==='string'&&Array.isArray(hint.batchIntent.effectIds))batchIntent=hint.batchIntent;scheduleGenerationRead()}
- if(s.order.state==='approved'){view='compositions';orderReviewExample=true;return;}
+ if(s.order.state==='approved'){view=s.flow==='generations'?'payment':'compositions';orderReviewExample=true;return;}
  if(s.entrance==='collection'&&!purchased(s))view='products';
  if(s.flow==='generations'&&!purchased(s)){const latest=s.generations?.items.at(-1);if(latest){selectedGenerationId=latest.generationId;const split=latest.productId.lastIndexOf(':');studioState.productId=latest.productId.slice(0,split);studioState.size=latest.productId.slice(split+1);studioState.step='review';view='generation';scheduleProductGenerationRead()}else if(s.generations?.effectId)view='products'}
  if(hint?.frameDrafts&&!purchased(s))for(const [id,color] of Object.entries(hint.frameDrafts)){if(typeof color==='string'&&productAvailability.get(id)?.frameColors?.supported.includes(color))frameDrafts[id]=color;}
@@ -1005,13 +1007,23 @@ function renderDemoPayment(){
  $('right').innerHTML='<h2>Order summary</h2>'+session.lines.map(l=>lineMarkup(l,false)).join('')+'<p>Products '+money(productSubtotal(session,products))+'</p><p class="small">Shipping and tax are quoted by the live checkout.</p>';
  primary('View Completion Example',()=>go('complete'));($('back') as HTMLButtonElement).disabled=false;$('back').onclick=()=>go('checkout');
 }
-function renderPayment(){if(journeyDemo){renderDemoPayment();return}
+function renderReceipt(s:SessionView){
+ const receipt=s.order.receipt,address=receipt?.shippingAddress||{},name=typeof address.name==='string'?address.name.split(' ')[0]:'';
+ document.body.classList.add('gift-receipt');$('left').hidden=true;setPivotProgress();document.querySelectorAll('.progress li').forEach((el,i)=>{el.classList.toggle('done',i<5);if(i===5)el.setAttribute('aria-current','step')});$('workspace').style.setProperty('--stage-height',Math.max(360,innerHeight-$('workspace').getBoundingClientRect().top)+'px');
+ const addressLines=['name','line1','line2','city','state','postcode','countryCode'].map(k=>address[k]).filter(v=>typeof v==='string'&&v);
+ $('screen').innerHTML='<div class="receipt-heading"><span class="receipt-check" aria-hidden="true">✓</span><div><h1>Thank you'+(name?', '+esc(name):'')+'!</h1><h2>Your order has been placed.</h2></div><div class="receipt-reference">'+(s.order.orderId?'Order #'+esc(s.order.orderId):'')+(receipt?'<br>'+esc(new Date(receipt.paidAt).toLocaleString()):'')+'</div></div><section class="receipt-next"><h2>What happens next?</h2><div class="receipt-steps"><div><h3>1 · We prepare your artwork</h3></div><div><h3>2 · Your order goes to production</h3>'+(s.order.state==='awaiting_artwork'?'<p>After final approval</p>':'')+'</div><div><h3>3 · We’ll ship it to you</h3></div></div></section><section class="receipt-details">'+(addressLines.length?'<div><h2>Shipping Address</h2><p>'+addressLines.map(v=>esc(String(v))).join('<br>')+'</p></div>':'')+(receipt?.shippingMethod?'<div><h2>Shipping Method</h2><p>'+esc(receipt.shippingMethod)+'</p></div>':'')+'</section><div class="actions"><button id="receipt-shop" class="primary">Continue Shopping →</button><button id="receipt-orders">View My Orders</button></div>';
+ const items=receipt?.items,subtotal=items?.reduce((sum,i)=>sum+i.retailCents*i.copies,0);
+ $('right').innerHTML='<h2>Order Summary</h2>'+session.lines.map(l=>{const {product:p,option:o}=giftOption(l,products);const paidItem=items?.find(item=>item.sku===o.sku);return '<div class="receipt-item">'+(l.generationId?generationLineImage(l):photo(asset(p.image),p.label))+'<div><h3>'+esc(p.label)+(paidItem?' · '+money(paidItem.retailCents*l.copies):'')+'</h3><p>'+esc(o.label)+'</p><p>'+esc(cartEffectLabel(l))+'</p><p>Quantity: '+l.copies+'</p></div></div>'}).join('')+'<dl>'+(subtotal!==undefined?'<dt>Subtotal</dt><dd>'+money(subtotal)+'</dd>':'')+(receipt?'<dt>Shipping</dt><dd>'+money(receipt.shippingCents)+'</dd>':'')+(s.order.totalCents!==null?'<dt>Total</dt><dd>'+money(s.order.totalCents)+'</dd>':'')+'</dl><section class="receipt-help"><h2>Need Help?</h2><p>We’re here for you.</p><a href="/help.next.html">View FAQs</a><br><a href="/information.next.html?page=contact">Contact Support</a><br><a href="/information.next.html?page=returns">Returns &amp; Exchanges</a></section>';
+ $('receipt-shop').onclick=()=>location.assign('/gifts.next.html');$('receipt-orders').onclick=()=>{sessionStorage.setItem('liten_fm_orders','1');location.assign('/account?returnTo='+encodeURIComponent(location.pathname+location.search))};
+}
+function renderPayment(){if(paymentState==='payment-verified'&&live?.session?.flow==='generations'&&purchased(live.session)){renderReceipt(live.session);return}if(journeyDemo){renderDemoPayment();return}
  if(paymentState==='payment-verified'&&live?.session&&purchased(live.session)){
   const s=live.session;rail('Your<br>Gift','');
   $('screen').innerHTML='<h2>Your purchase is confirmed.</h2><p>Review your personalized gifts before production.</p><p>Production begins only after final artwork approval.</p>';
   $('right').innerHTML='<h2>Your purchased products</h2>'+session.lines.map(l=>{const {product:p,option:o}=giftOption(l,products);return '<div class="summary-item"><div><h3>'+esc(p.label)+'</h3><p>'+esc(o.label)+' · Quantity '+l.copies+'</p></div></div>'}).join('')+'<p>'+esc(s.order.orderId)+'</p>';
   primary('Review Your Gifts',()=>go('compositions'),true);return;
  }
+ if(paymentState==='payment-verified'&&layoutReview){renderReceipt({order:{orderId:null,state:'approved',totalCents:null},flow:'generations'} as unknown as SessionView);return}
  if(paymentState==='payment-verified'){
   rail('Your<br>Gift','<p>Now comes the creative part.</p>');
   $('screen').innerHTML='<h2>Your gift is on its way to becoming something special.</h2><p class="small">LAYOUT REVIEW — the confirmation copy below is a presentation example. No payment or preview entitlement has been verified.</p><p>Your purchase is confirmed. Review your personalized gifts before production.</p><p>Your selected artwork will be prepared for each purchased product. Review each composition before final approval.</p><div class="grid product-grid">'+session.lines.map(l=>{const {product:p}=giftOption(l,products);return '<article class="product">'+photo(asset(p.image),p.label+' example product')+'<h3>'+esc(p.label)+'</h3></article>'}).join('')+'</div>';
@@ -1115,7 +1127,7 @@ function applyServer(s:SessionView){
 }
 async function serverAction(action:()=>Promise<SessionView>,next:View){
  if(!live||busy)return;serverMutation++;busy=true;render();if(view==='effects'&&pivotMode){$('primary').textContent='Choosing Your Effect…';$('primary').setAttribute('aria-busy','true')}let failure='';
- try{const s=await action();live.accept(s);applyServer(s);view=next==='review'&&!session.batches.length?'effects':next;await loadMockups()}
+ try{const s=await action();live.accept(s);applyServer(s);view=next==='review'&&!session.batches.length?'effects':next;if(next==='cart'){void loadMockups().then(()=>{if(view==='cart')render()}).catch(()=>{})}else await loadMockups()}
  catch(e){failure=e instanceof Error?e.message:'request_failed';if(e instanceof GiftApiError&&e.status===401){live.clear();paymentState='auth';view='payment'}}
  finally{busy=false;render();if(failure)error(failure)}
 }
@@ -1196,6 +1208,7 @@ function adaptServerView(){
  const s=live?.session;
  document.querySelector('.preview-note')!.textContent=s?.order.orderId||'';
  if(!s){if(view==='payment'&&['restore-failed','pending'].includes(paymentState))primaryLive(()=>void retryRestoration(),false);return}
+ if(view==='payment'&&paymentState==='payment-verified'&&document.body.classList.contains('gift-receipt'))return;
  if(view==='payment'&&paymentState==='payment-verified'){
   $('screen').querySelector('.small')?.remove();
   $('right').querySelectorAll('.small').forEach(el=>el.remove());

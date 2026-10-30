@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help · Liten &amp; Co</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- The Concierge, shared with the workshop and the gallery. -->
+<script src="/concierge.js" defer data-handoff></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
+
+<style>
+/* ==========================================================================
+   HELP · 2026-08-08 · r2
+   Ten questions, the Concierge, and the two documents.
+
+   THE COLUMN IS CENTRED. Long prose set against the left edge of a 1920
+   screen leaves two thirds of the page empty and the eye travelling further
+   than it should. Everything reading-length sits in one centred measure;
+   the masthead and the section bar span the full width so the page still
+   feels like a page rather than a document floating on one.
+
+   THE CONCIERGE IS TRIGGERED, NOT PARKED. She was sitting in the scroll
+   between the questions and the terms, which put a conversation in the
+   middle of a document. She now has her own band and opens over the page
+   when asked for.
+   ====================================================================== */
+
+:root{
+  font-size:clamp(16px, 0.5vw + 6.4px, 22px);
+
+  --ink:#2a241e;  --ink-soft:#5a5248;  --taupe:#aba39a;
+  --vellum:#f3ede1; --vellum-100:#f8f4eb; --vellum-200:#f3ecdd; --vellum-300:#e9dec8;
+  --limestone:#f1ece3;
+  --oxblood:#7d4242; --brass:#75623a; --gold:#b68a53;
+  --espresso:#26201a; --coffee-700:#332620;
+
+  --mh-h:90px;    /* masthead height — the workshop's number */
+  --mark-h:60px;  /* the L mark, measured by height; width follows */
+
+  /* THE CONCIERGE'S GREEN. Sage, matched to the palette by value and
+     saturation rather than hue — oxblood #7d4242 and brass #75623a are both
+     desaturated and mid-value, and a green that is not sits on the page
+     like a sticker. */
+  --sage:#4a6b4a;
+  --sage-light:#5d7d5d;
+  --sage-wash:rgba(74,107,74,.07);
+  --sage-line:rgba(74,107,74,.22);
+
+  --card-line:rgba(196,169,110,.28);
+  --hairline:rgba(123,92,58,.20);
+
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Manrope',sans-serif;
+
+  --stage-gutter:100px;
+  --stage-w:calc(100% - (var(--stage-gutter) * 2));
+
+  /* The reading measure. 74ch lands around 1000px at this type size —
+     comfortable at 1320 and still comfortable at 1920, where the extra
+     width goes to the margins rather than to the line. */
+  --read-w:min(100%, 74ch);
+}
+
+*{margin:0; padding:0; box-sizing:border-box}
+[hidden]{display:none!important}
+button{font:inherit; border:none; background:none; color:inherit; cursor:pointer}
+img{display:block; max-width:100%}
+
+html{ scroll-behavior:smooth; scroll-padding-top:145px }
+body{
+  min-height:100%;
+  background:var(--limestone);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:1rem;
+  /* clip, NOT hidden. overflow-x:hidden on the body makes it a scroll
+     container in Chrome and silently kills every position:sticky on the
+     page — which is exactly what was happening to the masthead. */
+  overflow-x:clip;
+}
+.stage{ width:var(--stage-w); margin:0 auto }
+.read{ width:var(--read-w); margin:0 auto }
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---- MASTHEAD · the workshop's geometry, verbatim -------------------- */
+.mh{
+  position:sticky; top:0; z-index:60;
+  height:var(--mh-h);
+  background:var(--espresso);
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  padding-inline:var(--stage-gutter);
+}
+.mh-logo{ justify-self:start; display:block }
+.mh-logo{
+  justify-self:start; text-decoration:none;
+  display:inline-flex; align-items:center;
+  color:var(--vellum-100);          /* the mark inherits this */
+}
+.mh-mark{
+  height:var(--mark-h); width:auto; flex:0 0 auto;
+  display:block; overflow:visible;
+}
+.mh-mark path{ fill:currentColor }
+.mh-nav{ justify-self:center; display:flex; align-items:center; gap:32px }
+.mh-nav a{
+  position:relative; text-decoration:none; white-space:nowrap;
+  font-family:var(--serif); font-size:1.5em; font-weight:400; line-height:1;
+  color:var(--vellum-300); padding:10px 0;
+  transition:color .16s ease;
+}
+.mh-nav a:hover{ color:var(--vellum-100) }
+.mh-nav a.on{ color:var(--gold) }
+.mh-nav a.on::after{
+  content:""; position:absolute; left:0; right:0; bottom:-2px; height:2px;
+  background:var(--gold);
+}
+.mh-right{ justify-self:end; display:flex; align-items:center; gap:12px }
+.mh-cta{
+  font-family:var(--serif); font-style:italic; font-size:1.25rem;
+  background:var(--oxblood); color:var(--vellum-100);
+  padding:.5rem 1.4rem; border-radius:999px; text-decoration:none;
+  white-space:nowrap;
+}
+.mh-cta:hover{ background:#8d4b4b; color:#fff }
+
+/* ---- BANNER ---------------------------------------------------------
+   Real crafted pieces. The strip is the evidence behind half the answers
+   below it. */
+.banner{
+  display:grid; grid-template-columns:repeat(8,1fr);
+  height:clamp(130px,15vw,240px); overflow:hidden;
+  background:var(--espresso);
+}
+.banner div{ overflow:hidden; position:relative }
+.banner img{ width:100%; height:100%; object-fit:cover; filter:saturate(.94) }
+.banner div::after{
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(rgba(38,32,26,.06),rgba(38,32,26,.24));
+}
+
+/* ---- OPENING --------------------------------------------------------- */
+.open{ padding:clamp(34px,3.6vw,60px) 0 clamp(20px,2vw,32px); text-align:center }
+.open h1{
+  font-family:var(--serif); font-weight:300; font-style:italic;
+  font-size:clamp(2.4rem,4vw,3.6rem); line-height:1.05;
+}
+.open p{
+  font-family:var(--serif); font-size:1.375rem; line-height:1.45;
+  color:var(--ink-soft); max-width:52ch; margin:.6rem auto 0;
+}
+
+/* ---- SECTION BAR ----------------------------------------------------
+   Dark pills, light text. The current one inverts: light pill, dark text.
+   Same weight as the masthead above it, so the two read as one apparatus
+   rather than as a bar stuck under a header. */
+.jump{
+  position:sticky; top:var(--mh-h); z-index:50;
+  background:var(--espresso);
+  border-bottom:1px solid var(--card-line);
+}
+.jump-in{
+  width:var(--stage-w); margin:0 auto;
+  display:flex; justify-content:center; gap:8px;
+  overflow-x:auto; padding:10px 0; scrollbar-width:none;
+}
+.jump-in::-webkit-scrollbar{ display:none }
+.jump a, .jump button{
+  font-family:var(--serif); font-style:italic; font-size:.9375rem;
+  text-decoration:none; white-space:nowrap; line-height:1;
+  padding:.4rem .95rem; border-radius:999px;
+  background:var(--coffee-700); color:var(--vellum-200);
+  border:1px solid rgba(233,222,200,.14);
+  transition:background .16s ease, color .16s ease, border-color .16s ease;
+}
+.jump a:hover, .jump button:hover{
+  background:#453429; color:var(--vellum-100); border-color:rgba(233,222,200,.3);
+}
+.jump a.on, .jump button.on{
+  background:var(--gold); color:var(--espresso); border-color:var(--gold);
+}
+
+/* ---- BLOCKS ---------------------------------------------------------- */
+.block{ padding:clamp(48px,5vw,84px) 0; border-bottom:1px solid var(--hairline) }
+.block:last-of-type{ border-bottom:none }
+.block > .read > h2{
+  font-family:var(--serif); font-weight:400; font-style:italic;
+  font-size:clamp(2rem,3.2vw,2.875rem); line-height:1.1;
+  margin-bottom:clamp(18px,1.8vw,32px);
+}
+
+/* ---- THE TEN --------------------------------------------------------- */
+.q{ border-bottom:1px solid var(--hairline) }
+.q:first-of-type{ border-top:1px solid var(--hairline) }
+.q-btn{
+  display:flex; align-items:baseline; gap:1rem;
+  width:100%; text-align:left; padding:1.15rem 0;
+  font-family:var(--serif); font-size:1.5rem; line-height:1.3; color:var(--ink);
+  list-style:none;
+}
+.q-btn::-webkit-details-marker{ display:none }
+.q-btn:hover{ color:var(--oxblood) }
+.q-btn .mk{
+  flex:none; width:1em; font-family:var(--sans); font-size:1rem;
+  color:var(--brass); transition:transform .18s ease;
+}
+.q[open] .q-btn .mk{ transform:rotate(45deg) }
+.q-body{ padding:0 0 1.5rem 2rem; max-width:64ch }
+.q-body p{
+  font-family:var(--serif); font-size:1.3125rem; line-height:1.5;
+  color:var(--ink-soft);
+}
+.q-body p + p{ margin-top:.7rem }
+.q-body a{ color:var(--oxblood) }
+
+/* ---- THE CONCIERGE · her own band ------------------------------------ */
+.con-band{
+  text-align:center;
+  padding:clamp(48px,5vw,84px) 0;
+  background:var(--sage-wash);
+  border-top:1px solid var(--sage-line);
+  border-bottom:1px solid var(--sage-line);
+}
+.con-band h2{
+  font-family:var(--serif); font-weight:400; font-style:italic;
+  font-size:clamp(2rem,3.2vw,2.875rem); color:var(--sage);
+}
+.con-band p{
+  font-family:var(--serif); font-size:1.375rem; line-height:1.45;
+  color:var(--ink-soft); max-width:48ch; margin:.6rem auto 1.6rem;
+}
+.con-open{
+  font-family:var(--serif); font-style:italic; font-size:1.5rem;
+  background:var(--sage); color:var(--vellum-100);
+  padding:.7rem 2.2rem; border-radius:999px;
+}
+.con-open:hover{ background:var(--sage-light) }
+
+/* The panel itself now lives in /concierge.js, which injects its own
+   styles scoped under .cx-. What stays here is only her band — the
+   invitation on the page, not the conversation. */
+
+/* ---- DOCUMENTS ------------------------------------------------------- */
+.doc h3{
+  font-family:var(--serif); font-weight:400; font-size:1.625rem;
+  color:var(--ink); margin:2rem 0 .5rem;
+}
+.doc h3:first-child{ margin-top:0 }
+.doc p, .doc li{
+  font-family:var(--serif); font-size:1.3125rem; line-height:1.5;
+  color:var(--ink-soft);
+}
+.doc p + p{ margin-top:.7rem }
+.doc ul{ margin:.6rem 0 0 1.4rem }
+.doc li + li{ margin-top:.35rem }
+.doc .lede{
+  font-size:1.4375rem; color:var(--ink);
+  padding:1.2rem 1.4rem; background:var(--vellum-100);
+  border-left:3px solid var(--sage); border-radius:0 8px 8px 0;
+}
+.doc .stamp{
+  font-family:var(--sans); font-size:.8125rem; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--taupe); margin-bottom:1.4rem;
+}
+.doc strong{ color:var(--ink); font-weight:600 }
+
+/* ---- FOOT ------------------------------------------------------------ */
+.foot{ background:var(--espresso); color:var(--vellum-300); padding:clamp(40px,4vw,72px) 0 }
+.foot .read{ display:flex; flex-wrap:wrap; gap:1.2rem 2.4rem; align-items:baseline }
+.foot a{
+  color:var(--vellum-300); text-decoration:none;
+  font-family:var(--serif); font-style:italic; font-size:1.1875rem;
+}
+.foot a:hover{ color:var(--vellum-100) }
+.foot small{
+  display:block; width:100%; margin-top:1rem;
+  font-family:var(--sans); font-size:.8125rem; color:#7a6f62; line-height:1.6;
+}
+
+/* ---- NARROW ---------------------------------------------------------- */
+@media (max-width:1100px){
+  :root{ --stage-gutter:40px }
+  .banner{ grid-template-columns:repeat(4,1fr) }
+}
+@media (max-width:767px){
+  :root{ --stage-gutter:20px }
+  html{ scroll-padding-top:110px }
+  :root{ --mh-h:60px; --mark-h:46px }
+  .mh{ grid-template-columns:auto 1fr auto; gap:12px }
+
+  .mh-nav{ display:none }
+  .mh-cta{ font-size:1.0625rem; padding:.45rem 1.1rem }
+
+  .jump-in{ justify-content:flex-start; padding:11px 0 }
+  
+  .banner{ grid-template-columns:repeat(3,1fr); height:120px }
+  /* CUI 41A, 24 Aug 2026. Side margins on a phone. */
+  .open{ padding:26px 5% 14px }
+  .doc, .jump-in{ padding-left:5%; padding-right:5% }
+  .q-btn{ padding-left:5% }
+  .q-body{ padding-left:calc(5% + 1.75rem) }
+  .q-btn{ font-size:1.25rem; padding:1rem 0 }
+  .q-body{ padding-left:1.75rem }
+  .q-body p{ font-size:1.1875rem }
+  .doc p, .doc li{ font-size:1.1875rem }
+}
+</style>
+<link rel="stylesheet" href="/homepage/homepage.next.css"><link rel="stylesheet" href="/shared-masthead.next.css"><script src="/shared-masthead.next.js" defer></script></head>
+<body>
+
+<header class="liten-masthead"></header>
+
+<div class="banner" id="banner" aria-hidden="true"></div>
+
+<div class="stage">
+  <section class="open">
+    <h1>Help.</h1>
+    <p>The questions worth answering, our terms and our privacy policy — and
+       the Concierge if none of it covers what you need.</p>
+  </section>
+</div>
+
+<nav class="jump" aria-label="Sections">
+  <div class="jump-in" id="jump">
+    <button type="button" data-go="questions" class="on">Questions</button>
+    <button type="button" data-concierge>Ask the Concierge</button>
+    <button type="button" data-go="terms">Terms of Use</button>
+    <button type="button" data-go="privacy">Privacy</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ── THE TEN ──────────────────────────────────────────────────────── -->
+<section class="block" id="questions">
+  <div class="read">
+    <h2>Ten questions</h2>
+
+    <details class="q" name="faq" open>
+      <summary class="q-btn"><span class="mk">✦</span> What happens to my photograph?</summary>
+      <div class="q-body">
+        <p>Our approved source-photo policy uses a 60-day period, with qualifying purchases or approval and dispute holds affecting retention. Automatic enforcement is still awaiting verification. See the <a href="/information.next.html?page=privacy">review Privacy Policy</a> for the exact rules and pending items.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> Will it actually look like the person?</summary>
+      <div class="q-body">
+        <p>That is the whole job. Every finish is built to hold the face
+           first and the material second, and each craft is checked against
+           your photograph before it reaches you.</p>
+        <p>It is not a filter over your picture — it is a new piece made from
+           it, so it will not be identical. The likeness should be
+           unmistakable. <a href="/gallery">See for yourself in the
+           gallery</a>: every finish we make, on two sitters.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> What if I don't like what I get?</summary>
+      <div class="q-body">
+        <p>Use the existing <a href="#make-it-right">Make It Right</a> service to describe the issue and request a resolution. See <a href="/information.next.html?page=returns">Returns &amp; Refunds</a> for the approved policy and enforcement still awaiting confirmation. A Concierge conversation does not authorize a refund.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> How does it work?</summary>
+      <div class="q-body">
+        <p>Upload a photograph, choose an effect and craft personalized artwork. Portraits, Pets and Groups have their own selections and photograph requirements. See the current workshop for available effects.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> Why was my photograph turned away?</summary>
+      <div class="q-body">
+        <p>Requirements vary by series and effect. Groups supports multi-person photographs. Clear, visible faces and good lighting help. Follow the specific validation message for your photograph; there is no blanket one-person-only rule across the service.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> Can I use a photograph of my child?</summary>
+      <div class="q-body">
+        <p>A family photograph with children in it, yes. A photograph of a
+           child on their own, no — we will refuse it.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> What does it cost?</summary>
+      <div class="q-body">
+        <p>Original-series crafting, Collection Unlocks, Gift Shop generations and physical products are distinct purchases. Check the price and included entitlement before paying. New product-first Gift Shop projects include six free generations, subject to account and photograph limits; legacy projects keep their original allowance.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> Can I print it, and is it mine?</summary>
+      <div class="q-body">
+        <p>Print Shop is available through My Collection for eligible artwork. You retain your original photographs and may use crafted artwork commercially, subject to third-party rights and law. Physical products are priced separately.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> How long until my print arrives?</summary>
+      <div class="q-body">
+        <p>You will get a note with tracking on the day it leaves the press.
+           We would rather send you that than a guess.</p>
+        <p>If a print arrives damaged or misprinted, tell us and we will sort
+           it out.</p>
+      </div>
+    </details>
+
+    <details class="q" name="faq">
+      <summary class="q-btn"><span class="mk">✦</span> Who are you?</summary>
+      <div class="q-body">
+        <p>Liten &amp; Co is a small studio in California. We built this
+           because the pictures worth keeping are mostly sitting on a phone,
+           and a portrait of someone you love ought to be an object.</p>
+        <p>We are in soft launch, which means a small number of people are
+           using it while we get it right. If something is wrong, we want to
+           hear it.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ── THE CONCIERGE · her own band ─────────────────────────────────── -->
+<section class="con-band" id="concierge">
+  <h2>Still stuck?</h2>
+  <p>The Concierge answers questions about how Liten &amp; Co works —
+     finishes, photographs, prints, and what becomes of your picture.</p>
+  <button class="con-open" type="button" data-concierge>Ask the Concierge</button>
+</section>
+
+<!-- ── TERMS ────────────────────────────────────────────────────────── -->
+<section class="block" id="terms">
+  <div class="read"><h2>Terms of Service</h2><p>Review edition — awaiting operational confirmation and legal review.</p><p><a href="/information.next.html?page=terms">Read the current Terms of Service</a> for the complete policy and pending items.</p></div>
+</section>
+
+<!-- ── PRIVACY ──────────────────────────────────────────────────────── -->
+<section class="block" id="privacy">
+  <div class="read"><h2>Privacy Policy</h2><p>Review edition — awaiting operational confirmation and legal review.</p><p><a href="/information.next.html?page=privacy">Read the current Privacy Policy</a> for the complete policy and pending items.</p></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="read">
+    <a href="/portraits">Portraits</a>
+    <a href="/gallery">Gallery</a>
+    <a href="#terms">Terms of Use</a>
+    <a href="#privacy">Privacy</a>
+    <a href="mailto:hello@litenco.com">hello@litenco.com</a>
+    <small>
+      Liten &amp; Co · California, United States<br>
+      © 2026 Liten &amp; Co. Crafted images belong to the people who made them.
+    </small>
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ── BANNER ───────────────────────────────────────────────────────────
+     Real crafted pieces from the preview manifest, not stock decoration.
+     Eight finishes chosen to span the rooms, so the strip reads as range
+     rather than one look repeated. If the manifest is missing the strip
+     does not draw; a help page must not fall over because a photograph
+     did not load. */
+  var PICKS = [
+    ['bronze','man'], ['stained_glass','woman'], ['linocut','man'],
+    ['watercolour','woman'], ['origami','man'], ['ice','woman'],
+    ['oil_impasto','man'], ['porcelain','woman']
+  ];
+
+  fetch('/previews/effects-manifest.json', { cache:'force-cache' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(M){
+      if (!M || !M.effects) return;
+      var base  = M.base || '/previews/effects/';
+      var strip = document.getElementById('banner');
+      PICKS.forEach(function(p){
+        var a = M.effects[p[0]];
+        if (!a) return;
+        var name = a[p[1]] || a.neutral;
+        if (!name) return;
+        var cell = document.createElement('div');
+        var img  = document.createElement('img');
+        img.src = base + p[0] + '/' + name;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.addEventListener('error', function(){ cell.remove(); });
+        cell.appendChild(img);
+        strip.appendChild(cell);
+      });
+    })
+    .catch(function(){ /* no strip, no harm */ });
+
+  /* ── ONE QUESTION OPEN AT A TIME ─────────────────────────────────────
+     `name` on <details> does this natively in current browsers. This is
+     the fallback for the ones that do not, so behaviour is the same
+     everywhere rather than depending on the browser. */
+  var qs = Array.prototype.slice.call(document.querySelectorAll('.q'));
+  qs.forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (!d.open) return;
+      qs.forEach(function(o){ if (o !== d) o.open = false; });
+    });
+  });
+
+  /* ── SECTION BAR ─────────────────────────────────────────────────────
+     Buttons rather than anchors, because one of them opens a panel rather
+     than moving the page, and a link that does not navigate is a lie. */
+  var jump  = document.getElementById('jump');
+  var marks = Array.prototype.slice.call(jump.querySelectorAll('[data-go]'));
+
+  jump.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-concierge')) return;   /* concierge.js has it */
+    var id = b.getAttribute('data-go');
+    var el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+
+  /* Which section is current. Marked on the section whose top has passed
+     the sticky apparatus — 150px of masthead and bar. */
+  function mark(){
+    var line = 170;
+    var cur = marks[0];
+    marks.forEach(function(b){
+      var el = document.getElementById(b.getAttribute('data-go'));
+      if (el && el.getBoundingClientRect().top <= line) cur = b;
+    });
+    marks.forEach(function(b){ b.classList.toggle('on', b === cur); });
+  }
+  addEventListener('scroll', mark, { passive:true });
+  mark();
+
+  /* THE CONCIERGE MOVED OUT. She lives in /concierge.js now, loaded at
+     the top of this file and shared with the workshop and the gallery.
+     Two copies would be two panels to keep in step, and the first time
+     they drifted the customer would meet two different people.
+
+     The triggers below are unchanged: anything carrying data-concierge
+     opens her, which is both the band button and the section pill. */
+
+})();
+</script>
+<script src="/welcome.js" defer></script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var header=document.querySelector('.liten-masthead');if(!header)return;
-var data=[{label:'Create',items:[['Portraits','/portraits'],['Groups','/groups'],['Pets','/pets']]},{label:'Gifts',items:[['Gift Collection','/gifts.next.html'],['Print Shop','/discovery?print_pick=1']]},{label:'My Collection',href:'/collection?from=portraits'},{label:'More',items:[['Gallery','/gallery'],['Community','/community'],['Help','/help']]},{label:'Account',items:[['Account','/account'],['Paid Gifts','/gift-wizard.next.html?account=gifts'],['Orders','/account','orders'],['Sign in',null,'auth'],['Switch account',null,'switch-account']]}];
+var data=[{label:'Create',items:[['Portraits','/portraits'],['Groups','/groups'],['Pets','/pets']]},{label:'Gifts',items:[['Gift Collection','/gifts.next.html'],['Print Shop','/discovery?print_pick=1']]},{label:'My Collection',href:'/collection?from=portraits'},{label:'More',items:[['Gallery','/gallery'],['Community','/community'],['Help','/help.next.html']]},{label:'Account',items:[['Account','/account'],['Paid Gifts','/gift-wizard.next.html?account=gifts'],['Orders','/account','orders'],['Sign in',null,'auth'],['Switch account',null,'switch-account']]}];
 var restoredSeries=new URLSearchParams(location.search).get('from');
 var series=/^\/groups/.test(location.pathname)?'groups':/^\/pets/.test(location.pathname)?'pets':'portraits';
 if(['groups','pets','portraits'].includes(restoredSeries))series=restoredSeries;
@@ -13,6 +13,23 @@ data.find(function(item){return item.label==='More'}).items[2][1]='/help?from='+
 data.find(function(item){return item.label==='Account'}).items.forEach(function(item){if(item[1]==='/account')item[1]+='?from='+series;});
 var more=data.find(function(item){return item.label==='More'});
 more.items=[['About','/information.next.html?page=about&from='+series],['Help & Support','/help?from='+series],['Shipping & Delivery','/information.next.html?page=shipping&from='+series],['Returns & Refunds','/information.next.html?page=returns&from='+series],['AI Artwork & Likeness','/information.next.html?page=artwork&from='+series],['Contact & Support','/information.next.html?page=contact&from='+series],['Terms','/information.next.html?page=terms&from='+series],['Privacy','/information.next.html?page=privacy&from='+series],['Cookie Preferences',null,'cookies'],['Accessibility','/information.next.html?page=accessibility&from='+series],['Gallery','/gallery'],['Community','/community']];
+var giftOrigin=/^\/gift/.test(location.pathname),returnPath=new URLSearchParams(location.search).get('returnTo');
+function localReturn(value){if(!value)return null;try{var u=new URL(value,location.origin);return u.origin===location.origin&&u.pathname.startsWith('/')?u.pathname+u.search+u.hash:null}catch(_){return null}}
+returnPath=localReturn(returnPath||'');
+var supportPage=/^\/(information|help)\.next\.html$/.test(location.pathname);
+if(supportPage||returnPath){
+ var back=document.createElement('button');back.type='button';back.className='gift-return';back.textContent='← Back';
+ back.onclick=function(){if(returnPath)location.assign(returnPath);else if(document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.assign('/gifts.next.html')};
+ header.after(back);
+}
+document.addEventListener('click',function(e){
+ if(returnPath&&e.target.closest('#mycollBackRail,#acClose')){e.preventDefault();e.stopImmediatePropagation();location.assign(returnPath);return}
+ var a=e.target.closest('a[href]');if(!a||!(giftOrigin||returnPath))return;
+ var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname&&!u.search)return;
+ if(u.pathname==='/help'||u.pathname==='/help.html')u.pathname='/help.next.html';
+ if(u.pathname!==location.pathname||u.search!==location.search){u.searchParams.set('returnTo',location.pathname+location.search+location.hash);a.href=u.pathname+u.search+u.hash}
+},true);
+if(returnPath){var labelBack=function(){var b=document.getElementById('mycollBackRail');if(b&&b.textContent!=='← Back')b.textContent='← Back'};labelBack();new MutationObserver(labelBack).observe(document.body,{childList:true,subtree:true})}
 var consentScript=document.createElement('script');consentScript.src='/site-consent.next.js';document.head.append(consentScript);
 var caret='<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2 8 10.6l4.8-4.4"/></svg>';
 header.innerHTML='<a class="masthead__brand" href="/homepage.next.html" aria-label="LITEN &amp; Co homepage"><img class="mh-mark" src="/homepage/liten-and-co.png" alt="LITEN &amp; Co"></a><button class="mh-menu" id="litenMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="litenDrawer" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg></button><nav class="masthead__nav" id="litenDrawer" aria-label="LITEN &amp; Co">'+data.map(function(group,i){if(group.href)return '<a href="'+group.href+'">'+group.label+'</a>';return '<div class="mh-series"><button class="mh-series-btn" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="liten-menu-'+i+'">'+group.label+' '+caret+'</button><div class="mh-series-menu" id="liten-menu-'+i+'" role="menu" hidden>'+group.items.map(function(item){return item[1]?'<a role="menuitem" href="'+item[1]+'"'+(item[2]?' data-action="'+item[2]+'"':'')+'>'+item[0]+'</a>':'<button type="button" role="menuitem" data-action="'+item[2]+'">'+item[0]+'</button>';}).join('')+'</div></div>';}).join('')+'</nav><span class="preview-note"></span>';

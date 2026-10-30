@@ -16,3 +16,5 @@
 
 #liten-signin input[type=email]{box-sizing:border-box;width:100%;height:auto;min-height:44px;font:inherit;padding:10px;margin-bottom:16px}
 .mh-series-menu [hidden],.progress[hidden]{display:none!important}
+
+.lc-consent:not([open]){display:none}.lc-consent[open]{display:block;position:fixed;inset:0;height:fit-content;margin:auto}.lc-consent .lc-actions{margin-top:16px}

@@ -85,3 +85,5 @@
 /* Approved Wizard logo dimensions: wizard.next.css lines 4 and 27. */
 .liten-masthead .masthead__brand img{height:68px;width:100px;object-fit:contain}
 @media(max-width:1000px){.liten-masthead .masthead__brand img{height:48px;width:80px}}
+
+.gift-return{font:400 22px/1.2 "Cormorant Garamond",serif;padding:10px 16px;margin:16px 5%;color:var(--ink,#29261f);background:var(--ivory,#f3ede1);border:1px solid var(--gold,#d7bd89);border-radius:4px;cursor:pointer;min-height:44px;width:auto}

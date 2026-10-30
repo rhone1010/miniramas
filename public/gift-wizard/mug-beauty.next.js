@@ -18,8 +18,8 @@ async function output(data,width,height,maxEdge=Infinity){
  * All three outputs share these exact pixels; only the ceramic photo is mirrored.
  * No composition strategy, source-photo handling, generation or acceptance here.
  */
-export function mugBeautyViews(inputUrl,maxEdge=Infinity){
- const key=inputUrl+'|'+maxEdge;if(cache.has(key))return cache.get(key);
+export function mugBeautyViews(inputUrl,maxEdge=Infinity,placement=null){
+ const key=inputUrl+'|'+maxEdge+'|'+JSON.stringify(placement);if(cache.has(key))return cache.get(key);
  const job=(async()=>{
   const root=new URL('./beauty-scenes/mug/',import.meta.url);
   const [base,mask,wrap,geometry]=await Promise.all([pixels(new URL('product_beauty_mug.jpeg',root)),pixels(new URL('cutout.next.svg',root)),pixels(inputUrl),fetch(new URL('surface.next.json',root)).then(r=>{if(!r.ok)throw Error('mug_geometry_unavailable');return r.json()})]);
@@ -28,6 +28,7 @@ export function mugBeautyViews(inputUrl,maxEdge=Infinity){
   const params={base:base.data,mask:mask.data,wrap:wrap.data,width:base.width,height:base.height,wrapWidth:wrap.width,wrapHeight:wrap.height,geometry};
   const front=await output(mugSurface({...params,centerX:.5}),base.width,base.height,maxEdge);
   const back=await output(mugSurface({...params,centerX:.5+(MUG.faceCentersX[0]-MUG.mockupFaceCenterX)/MUG.wrap.w,mirrorBody:true}),base.width,base.height,maxEdge);
+  if(placement?.layout==='mug_panorama_21x9_centered')return {front,back,wrap:await output(wrap.data,wrap.width,wrap.height,maxEdge)};
   // Undo only the backend VIEW roll for full-print-layout inspection; preserve all pixels.
   const unrolled=new Uint8ClampedArray(wrap.data.length),shift=Math.round((.5-MUG.mockupFaceCenterX/MUG.wrap.w)*wrap.width);
   for(let y=0;y<wrap.height;y++)for(let x=0;x<wrap.width;x++){
