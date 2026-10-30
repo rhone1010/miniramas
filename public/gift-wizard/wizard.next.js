@@ -127,18 +127,8 @@ else if (serverMode && params.get('newGift') === '1' && params.get('resumeSessio
     if ($(id))
         $(id).onclick = () => { rememberView(); location.assign($(id).dataset.href); }; }
 function confirmGiftExit(destination) {
-    const opener = document.activeElement;
-    document.getElementById('cancel-gift-dialog')?.remove();
-    const dialog = document.createElement('dialog');
-    dialog.id = 'cancel-gift-dialog';
-    dialog.setAttribute('aria-labelledby', 'cancel-gift-heading');
-    dialog.innerHTML = '<h2 id="cancel-gift-heading">Cancel This Gift</h2><p>Your saved gift will remain available. Cancel returns you to the Gift Collection; it does not delete your artwork or cancel a paid order.</p><div class="actions"><button type="button" class="primary" id="keep-creating">Keep Creating</button><button type="button" id="confirm-cancel-gift">Cancel This Gift</button></div>';
-    document.body.append(dialog);
-    dialog.addEventListener('close', () => { dialog.remove(); opener?.focus(); }, { once: true });
-    dialog.querySelector('#keep-creating').onclick = () => dialog.close();
-    dialog.querySelector('#confirm-cancel-gift').onclick = () => { rememberView(); location.assign(destination); };
-    dialog.showModal();
-    dialog.querySelector('#keep-creating').focus();
+    rememberView();
+    location.assign(destination);
 }
 function render() {
     document.body.classList.toggle('gift-restoring', serverMode && paymentState === 'restoring' && !restorationComplete);
@@ -491,7 +481,19 @@ async function requestProductPreview() {
         photoDraftId ||= crypto.randomUUID();
         await photoDraftStore('put', photoDraftId, draft);
         const api = live?.api || new GiftBackend((url, init) => fetch(url, init));
-        const created = draft.sessionId ? await api.restore(draft.sessionId) : await api.create(draft.b64);
+        let created;
+        try {
+            created = draft.sessionId ? await api.restore(draft.sessionId) : await api.create(draft.b64);
+        }
+        catch (e) {
+            const match = e instanceof GiftApiError && e.code === 'rate_limited' ? e.details : null;
+            if (!match?.samePhoto || !match.resumeSessionId || !/^[\w-]{1,80}$/.test(match.resumeSessionId))
+                throw e;
+            const existing = await api.restore(match.resumeSessionId);
+            if (existing.flow !== 'generations' || existing.generations?.effectId && existing.generations.effectId !== effectId || existing.order.state !== 'none')
+                throw e;
+            created = existing;
+        }
         draft.sessionId = created.sessionId;
         await photoDraftStore('put', photoDraftId, draft);
         live = new LiveGift(api, created.sessionId);
@@ -520,6 +522,10 @@ async function requestProductPreview() {
         photoDraft = null;
         photoDraftId = '';
         busy = false;
+        if (generationPackRequired()) {
+            render();
+            return;
+        }
         await craftProduct();
     }
     catch (e) {
@@ -533,14 +539,7 @@ async function requestProductPreview() {
             window.LitenAuth.open('/gift-wizard.next.html?newGift=1&photoDraft=' + encodeURIComponent(photoDraftId));
             return;
         }
-        const recovery = e instanceof GiftApiError && e.code === 'rate_limited' ? e.details : null;
-        if (recovery?.resumeSessionId && /^[\w-]{1,80}$/.test(recovery.resumeSessionId)) {
-            $('right').insertAdjacentHTML('afterbegin', secondary('resume-upload', 'Return to Your Gift'));
-            $('resume-upload').onclick = () => location.assign('/gift-wizard.next.html?sessionId=' + encodeURIComponent(recovery.resumeSessionId));
-            error('Return to Your Gift');
-        }
-        else
-            error(e instanceof Error ? e.message : 'request_failed');
+        error(e instanceof Error ? e.message : 'request_failed');
     }
     finally {
         busy = false;
@@ -1587,7 +1586,7 @@ function renderPivotProducts() {
         else {
             frameDrafts[p.id + ':' + o.size] = color;
             rememberView();
-        } o.attributes = { ...o.attributes, color }; }, previewHtml: p => photo(p.image, p.label), canAdd: (p, o) => p.available && o.compatible !== false && (ownedStudio() || journeyDemo || !!photoDraft && session.effectIds.length === 1 || !!live?.session?.generations?.effectId && (['free', 'paid', 'payment_required'].includes(live.session.generations.allowance.next) || live.session.generations.items.some(g => g.status === 'ready' && g.productId === p.id + ':' + o.size && matchesMugComposition(g)))), onAdd: () => ownedStudio() ? void prepareOwnedProduct() : journeyDemo ? demoCraft() : generationPackRequired() ? go('more') : void requestProductPreview(), busy, addLabel: generationPackRequired() ? 'Six More · $2.99' : 'Show me a Preview of My Art',
+        } o.attributes = { ...o.attributes, color }; }, previewHtml: p => photo(p.image, p.label), canAdd: (p, o) => p.available && o.compatible !== false && (ownedStudio() || journeyDemo || !!photoDraft && session.effectIds.length === 1 || !!live?.session?.generations?.effectId && (['free', 'paid', 'payment_required'].includes(live.session.generations.allowance.next) || live.session.generations.items.some(g => g.status === 'ready' && g.productId === p.id + ':' + o.size && matchesMugComposition(g)))), onAdd: () => ownedStudio() ? void prepareOwnedProduct() : journeyDemo ? demoCraft() : generationPackRequired() ? void openPack() : void requestProductPreview(), busy, addLabel: generationPackRequired() ? 'Six More · $2.99' : 'Show me a Preview of My Art',
         onChange: s => { studioState = s; const { p, o } = selectedProduct(); if (p && o) {
             const color = selectedFinish(p, o);
             if (color)

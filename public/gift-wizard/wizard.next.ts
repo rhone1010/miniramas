@@ -76,10 +76,7 @@ function thumb(id:string){
 function effectPhoto(id:string,label:string,cls='photo'){const url=thumb(id);return url?photo(url,label,cls):'<p class="small">Not currently available</p>'}
 function rail(title:string,copy:string){$('left').innerHTML=(view==='effects'?'':'<div class="eyebrow">A MORE MEANINGFUL GIFT</div><div class="rule"></div>')+'<h1>'+title+'</h1>'+copy+'<div id="filters"></div>'+(view==='effects'?'':'<p class="tagline">More than a gift.<br>A longer story.</p>')+'<button id="back" '+((!history.length&&!['configuration','products','cart','checkout','focus','compare','review','effects'].includes(view))||busy?'disabled':'')+'>← Back</button>';$('back').onclick=back;if(serverMode&&live?.session)$('left').insertAdjacentHTML('beforeend','<button id="new-gift" data-href="/gift-wizard.next.html?newGift=1&amp;resumeSessionId='+encodeURIComponent(live.id)+'">Start a New Gift</button>');else if(serverMode&&params.get('newGift')==='1'&&params.get('resumeSessionId'))$('left').insertAdjacentHTML('beforeend','<button id="resume-gift" data-href="/gift-wizard.next.html?sessionId='+encodeURIComponent(params.get('resumeSessionId')!)+'">Return to Your Gift</button>');for(const id of ['new-gift','resume-gift'])if($(id))$(id).onclick=()=>{rememberView();location.assign($(id).dataset.href!)}}
 function confirmGiftExit(destination:string){
- const opener=document.activeElement as HTMLElement|null;document.getElementById('cancel-gift-dialog')?.remove();
- const dialog=document.createElement('dialog');dialog.id='cancel-gift-dialog';dialog.setAttribute('aria-labelledby','cancel-gift-heading');
- dialog.innerHTML='<h2 id="cancel-gift-heading">Cancel This Gift</h2><p>Your saved gift will remain available. Cancel returns you to the Gift Collection; it does not delete your artwork or cancel a paid order.</p><div class="actions"><button type="button" class="primary" id="keep-creating">Keep Creating</button><button type="button" id="confirm-cancel-gift">Cancel This Gift</button></div>';
- document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();opener?.focus()},{once:true});dialog.querySelector<HTMLButtonElement>('#keep-creating')!.onclick=()=>dialog.close();dialog.querySelector<HTMLButtonElement>('#confirm-cancel-gift')!.onclick=()=>{rememberView();location.assign(destination)};dialog.showModal();dialog.querySelector<HTMLButtonElement>('#keep-creating')!.focus();
+ rememberView();location.assign(destination);
 }
 function render(){
  document.body.classList.toggle('gift-restoring',serverMode&&paymentState==='restoring'&&!restorationComplete);
@@ -223,7 +220,14 @@ async function requestProductPreview(){
   photoDraftId ||= crypto.randomUUID();
   await photoDraftStore('put',photoDraftId,draft);
   const api=live?.api||new GiftBackend((url,init)=>fetch(url,init));
-  const created=draft.sessionId?await api.restore(draft.sessionId):await api.create(draft.b64);
+  let created;
+  try{created=draft.sessionId?await api.restore(draft.sessionId):await api.create(draft.b64)}catch(e){
+   const match=e instanceof GiftApiError&&e.code==='rate_limited'?e.details as {resumeSessionId?:string;samePhoto?:boolean}:null;
+   if(!match?.samePhoto||!match.resumeSessionId||!/^[\w-]{1,80}$/.test(match.resumeSessionId))throw e;
+   const existing=await api.restore(match.resumeSessionId);
+   if(existing.flow!=='generations'||existing.generations?.effectId&&existing.generations.effectId!==effectId||existing.order.state!=='none')throw e;
+   created=existing;
+  }
   draft.sessionId=created.sessionId;await photoDraftStore('put',photoDraftId,draft);
   live=new LiveGift(api,created.sessionId);live.accept(created);
   await syncCatalog();applyServer(created);restorationComplete=true;
@@ -234,11 +238,11 @@ async function requestProductPreview(){
   const u=new URL(location.href);for(const key of ['newGift','resumeSessionId','photoDraft']){u.searchParams.delete(key);params.delete(key)}
   u.searchParams.set('sessionId',created.sessionId);params.set('sessionId',created.sessionId);window.history.replaceState(null,'',u);
   await photoDraftStore('delete',photoDraftId);photoDraft=null;photoDraftId='';
-  busy=false;await craftProduct();
+  busy=false;if(generationPackRequired()){render();return}await craftProduct();
  }catch(e){
   busy=false;session.effectIds=[effectId];studioState=draft.studio!;Object.assign(frameDrafts,draft.finishes);view='products';render();
   if(e instanceof GiftApiError&&e.status===401){window.LitenAuth.open('/gift-wizard.next.html?newGift=1&photoDraft='+encodeURIComponent(photoDraftId));return}
-  const recovery=e instanceof GiftApiError&&e.code==='rate_limited'?e.details as {resumeSessionId?:string;samePhoto?:boolean}:null;if(recovery?.resumeSessionId&&/^[\w-]{1,80}$/.test(recovery.resumeSessionId)){$('right').insertAdjacentHTML('afterbegin',secondary('resume-upload','Return to Your Gift'));$('resume-upload').onclick=()=>location.assign('/gift-wizard.next.html?sessionId='+encodeURIComponent(recovery.resumeSessionId!));error('Return to Your Gift')}else error(e instanceof Error?e.message:'request_failed')
+  error(e instanceof Error?e.message:'request_failed');
  }finally{busy=false}
 }
 async function restorePhotoDraft(){
@@ -694,7 +698,7 @@ function renderPivotProducts(){
  const familyOrder=['fine_art','premium','framed','mug','matted','canvas','framed_canvas','card'];
  const choices=[...products].sort((a,b)=>familyOrder.indexOf(a.id)-familyOrder.indexOf(b.id)).map(p=>({...p,unavailableOptions:unavailableCatalogOptions.get(p.id),image:beautyPhoto({id:p.id,image:asset(p.image)}),options:(p.options as CatalogOption[]).filter(o=>ownedStudio()||productAvailability.has(p.id+':'+o.size)||giftCompositionEligibility(p,o,pivotSubjectCount()).allowed)}));
  mountStudio($('screen'),{products:choices,state:studioState,productContinue:true,navigationHost:$('left'),configurationHost:$('right'),
-  sizeHeading:'Choose a Size to Continue',requireSizeClick:true,showCatalogAspect:p=>p.id!=='mug',detailsIntroHtml:(p,o)=>'<h3>Your Product</h3>'+((o as CatalogOption).familyNote?'<div class="product-guidance"><p>'+esc(p.id==='mug'?(o as CatalogOption).familyNote.replace(' with a full image wrap',''):(o as CatalogOption).familyNote)+'</p></div>':''),detailsHtml:(p,o)=>detailPhotograph(p,o as CatalogOption),configurationHtml:(p,o)=>mugConfiguration(p)+frameConfiguration(p,o as CatalogOption),onConfiguration:color=>{if(color.startsWith('mug:')){const composition=color.slice(4);if(mugOptions().some(o=>o.supported&&o.composition===composition)){try{sessionStorage.setItem('gift-mug-composition:'+live?.id,composition)}catch{}}return}const {p,o}=selectedProduct();if(!p||!o||!finishOptions(p,o).includes(color))return;if(journeyDemo){previewFrameColors[p.id]=color;demoAccepted=false;rememberPivotReview()}else{frameDrafts[p.id+':'+o.size]=color;rememberView()}o.attributes={...o.attributes,color};},previewHtml:p=>photo(p.image,p.label),canAdd:(p,o)=>p.available&&o.compatible!==false&&(ownedStudio()||journeyDemo||!!photoDraft&&session.effectIds.length===1||!!live?.session?.generations?.effectId&&(['free','paid','payment_required'].includes(live.session.generations.allowance.next)||live.session.generations.items.some(g=>g.status==='ready'&&g.productId===p.id+':'+o.size&&matchesMugComposition(g)))),onAdd:()=>ownedStudio()?void prepareOwnedProduct():journeyDemo?demoCraft():generationPackRequired()?go('more'):void requestProductPreview(),busy,addLabel:generationPackRequired()?'Six More · $2.99':'Show me a Preview of My Art',
+  sizeHeading:'Choose a Size to Continue',requireSizeClick:true,showCatalogAspect:p=>p.id!=='mug',detailsIntroHtml:(p,o)=>'<h3>Your Product</h3>'+((o as CatalogOption).familyNote?'<div class="product-guidance"><p>'+esc(p.id==='mug'?(o as CatalogOption).familyNote.replace(' with a full image wrap',''):(o as CatalogOption).familyNote)+'</p></div>':''),detailsHtml:(p,o)=>detailPhotograph(p,o as CatalogOption),configurationHtml:(p,o)=>mugConfiguration(p)+frameConfiguration(p,o as CatalogOption),onConfiguration:color=>{if(color.startsWith('mug:')){const composition=color.slice(4);if(mugOptions().some(o=>o.supported&&o.composition===composition)){try{sessionStorage.setItem('gift-mug-composition:'+live?.id,composition)}catch{}}return}const {p,o}=selectedProduct();if(!p||!o||!finishOptions(p,o).includes(color))return;if(journeyDemo){previewFrameColors[p.id]=color;demoAccepted=false;rememberPivotReview()}else{frameDrafts[p.id+':'+o.size]=color;rememberView()}o.attributes={...o.attributes,color};},previewHtml:p=>photo(p.image,p.label),canAdd:(p,o)=>p.available&&o.compatible!==false&&(ownedStudio()||journeyDemo||!!photoDraft&&session.effectIds.length===1||!!live?.session?.generations?.effectId&&(['free','paid','payment_required'].includes(live.session.generations.allowance.next)||live.session.generations.items.some(g=>g.status==='ready'&&g.productId===p.id+':'+o.size&&matchesMugComposition(g)))),onAdd:()=>ownedStudio()?void prepareOwnedProduct():journeyDemo?demoCraft():generationPackRequired()?void openPack():void requestProductPreview(),busy,addLabel:generationPackRequired()?'Six More · $2.99':'Show me a Preview of My Art',
   onChange:s=>{studioState=s;const {p,o}=selectedProduct();if(p&&o){const color=selectedFinish(p,o);if(color)o.attributes={...o.attributes,color}}requestAnimationFrame(sharedStageLayout);if(layoutReview)rememberPivotReview();else rememberView();$('left').querySelector('h1')!.innerHTML=s.step==='product'?'Choose<br>your Gift':'Choose<br>your Size';document.body.dataset.pivotStep=s.step;document.querySelectorAll('.progress li').forEach((el,i)=>{if(i===stage())el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')});if(mobileLayout.matches){$('mobile-progress')?.remove();renderMobileProgress()}},
   onExit:()=>ownedStudio()?location.assign('/collection?from='+live!.session!.source.series):go('effects'),utilityHtml:''});
  document.body.dataset.pivotStep=studioState.step;
