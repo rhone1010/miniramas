@@ -533,7 +533,14 @@ async function requestProductPreview() {
             window.LitenAuth.open('/gift-wizard.next.html?newGift=1&photoDraft=' + encodeURIComponent(photoDraftId));
             return;
         }
-        error(e instanceof Error ? e.message : 'request_failed');
+        const recovery = e instanceof GiftApiError && e.code === 'rate_limited' ? e.details : null;
+        if (recovery?.resumeSessionId && /^[\w-]{1,80}$/.test(recovery.resumeSessionId)) {
+            $('right').insertAdjacentHTML('afterbegin', secondary('resume-upload', 'Return to Your Gift'));
+            $('resume-upload').onclick = () => location.assign('/gift-wizard.next.html?sessionId=' + encodeURIComponent(recovery.resumeSessionId));
+            error('Return to Your Gift');
+        }
+        else
+            error(e instanceof Error ? e.message : 'request_failed');
     }
     finally {
         busy = false;
