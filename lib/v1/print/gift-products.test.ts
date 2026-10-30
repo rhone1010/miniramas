@@ -85,7 +85,7 @@ describe('launch gates', () => {
   })
   it('getLaunchSku (the four original families) is unchanged; the Print Shop sells through sellableSku, which follows the canonical catalog', () => {
     for (const f of ['matted', 'framed_canvas', 'mug', 'card'] as PrintFinish[]) expect(() => getLaunchSku((f === 'mug' ? '11oz' : f === 'card' ? '7x5' : '8x8') as PrintSize, f)).toThrow('print_product_unavailable')
-    expect(sellableSku('11oz', 'mug').retailCents).toBe(1999)
+    expect(sellableSku('11oz', 'mug').retailCents).toBe(1699)          // Holiday 2026; regular 1999
     expect(sellableSku('7x5', 'card').retailCents).toBe(799)
     expect(allProducts().filter(p => p.status === 'launch')).toHaveLength(50)
   })

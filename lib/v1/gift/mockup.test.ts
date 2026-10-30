@@ -257,7 +257,7 @@ describe('templates: only the approved, purchasable products have one', () => {
     for (const p of allProducts().filter(x => x.status === 'disabled' && !['mug:11oz', 'card:7x5'].includes(x.productId))) expect(templateFor(p), p.productId).toBeNull()
   })
   it('the mug and the 7x5 card are launched at their approved prices; the other card variants stay disabled and unpriced', () => {
-    for (const p of allProducts().filter(x => x.kind === 'mug' || x.kind === 'greeting_card')) { if (p.productId === 'mug:11oz' || p.productId === 'card:7x5') { expect(p.status).toBe('launch'); expect(p.retailCents).toBe(p.productId === 'mug:11oz' ? 1999 : 799) } else { expect(p.status).toBe('disabled'); expect(p.retailCents).toBeNull() } }
+    for (const p of allProducts().filter(x => x.kind === 'mug' || x.kind === 'greeting_card')) { if (p.productId === 'mug:11oz' || p.productId === 'card:7x5') { expect(p.status).toBe('launch'); expect(p.pricing!.regularCents).toBe(p.productId === 'mug:11oz' ? 1999 : 799); expect(p.retailCents).toBe(p.productId === 'mug:11oz' ? 1699 : 799) } else { expect(p.status).toBe('disabled'); expect(p.retailCents).toBeNull() } }
   })
 })
 

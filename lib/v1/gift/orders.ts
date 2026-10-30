@@ -13,6 +13,7 @@
 import type Stripe from 'stripe'
 import { createBrandedSession } from '@/lib/store/stripe-branding'
 import { allProducts, catalogVersion } from '../print/catalog'
+import { addOnCardLines, CARD_ADD_ON_CENTS } from '../print/pricing'
 import { compositionFitsProduct, freezeLine, type CompositionPin } from './frozen'
 import { MUG_SINGLE_PANEL_V2 } from '../print/production-profiles'
 import { generationTargetFor } from './generations'
@@ -145,6 +146,12 @@ export async function createGiftCheckout(
         width: c.width, height: c.height, sku: x.product.sku, approvedAt: c.approved_at, ...(c.generation_id ? { generationId: c.generation_id } : {}), ...pinLayout(c.plan), ...(x.color ? { frameColor: x.color } : {}) })
     }
   }
+  // Pricing: x.product.retailCents is the price charged now (holiday or regular, print/pricing.ts). The greeting card is the one exception: sold with another physical product made from the SAME approved
+  // artwork in this order it is priced at the add-on. The artwork's identity is the pinned composition's sha256 (a line without one has no identity and gets no add-on); a session that pins nothing sells
+  // one artwork, the selected preview. One unit price per line, so the order record, the Stripe line and payment verification all carry the same number.
+  const artworkOf = (x: (typeof lines)[number]): string | null => pins.has(x.line.lineId) ? pins.get(x.line.lineId)!.artworkSha256 : rec.artwork_preview_id
+  const addOn = addOnCardLines(lines.map(x => ({ sku: x.product.sku, artworkId: artworkOf(x) })), (deps.now ?? Date.now)())
+  lines.forEach((x, i) => { if (addOn.has(i)) x.product = { ...x.product, retailCents: CARD_ADD_ON_CENTS, pricing: x.product.pricing && { ...x.product.pricing, priceCents: CARD_ADD_ON_CENTS, savingsCents: x.product.pricing.regularCents - CARD_ADD_ON_CENTS } } })
   const itemsCents = lines.reduce((n, x) => n + x.product.retailCents! * x.line.copies, 0)
 
   let shippingCents: number
@@ -160,6 +167,7 @@ export async function createGiftCheckout(
   } catch { throw new GiftError('shipping_quote_failed') }
   const totalCents = itemsCents + shippingCents
   const totals = { itemsCents, shippingCents, totalCents }
+  const priced = lines.map((x, i) => ({ lineId: x.line.lineId, productId: x.product.productId, copies: x.line.copies, regularCents: x.product.pricing?.regularCents ?? x.product.retailCents!, unitCents: x.product.retailCents!, addOn: addOn.has(i) }))
 
   if (!deps.publishableKey) throw new GiftError('checkout_unavailable')
 
@@ -170,7 +178,7 @@ export async function createGiftCheckout(
     return {
       renderId, renderUrl: '', size: x.product.size as PrintSize, finish: x.product.family as PrintFinish,
       copies: x.line.copies, sku: x.product.sku, retailCents: x.product.retailCents!,
-      frozen: { ...((kept && kept.renderId === renderId && kept.sku === x.product.sku && kept.frozen && (kept.frozen as { product?: { attributes?: Record<string, string> } }).product?.attributes?.color === x.product.attributes.color ? kept.frozen : freezeLine(x.product, (deps.now ?? Date.now)(), frozenVersion, x.product.family === 'mug' && rec.flow !== 'generations' && !rec.collection_preview_id && !pins.has(x.line.lineId) ? { mugLayout: MUG_SINGLE_PANEL_V2 } : {})) as object),
+      frozen: { ...((kept && kept.renderId === renderId && kept.sku === x.product.sku && kept.frozen && (kept.frozen as { product?: { attributes?: Record<string, string> } }).product?.attributes?.color === x.product.attributes.color ? { ...(kept.frozen as object), product: { ...(kept.frozen as { product: object }).product, retailCents: x.product.retailCents, pricing: x.product.pricing } } : freezeLine(x.product, (deps.now ?? Date.now)(), frozenVersion, x.product.family === 'mug' && rec.flow !== 'generations' && !rec.collection_preview_id && !pins.has(x.line.lineId) ? { mugLayout: MUG_SINGLE_PANEL_V2 } : {})) as object),
                 ...(pins.has(x.line.lineId) ? { composition: pins.get(x.line.lineId) } : { composition: undefined }) },
     }
   })
@@ -187,7 +195,7 @@ export async function createGiftCheckout(
     if (prior && (prior.payment_status === 'paid' || prior.status === 'complete')) throw new GiftError('order_already_paid')
     // A session created under an older disclosure still shows that wording at payment, so it is not reused: it is replaced (and expired) like any other change.
     if (prior && prior.status === 'open' && prior.client_secret && sameAsStored && prior.metadata?.disclosure === DISCLOSURE.version && deps.publishableKey) {
-      return { clientSecret: prior.client_secret, stripeSessionId: prior.id, publishableKey: deps.publishableKey, totals, disclosure: DISCLOSURE }
+      return { clientSecret: prior.client_secret, stripeSessionId: prior.id, publishableKey: deps.publishableKey, totals, lines: priced, disclosure: DISCLOSURE }
     }
   }
   const session = await createBrandedSession(deps.stripe, {
@@ -224,7 +232,7 @@ export async function createGiftCheckout(
     console.error('[gift/checkout] order persistence failed:', e instanceof Error ? e.message : e, 'stripe=', session.id)
     throw new GiftError('order_persist_failed')
   }
-  return { clientSecret: session.client_secret, stripeSessionId: session.id, publishableKey: deps.publishableKey, totals, disclosure: DISCLOSURE }
+  return { clientSecret: session.client_secret, stripeSessionId: session.id, publishableKey: deps.publishableKey, totals, lines: priced, disclosure: DISCLOSURE }
 }
 
 /**

@@ -394,6 +394,8 @@ export interface GiftCheckoutResponse {
   stripeSessionId: string
   publishableKey: string
   totals: { itemsCents: number; shippingCents: number; totalCents: number }
+  /** Per-line price breakdown: regularCents is the approved regular unit price, unitCents what is charged per unit (holiday price, or the card add-on price when addOn is true). totals.itemsCents is exactly the sum of unitCents x copies. */
+  lines: Array<{ lineId: string; productId: string; copies: number; regularCents: number; unitCents: number; addOn: boolean }>
   disclosure: Disclosure
 }
 export type GiftCheckoutError =

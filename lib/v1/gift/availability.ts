@@ -8,6 +8,7 @@
 // Orientation support is reported as data: square and portrait are verified; landscape is not (Prodigi publishes no landscape SKU, and turning a portrait SKU's file is unverified).
 
 import { allProducts, type CanonicalProduct } from '../print/catalog'
+import type { PricePoint } from '../print/catalog-types'
 import { ratioOf } from './aspects'
 import type { Series } from './types'
 import { planContextFor, planFor } from './composition-plan'
@@ -30,7 +31,10 @@ export interface ProductAvailability {
   size: string
   label: string
   orientation: string
+  /** The unit price charged now (holiday or regular). */
   retailCents: number | null
+  /** Regular price, holiday price, savings and the promotion (print/pricing.ts). Show the regular price only when pricing.promotion is set. */
+  pricing: PricePoint | null
   /** The only thing that decides whether the customer may add it to a cart and pay. */
   purchasable: boolean
   disabledReason: string | null
@@ -131,7 +135,7 @@ export async function getProductAvailability(deps: GiftDeps, userId: string, ses
     const nb21 = plan?.method === 'generated' ? 1 : 0
     const outpaint = plan ? (plan.method === 'deterministic' ? (plan.fit === 'extend' ? 1 : 0) : ((plan.generationExtensionFraction ?? 0) > 0.02 + 1e-10 ? 1 : 0)) : 0
     return {
-      productId: p.productId, sku: p.sku, family: p.family, familyLabel: p.familyLabel, size: p.size, label: p.label, orientation: p.requirements.skuOrientation, retailCents: p.retailCents,
+      productId: p.productId, sku: p.sku, family: p.family, familyLabel: p.familyLabel, size: p.size, label: p.label, orientation: p.requirements.skuOrientation, retailCents: p.retailCents, pricing: p.pricing,
       purchasable: purchasable && !!plan, disabledReason: purchasable ? (plan ? null : rec.collection_preview_id && !rec.source_path ? 'source_photograph_not_kept' : 'no_bounded_adaptation') : (p.disabledReason ?? 'not_launched'),
       adaptation: plan ? { required: !(plan.method === 'deterministic' && (plan.fit === 'exact' || plan.fit === 'resample')), method: plan.method === 'deterministic' && plan.fit === 'exact' ? 'none' : plan.method, fit: plan.fit, extensionFraction: plan.extensionFraction, generationAspect: plan.generationAspect, paidCalls: { nb21, outpaint }, originalPreserved: true } : null,
       preview: { representation: rep.representation === 'scene' ? 'scene' : 'artwork_only', sceneId, previewBasis: rep.previewBasis, physicalProductShown: rep.physicalProductShown, disclosureCode: rep.disclosureCode, disclosure: rep.disclosure },

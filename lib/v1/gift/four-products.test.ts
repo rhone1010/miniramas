@@ -109,8 +109,8 @@ describe('the four products are visible but cannot be bought until the owner ope
     for (const id of ['card:7x5-gloss']) { const p = getProduct(id)!; expect(p.status).toBe('disabled'); expect(p.disabledReason).toBeTruthy() }
     for (const id of ['matted:8x8', 'matted:12x18', 'framed_canvas:8x8', 'framed_canvas:12x18', 'mug:11oz', 'card:7x5']) expect(getProduct(id)!.status).toBe('launch')          // 2026-10-23: launched with approved prices
     expect(getProduct('matted:8x8')!.retailCents).toBe(9400)                       // the existing square prices are kept
-    expect([getProduct('matted:12x18')!.retailCents, getProduct('mug:11oz')!.retailCents, getProduct('card:7x5')!.retailCents]).toEqual([12900, 1999, 799])
-    expect(getProduct('framed_canvas:8x12')).toMatchObject({ status: 'launch', disabledReason: null, label: '12 × 8″ landscape', retailCents: 8900 })
+    expect([getProduct('matted:12x18')!.retailCents, getProduct('mug:11oz')!.retailCents, getProduct('card:7x5')!.retailCents]).toEqual([10965, 1699, 799])      // the charged (Holiday 2026) price; the regular prices are 12900, 1999, 799
+    expect(getProduct('framed_canvas:8x12')).toMatchObject({ status: 'launch', disabledReason: null, label: '12 × 8″ landscape', retailCents: 7565 })
     expect(allProducts().filter(p => p.status === 'launch').every(p => ['fine_art', 'premium', 'canvas', 'framed', 'matted', 'framed_canvas', 'mug', 'card'].includes(p.family))).toBe(true)
   })
   it('a line for an unpriced product is refused at selection, so checkout never sees one; a priced square is accepted', async () => {

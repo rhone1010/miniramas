@@ -10,6 +10,7 @@
 // reports the first open item as its disabledReason. sellableSku() and printShopCatalog() below are how the legacy {size, finish} Print Shop routes read it.
 
 import { createHash } from 'node:crypto'
+import { pricePoint } from './pricing'
 import { SKU_MAP, LAUNCH_FAMILIES, GIFT_PRODUCT_FAMILIES, getSku, type PrintFinish, type PrintSize, type SkuEntry } from './sku-map'
 import { GIFT_ENABLED_FAMILIES, GIFT_PRODUCT_HOLDS } from './gift-enablement'
 import { CARD, MUG, PRODUCTION_SPECS } from './production-profiles'
@@ -97,7 +98,7 @@ function fromSkuMap(finish: PrintFinish, size: PrintSize, e: SkuEntry): Canonica
     : requirements(final, picture, orientationOf(e.requiredPx), launch)
   return {
     productId, kind: KIND[family], family, familyLabel: e.familyLabel, size, label: e.label, note: e.familyNote, sku: e.sku,
-    attributes: { ...(e.attributes ?? {}) }, unexposedOptions: UNEXPOSED[family], retailCents: e.retailApproved === false ? null : e.retailCents,
+    attributes: { ...(e.attributes ?? {}) }, unexposedOptions: UNEXPOSED[family], retailCents: e.retailApproved === false ? null : e.retailCents, pricing: null,
     status: state.status, disabledReason: state.reason, artworkProfile: launch ? 'flat_print' : gift ? GIFT_PROFILE[family] : null,
     requirements: reqs, production: gift ? structuredClone(PRODUCTION_SPECS[family as 'matted' | 'framed_canvas' | 'mug' | 'card']) : null,
   }
@@ -110,7 +111,7 @@ function fromSkuMap(finish: PrintFinish, size: PrintSize, e: SkuEntry): Canonica
 function otherCards(): CanonicalProduct[] {
   const spread = (productId: string, sku: string, size: string, label: string, note: string, px: Px, finish: string): CanonicalProduct => ({
     productId, kind: 'greeting_card', family: 'card', familyLabel: FAMILY_LABEL.card, size, label, note, sku, attributes: {}, unexposedOptions: { finish: [finish] },
-    retailCents: null, status: 'disabled', disabledReason: 'not_a_launch_candidate', artworkProfile: null, production: null,
+    retailCents: null, pricing: null, status: 'disabled', disabledReason: 'not_a_launch_candidate', artworkProfile: null, production: null,
     requirements: layoutRequirements(px, px, 'spread'),
   })
   return [
@@ -136,7 +137,14 @@ function build(): CanonicalProduct[] {
 
 let cached: CanonicalProduct[] | null = null
 /** Every verified product, enabled or not. A copy, so callers cannot change the table. */
-export function allProducts(): CanonicalProduct[] { return structuredClone(cached ??= build()) }
+export function allProducts(now: number = Date.now()): CanonicalProduct[] {
+  // build() holds the approved REGULAR price; the price charged right now (holiday or regular) is resolved here, per call, by pricing.ts, so a promotion window opening or closing needs no rebuild.
+  return structuredClone(cached ??= build()).map(p => {
+    if (p.retailCents === null) return p
+    const pricing = pricePoint(p.sku, p.retailCents, now)
+    return { ...p, retailCents: pricing.priceCents, pricing }
+  })
+}
 export function getProduct(productId: string): CanonicalProduct | undefined { return allProducts().find(p => p.productId === productId) }
 export function getProductBySku(sku: string): CanonicalProduct | undefined { return allProducts().find(p => p.sku === sku) }
 
@@ -176,7 +184,7 @@ export function catalogResponse(artwork?: { width: number; height: number } | nu
 export function sellableSku(size: PrintSize, finish: PrintFinish): SkuEntry {
   const p = getProduct(`${finish}:${size}`)
   if (!p || p.status !== 'launch' || p.retailCents === null) throw new Error('print_product_unavailable')
-  return getSku(size, finish)
+  return { ...getSku(size, finish), retailCents: p.retailCents }          // the price charged now (holiday or regular): checkout, quote and the Stripe line all read this one value
 }
 
 /**
@@ -188,7 +196,7 @@ export function assertPrintable(width: number, height: number, entry: SkuEntry):
 /** What `/api/v1/print/source` offers for an owned artwork: every sellable size of every family, with how the artwork fits it. Shape unchanged from the four-family catalog. */
 export function printShopCatalog(w: number, h: number) {
   if (!artworkFormat(w, h)) return []
-  const out: Array<{ id: PrintFinish; label: string; note: string; sizes: Array<{ size: PrintSize; finish: PrintFinish; cents: number; label: string; compatibility: 'recommended' | 'extension' | 'unavailable' }> }> = []
+  const out: Array<{ id: PrintFinish; label: string; note: string; sizes: Array<{ size: PrintSize; finish: PrintFinish; cents: number; regularCents: number; savingsPercent: number; label: string; compatibility: 'recommended' | 'extension' | 'unavailable' }> }> = []
   for (const family of FAMILY_ORDER as PrintFinish[]) {
     const sizes = (Object.entries(SKU_MAP[family] ?? {}) as Array<[PrintSize, SkuEntry]>).flatMap(([size, e]) => {
       let entry: SkuEntry
@@ -198,7 +206,7 @@ export function printShopCatalog(w: number, h: number) {
       let compatibility: 'recommended' | 'extension' | 'unavailable' = fit === 'exact' || fit === 'resample' ? 'recommended' : fit === 'extend' ? 'extension' : 'unavailable'
       try { assertPrintable(w, h, entry) } catch { compatibility = 'unavailable' }
       const turns = w > h && LAUNCH_FAMILIES.includes(family)
-      return [{ size, finish: family, cents: entry.retailCents, label: turns ? e.imageHeightIn + ' × ' + e.imageWidthIn + '″' : e.label, compatibility }]
+      return [{ size, finish: family, cents: entry.retailCents, regularCents: product.pricing!.regularCents, savingsPercent: product.pricing!.savingsPercent, label: turns ? e.imageHeightIn + ' × ' + e.imageWidthIn + '″' : e.label, compatibility }]
     })
     if (sizes.some(s => s.compatibility !== 'unavailable')) out.push({ id: family, label: SKU_MAP[family][sizes[0].size]!.familyLabel, note: SKU_MAP[family][sizes[0].size]!.familyNote, sizes })
   }

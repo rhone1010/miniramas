@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import { allProducts, catalogResponse, catalogVersion, fitFor, getProduct, getProductBySku, FIT_RULES } from './catalog'
+import { pricePoint } from './pricing'
 import { SKU_MAP, LAUNCH_FAMILIES, getLaunchSku, allSkus, type PrintFinish, type PrintSize } from './sku-map'
 import { printPlan } from './geometry'
 import { GET } from '../../../app/api/v1/print/catalog/route'
@@ -45,13 +46,13 @@ describe('existing Print Shop behaviour and pricing are preserved', () => {
     expect(launch.length).toBe(LAUNCH_FAMILIES.reduce((n, f) => n + Object.keys(SKU_MAP[f]).length, 0))
     for (const p of launch) {
       const e = getLaunchSku(p.size as PrintSize, p.family as PrintFinish)
-      expect(p.sku).toBe(e.sku); expect(p.retailCents).toBe(e.retailCents); expect(p.attributes).toEqual(e.attributes ?? {})
+      expect(p.sku).toBe(e.sku); expect(p.pricing!.regularCents).toBe(e.retailCents); expect(p.retailCents).toBe(pricePoint(e.sku, e.retailCents).priceCents); expect(p.attributes).toEqual(e.attributes ?? {})
       expect(p.requirements.finalPx).toEqual(e.requiredPx); expect(p.artworkProfile).toBe('flat_print')
     }
   })
   it('the launch set is exactly fine art, premium, canvas and classic frame, and every sku-map entry appears with its price', () => {
     expect(new Set(allProducts().filter(p => p.status === 'launch' && (LAUNCH_FAMILIES as string[]).includes(p.family)).map(p => p.family))).toEqual(new Set(['fine_art', 'premium', 'canvas', 'framed']))
-    for (const e of allSkus()) expect(getProductBySku(e.sku)?.retailCents).toBe(e.retailApproved === false ? null : e.retailCents)
+    for (const e of allSkus()) expect(getProductBySku(e.sku)?.pricing?.regularCents ?? null).toBe(e.retailApproved === false ? null : e.retailCents)
   })
   it('picture and final sizes agree with printPlan on every launch product', () => {
     for (const p of allProducts().filter(x => x.status === 'launch' && (LAUNCH_FAMILIES as string[]).includes(x.family))) {
@@ -70,7 +71,7 @@ describe('nothing unapproved is enabled', () => {
   })
   it('the mug and the 7x5 Mohawk card are launched at $19.99 and $7.99; each has its own artwork profile', () => {
     for (const [id, profile, cents] of [['mug:11oz', 'mug_wrap', 1999], ['card:7x5', 'card_spread', 799]] as const) {
-      const p = getProduct(id)!; expect(p.status).toBe('launch'); expect(p.retailCents).toBe(cents); expect(p.disabledReason).toBeNull(); expect(p.artworkProfile).toBe(profile)
+      const p = getProduct(id)!; expect(p.status).toBe('launch'); expect(p.pricing!.regularCents).toBe(cents); expect(p.retailCents).toBe(id === 'mug:11oz' ? 1699 : 799); expect(p.disabledReason).toBeNull(); expect(p.artworkProfile).toBe(profile)
     }
     expect(getProduct('mug:11oz')!.requirements.finalPx).toEqual({ w: 2670, h: 1110 }); expect(getProduct('mug:11oz')!.requirements.picturePx).toEqual({ w: 910, h: 910 })
     expect(getProduct('card:7x5')!.requirements.finalPx).toEqual({ w: 6118, h: 2161 }); expect(getProduct('card:7x5')!.requirements.picturePx).toEqual({ w: 1500, h: 2100 })

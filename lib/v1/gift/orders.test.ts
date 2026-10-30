@@ -71,11 +71,11 @@ describe('gift checkout', () => {
     const r = rig(); const sid = await sessionWithLines(r)
     const out = await checkout(r, sid)
     expect(out).toMatchObject({ clientSecret: expect.stringMatching(/^secret_cs_test_gift/), publishableKey: 'pk_test_x', disclosure: DISCLOSURE })
-    expect(out.totals).toEqual({ itemsCents: 2900 + 2 * 6900, shippingCents: 685, totalCents: 2900 + 2 * 6900 + 685 })      // catalog retail, Prodigi shipping, nothing invented
+    expect(out.totals).toEqual({ itemsCents: 2465 + 2 * 5520, shippingCents: 685, totalCents: 2465 + 2 * 5520 + 685 })      // catalog retail, Prodigi shipping, nothing invented
     const order = [...r.store.orders.values()][0]
     expect(order).toMatchObject({ status: 'created', paid_at: null, retail_total_cents: out.totals.totalCents, retail_shipping_cents: 685, stripe_session_id: out.stripeSessionId })
     expect(order.items.map(i => ({ id: i.renderId, sku: i.sku, copies: i.copies, cents: i.retailCents }))).toEqual([
-      { id: giftRenderId(sid, 'a'), sku: 'GLOBAL-FAP-8X8', copies: 1, cents: 2900 }, { id: giftRenderId(sid, 'b'), sku: 'GLOBAL-CAN-12X12', copies: 2, cents: 6900 }])
+      { id: giftRenderId(sid, 'a'), sku: 'GLOBAL-FAP-8X8', copies: 1, cents: 2465 }, { id: giftRenderId(sid, 'b'), sku: 'GLOBAL-CAN-12X12', copies: 2, cents: 5520 }])
     expect((await r.store.getSession(sid, U1))!.order_id).toBe(order.id)
     expect(isGiftOrder(order as any)).toBe(true); expect(parseGiftRenderId(order.items[0].renderId)).toEqual({ sessionId: sid, lineId: 'a' })
   })
@@ -122,9 +122,9 @@ describe('gift checkout', () => {
   it('mixed shapes are purchasable: a 12 x 18 print with an 8 x 8 canvas in one project, priced from the catalog, with the order lines frozen', async () => {
     const r = rig(); const sid = await sessionWithLines(r, [{ lineId: 'a', productId: 'fine_art:12x18', copies: 1 }, { lineId: 'b', productId: 'canvas:8x8', copies: 2 }])
     const out = await checkout(r, sid)
-    expect(out.totals).toEqual({ itemsCents: 4400 + 2 * 5900, shippingCents: 685, totalCents: 4400 + 2 * 5900 + 685 })
+    expect(out.totals).toEqual({ itemsCents: 3520 + 2 * 4720, shippingCents: 685, totalCents: 3520 + 2 * 4720 + 685 })
     const order = [...r.store.orders.values()][0]
-    expect(order.items.map(i => [i.sku, i.copies, i.retailCents])).toEqual([['GLOBAL-FAP-12X18', 1, 4400], ['GLOBAL-CAN-8X8', 2, 5900]])
+    expect(order.items.map(i => [i.sku, i.copies, i.retailCents])).toEqual([['GLOBAL-FAP-12X18', 1, 3520], ['GLOBAL-CAN-8X8', 2, 4720]])
     expect((r.quote.mock.calls[0][0] as any).items.map((i: any) => i.sku)).toEqual(['GLOBAL-FAP-12X18', 'GLOBAL-CAN-8X8'])
   })
   it('freezes each purchased line geometry on the order item at checkout: SKU, picture and final pixels, wrap, attributes and the catalog version', async () => {
@@ -139,7 +139,7 @@ describe('gift checkout', () => {
     for (const series of ['pets', 'groups'] as const) {
       const r = rig(); r.gift.analyze = async () => ({ status: 'supported', series, peopleCount: series === 'groups' ? 4 : null })
       const sid = await sessionWithLines(r, [{ lineId: 'a', productId: 'fine_art:12x18', copies: 1 }])
-      expect((await checkout(r, sid)).totals.itemsCents).toBe(4400)
+      expect((await checkout(r, sid)).totals.itemsCents).toBe(3520)
     }
   })
   it('an open unpaid checkout is reused, not duplicated; a fresh Stripe session replaces an expired one on the same order', async () => {
@@ -572,5 +572,52 @@ describe('a legacy mug is frozen with the layout it will be made in', () => {
     const order = [...r.store.orders.values()][0]; delete (order.items[0].frozen as any).mugLayout          // the shape of an order frozen before this change
     await checkout(r, sid)
     expect(([...r.store.orders.values()][0].items[0].frozen as any).mugLayout).toBeUndefined()
+  })
+})
+
+describe('Holiday 2026 pricing at checkout', () => {
+  const unit = (r: ReturnType<typeof rig>) => (r.stripe.checkout.sessions.create.mock.calls.at(-1)![0].line_items as any[]).filter(l => !/^Shipping/.test(l.price_data.product_data.name)).map(l => [l.price_data.unit_amount, l.quantity])
+  it('the totals, the Stripe lines and the stored order carry the same holiday unit price, and the response says what each line cost against its regular price', async () => {
+    const r = rig(); const sid = await sessionWithLines(r, [{ lineId: 'a', productId: 'framed_canvas:12x18', copies: 1 }, { lineId: 'b', productId: 'mug:11oz', copies: 2 }])
+    const out = await checkout(r, sid)
+    expect(unit(r)).toEqual([[10115, 1], [1699, 2]]); expect(out.totals).toEqual({ itemsCents: 10115 + 2 * 1699, shippingCents: 685, totalCents: 10115 + 2 * 1699 + 685 })
+    expect(out.lines).toEqual([{ lineId: 'a', productId: 'framed_canvas:12x18', copies: 1, regularCents: 11900, unitCents: 10115, addOn: false }, { lineId: 'b', productId: 'mug:11oz', copies: 2, regularCents: 1999, unitCents: 1699, addOn: false }])
+    const order = [...r.store.orders.values()][0]; expect(order.items.map(i => [i.sku, i.retailCents, i.copies])).toEqual([['GLOBAL-FRA-CAN-12X18', 10115, 1], ['GLOBAL-MUG-W', 1699, 2]])
+    expect(order.retail_total_cents).toBe(out.totals.totalCents); expect((order.items[0].frozen as any).product).toMatchObject({ retailCents: 10115, pricing: { regularCents: 11900, priceCents: 10115 } })
+    expect(r.stripe.checkout.sessions.create.mock.calls[0][0].line_items.at(-1).price_data.unit_amount).toBe(685)          // shipping is Prodigi's quote, unchanged
+    expect(r.quote).toHaveBeenCalledTimes(1)
+  })
+  it('the card is $7.99 alone or with only cards, and $5.99 when another physical product made from the same artwork is in the order; nothing else is reduced further', async () => {
+    const alone = rig(); await checkout(alone, await sessionWithLines(alone, [{ lineId: 'c', productId: 'card:7x5', copies: 1 }]))
+    expect(unit(alone)).toEqual([[799, 1]])
+    for (const companion of ['fine_art:12x18', 'mug:11oz']) {
+      const r = rig(); const out = await checkout(r, await sessionWithLines(r, [{ lineId: 'a', productId: companion, copies: 1 }, { lineId: 'c', productId: 'card:7x5', copies: 2 }]))
+      expect(out.lines.map(l => [l.productId, l.unitCents, l.addOn])).toEqual([[companion, companion === 'mug:11oz' ? 1699 : 3520, false], ['card:7x5', 599, true]])
+      expect(out.totals.itemsCents).toBe(out.lines.reduce((n, l) => n + l.unitCents * l.copies, 0))
+      expect(unit(r).at(-1)).toEqual([599, 2]); expect([...r.store.orders.values()][0].items.find(i => i.sku === 'GLOBAL-GRE-MOH-7X5-BLA')!.retailCents).toBe(599)
+    }
+  })
+  it('a paid order keeps the price it was sold at: ending the promotion does not change it, and payment verification reads the stored unit prices', async () => {
+    const r = rig(); const sid = await sessionWithLines(r, [{ lineId: 'a', productId: 'mug:11oz', copies: 1 }])
+    const out = await checkout(r, sid); r.pay(out.stripeSessionId)
+    const { HOLIDAY_2026 } = await import('../print/pricing')
+    try {
+      HOLIDAY_2026.endsAt = '2026-01-01T00:00:00Z'                                                  // the promotion is over; the regular price is 1999 again
+      expect(allProducts().find(p => p.sku === 'GLOBAL-MUG-W')!.retailCents).toBe(1999)
+      const confirmed = await confirmGiftOrder(r.deps, out.stripeSessionId, U1); expect(confirmed.confirmed).toBe(true)
+      const order = [...r.store.orders.values()][0]; expect(order.items[0].retailCents).toBe(1699); expect(order.retail_total_cents).toBe(1699 + 685)
+      await expect(checkout(r, sid)).rejects.toMatchObject({ code: 'order_already_paid' })
+      expect(order.items[0].retailCents).toBe(1699)
+    } finally { HOLIDAY_2026.endsAt = null }
+  })
+  it('an UNPAID order is re-priced when the customer checks out again after the promotion changed, under a new session and with the matching Stripe amount', async () => {
+    const r = rig(); const sid = await sessionWithLines(r, [{ lineId: 'a', productId: 'mug:11oz', copies: 1 }])
+    const first = await checkout(r, sid); expect(first.totals.itemsCents).toBe(1699)
+    const { HOLIDAY_2026 } = await import('../print/pricing')
+    try {
+      HOLIDAY_2026.endsAt = '2026-01-01T00:00:00Z'
+      const second = await checkout(r, sid); expect(second.totals.itemsCents).toBe(1999); expect(second.stripeSessionId).not.toBe(first.stripeSessionId)
+      expect(unit(r)).toEqual([[1999, 1]]); expect([...r.store.orders.values()][0].retail_total_cents).toBe(1999 + 685)
+    } finally { HOLIDAY_2026.endsAt = null }
   })
 })
