@@ -29,7 +29,7 @@ import { allProducts, getProductBySku, type CanonicalProduct } from '../print/ca
 import { aspectCompatibility } from '../print/geometry'
 import { STORAGE } from './policy'
 import { compositionOfKey, generationShapeOf, geometryKeysOf } from './generations'
-import { MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugSinglePanelPlacement, type MugSingleLayout } from '../print/production-profiles'
+import { MUG_PANORAMA, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugPanoramaPlacement, mugSinglePanelPlacement, type MugSingleLayout } from '../print/production-profiles'
 import { resolveBeautyScene } from './beauty-scenes'
 import { isLegacyPreviewSession, legacyMugLayoutFor } from './mug-layout'
 import { byNewest } from './store'
@@ -37,6 +37,8 @@ import { resolveFrameColor, withFrameColor } from './frame-colors'
 import { noScenePresentation, representationFields } from './presentation'
 import { GIFT_CONTRACT_VERSION, type ProductPreviewView, type SceneRefusalView } from './types'
 
+/** The long edge of a stored, watermarked product mockup (and of the beauty input): about 1000 to 1200 px. */
+export const MOCKUP_MAX_PX = 1200
 const pick = <T extends Record<string, unknown>>(f: T) => ({ representation: f.representation, physicalProductShown: f.physicalProductShown, previewBasis: f.previewBasis, disclosureCode: f.disclosureCode, disclosure: f.disclosure }) as any
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex')
 const FREE_BAND = 0.02 + 1e-10
@@ -123,7 +125,8 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   }
 
   const existingLayout = generation && product.family === 'mug' ? (await deps.store.listCompositions(rec.id).catch(() => [])).find(c => c.generation_id === generation!.id)?.plan.layout : undefined
-  let mugLayout: MugSingleLayout | null = generation && product.family === 'mug' ? (isMugSingleLayout(existingLayout) ? existingLayout : MUG_SINGLE_PANEL_V2) : null
+  const panorama = !!generation && product.family === 'mug' && compositionOfKey(product, generation.geometry_key) === 'panorama'          // the 21:9 mug: the whole file is the picture (mug_panorama_21x9)
+  let mugLayout: MugSingleLayout | typeof MUG_PANORAMA | null = panorama ? MUG_PANORAMA : generation && product.family === 'mug' ? (isMugSingleLayout(existingLayout) ? existingLayout : MUG_SINGLE_PANEL_V2) : null
   if (!generation && product.family === 'mug' && isLegacyPreviewSession(rec)) {
     // LEGACY request (no generation): a mug that is new and unpaid is shown in the one approved layout, mug_single_panel_v2 (one picture on the front face, white elsewhere: no wash, nothing duplicated). A mug that is already
     // on an order, or already has a composition, keeps the layout its record says (mug-layout.ts; null = the old two-face layout, rendered exactly as before).
@@ -163,7 +166,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   const signInput = async (w: number, h: number) => {
     if (!wantsBeauty || !beauty?.sceneId) return null
     const url = await deps.storage.signedUrl(inputPath, MOCKUP_URL_SECONDS); if (!url) return null
-    return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, ...(generation ? { generationId: generation.id, sha256: generation.sha256! } : { favoriteId: fav.id }), ...(product.family === 'mug' ? { placement: mugSinglePanelPlacement(generation ? compositionOfKey(product, generation.geometry_key) ?? 'square' : 'square', mugLayout ?? MUG_SINGLE_PANEL_V2) } : {}) }
+    return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, ...(generation ? { generationId: generation.id, sha256: generation.sha256! } : { favoriteId: fav.id }), ...(product.family === 'mug' ? { placement: panorama ? mugPanoramaPlacement() : mugSinglePanelPlacement(generation ? (compositionOfKey(product, generation.geometry_key) === 'landscape' ? 'landscape' : 'square') : 'square', isMugSingleLayout(mugLayout) ? mugLayout : MUG_SINGLE_PANEL_V2) } : {}) }
   }
   const withBeauty = async (v: ProductPreviewView, input: { w: number; h: number } | null): Promise<ProductPreviewView> => (wantsBeauty ? { ...(v as any), beauty, beautyInput: input ? await signInput(input.w, input.h) : null } : v)
   const hit = await sign()
@@ -197,7 +200,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   }
   if (!png && !legacyCalibrated) {
     // No photograph truthfully shows this configuration: the artwork EXACTLY as it will be printed, in the product's shape, with no product imagery. Reduced for display only.
-    png = await sharp(flat).resize(1254, 1254, { fit: 'inside', withoutEnlargement: true }).png().toBuffer(); const m = await sharp(png).metadata(); width = m.width!; height = m.height!
+    png = await sharp(flat).resize(MOCKUP_MAX_PX, MOCKUP_MAX_PX, { fit: 'inside', withoutEnlargement: true }).png().toBuffer(); const m = await sharp(png).metadata(); width = m.width!; height = m.height!
   }
   if (!png) {
     let out: Awaited<ReturnType<NonNullable<GiftDeps['mockup']>['render']>>
@@ -206,6 +209,8 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
     if (out.configuration.sku !== product.sku || out.configuration.requiredPx.w !== product.requirements.finalPx.w || out.configuration.requiredPx.h !== product.requirements.finalPx.h) throw new GiftError('mockup_configuration_mismatch')
     png = out.png; width = out.width; height = out.height
   }
+  // The product mockup class: about 1000 to 1200 px on the long edge, watermarked. Whatever the renderer returned is reduced FIRST, so the stored file is never a large clean-resolution picture with a mark on it.
+  { const m = await sharp(png).metadata(); if (Math.max(m.width ?? 0, m.height ?? 0) > MOCKUP_MAX_PX) { png = await sharp(png).resize(MOCKUP_MAX_PX, MOCKUP_MAX_PX, { fit: 'inside', withoutEnlargement: true }).png().toBuffer(); const r = await sharp(png).metadata(); width = r.width!; height = r.height! } }
   let marked: Buffer
   try { marked = await deps.watermark(png.toString('base64')) } catch { throw new GiftError('mockup_failed') }            // fails closed: nothing unmarked is ever stored or returned
   await deps.storage.put(path, marked, 'image/jpeg')
@@ -213,9 +218,11 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   if (!signed) throw new GiftError('mockup_failed')
   let inputSize: { w: number; h: number } | null = null
   if (wantsBeauty && beauty?.sceneId) {
-    const im = await sharp(flat).metadata(); inputSize = { w: im.width!, h: im.height! }
+    // display-only: the same reduction as the mockup, never the full-resolution picture. The mug's view is already the reduced 1335 x 555 view and is NOT reduced further: the placement the browser composites by is expressed in its pixels.
+    const inputPic = product.family === 'mug' ? flat : await sharp(flat).resize(MOCKUP_MAX_PX, MOCKUP_MAX_PX, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()
+    const im = await sharp(inputPic).metadata(); inputSize = { w: im.width!, h: im.height! }
     let markedInput: Buffer
-    try { markedInput = await deps.watermark(flat.toString('base64')) } catch { throw new GiftError('mockup_failed') }
+    try { markedInput = await deps.watermark(inputPic.toString('base64')) } catch { throw new GiftError('mockup_failed') }
     await deps.storage.put(inputPath, markedInput, 'image/jpeg')
   }
   return withBeauty(ready({ renderer, sceneId, width, height, fit: shaped.fit, cached: false }, signed), inputSize)

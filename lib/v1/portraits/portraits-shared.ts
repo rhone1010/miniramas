@@ -704,6 +704,8 @@ export interface PortraitsGenerateRequest {
   product_composition?:    boolean
   /** Server-internal: additional_images_b64[0] is the customer's approved artwork to adapt to this frame (shared/favorite-adaptation.ts). */
   adaptation?:             'favorite'
+  /** Server-internal (Gift Wizard mug): the direct 21:9 panorama (shared/mug-panorama.ts): the effect prompt plus the approved modifier, ONE NB2.1 call at 21:9 and 1K. */
+  mug_panorama?:           boolean
   // Resolution tier → realized as a post-render resize to outputDimensions().
   // Absent → no resize (native NB2 size; preserves legacy caller behavior).
   resolution?:             ResolutionTier

@@ -168,6 +168,8 @@ export interface GroupsGenerateRequest {
   product_composition?: boolean
   /** Server-internal (Gift Wizard INITIAL previews): skip the Stage 3 margin outpaint, so the stored original is exactly what the model returned. Absent: unchanged behavior. */
   skip_outpaint?: boolean
+  /** Server-internal (Gift Wizard mug): the direct 21:9 panorama (shared/mug-panorama.ts): the effect prompt plus the approved modifier, ONE NB2.1 call at 21:9 and 1K, with `format` still the framing the effect and head count allow. */
+  mug_panorama?: boolean
   /** Server-internal: cap on NB2 attempts (1 to MAX_ATTEMPTS_GROUPS). Absent: MAX_ATTEMPTS_GROUPS. */
   max_attempts?: number
 }

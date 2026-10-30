@@ -22,6 +22,7 @@
 //     as tonal variation, expression, age, pose).
 //   - Stage 4 is permanently inert rather than config-gated.
 
+import { MUG_PANORAMA_REQUEST, mugPanoramaPrompt } from '../shared/mug-panorama'
 import { buildPetsPrompt } from './pets-prompt'
 import { PETS_35 } from './pets-catalog-35'
 import { MAIN_ASPECT } from '../shared/render-aspect'
@@ -216,11 +217,12 @@ export async function generatePetsRender(
   let lastPetsRender      = 0
 
   // ─── ATTEMPT LOOP ────────────────────────────────────────────
-  for (let attemptIdx = 1; attemptIdx <= MAX_ATTEMPTS; attemptIdx++) {
+  const maxAttempts = req.mug_panorama ? MUG_PANORAMA_REQUEST.maxAttempts : MAX_ATTEMPTS        // the mug panorama is ONE NB2.1 call
+  for (let attemptIdx = 1; attemptIdx <= maxAttempts; attemptIdx++) {
 
     const attemptT0 = Date.now()
     console.log(
-      `[pets] attempt ${attemptIdx}/${MAX_ATTEMPTS} ` +
+      `[pets] attempt ${attemptIdx}/${maxAttempts} ` +
       `style=${styleId} ${isExperimental ? `curiosity=${experimentalEffect}` : `preset=${presetId} environment=${environmentId}`}`,
     )
 
@@ -244,7 +246,8 @@ export async function generatePetsRender(
           featureNote,
         })
     // Gift Wizard product composition: the approved artwork rides as an additional image, and this says what it is.
-    const prompt = applyFavoriteAdaptation(basePrompt, { adaptation: req.adaptation, referenceImages: (req.additional_images_b64 || []).length })
+    const adapted = applyFavoriteAdaptation(basePrompt, { adaptation: req.adaptation, referenceImages: (req.additional_images_b64 || []).length })
+    const prompt = req.mug_panorama ? mugPanoramaPrompt('pets', presetId ?? '', adapted) : adapted
     finalPromptUsed = prompt
 
     console.log(
@@ -264,7 +267,8 @@ export async function generatePetsRender(
         sourceImageB64:      req.source_image_b64,
         additionalImagesB64: req.additional_images_b64 || [],
         styleReferenceB64:   styleRefs[0],
-        aspectRatio,
+        aspectRatio:         req.mug_panorama ? MUG_PANORAMA_REQUEST.aspect : aspectRatio,
+        ...(req.mug_panorama ? { resolution: MUG_PANORAMA_REQUEST.resolution } : {}),
         replicateApiToken:   input.replicateApiToken,
       })
     } catch (e: any) {
@@ -341,7 +345,7 @@ export async function generatePetsRender(
     }
     attempts.push(attempt)
 
-    if (evalPassed || isExperimental || attemptIdx === MAX_ATTEMPTS) {
+    if (evalPassed || isExperimental || attemptIdx === maxAttempts) {
       finalImageB64 = imageB64
       console.log(`[pets] attempt ${attemptIdx} ${evalPassed ? 'PASSED' : 'EXHAUSTED'} — ${evalReason}`)
       break
@@ -534,6 +538,8 @@ async function callNB2(input: {
   additionalImagesB64: string[]
   styleReferenceB64?:  string
   aspectRatio:         string
+  /** NB2.1's resolution tier ('1K'); absent = the model's default, exactly as before. */
+  resolution?:         string
   replicateApiToken:   string
 }): Promise<string> {
 
@@ -558,6 +564,7 @@ async function callNB2(input: {
       prompt:        input.prompt,
       image_input:   imageInput,
       aspect_ratio:  input.aspectRatio,
+      ...(input.resolution ? { resolution: input.resolution } : {}),
       output_format: 'jpg',
     },
   }

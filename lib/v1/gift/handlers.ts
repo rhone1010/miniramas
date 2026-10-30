@@ -14,7 +14,7 @@ import { requestRefund, type ConciergePort } from './refund'
 import { getLineMockup } from './mockup'
 import { getProductPreview } from './product-preview'
 import { getProductAvailability } from './availability'
-import { acceptGeneration, chooseEffect, getGeneration, listGenerations, startGeneration } from './generations'
+import { acceptGeneration, addGenerationToCart, chooseEffect, getGeneration, listGenerations, startGeneration } from './generations'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: NO_STORE })
@@ -150,6 +150,14 @@ export async function listGenerationsH(user: Authed, deps: GiftDeps, id: string)
 }
 export async function getGenerationH(user: Authed, deps: GiftDeps, id: string, gid: string) {
   try { return json(await getGeneration(deps, user.id, id, gid)) } catch (e) { return fail(e) }
+}
+/**
+ * POST /api/v1/gift/sessions/{id}/generations/{gid}/add-to-cart { productId, lineId?, copies?, frameColor? } -> { generation, session, line, changed }.
+ * THE "Approve & Add to Cart" action: accepts that version, upserts the product's cart line bound to it (the line's approved composition) and returns the session. Idempotent; never generates.
+ */
+export async function addToCartH(req: Request, user: Authed, deps: GiftDeps, id: string, gid: string) {
+  const b = await body(req); if (!b) return json({ error: 'invalid_json' }, 400)
+  try { return json(await addGenerationToCart(deps, user.id, id, gid, { productId: b.productId, lineId: b.lineId, copies: b.copies, frameColor: b.frameColor })) } catch (e) { return fail(e) }
 }
 /** POST /api/v1/gift/sessions/{id}/generations/{gid}/accept -> { generation, session }. Accepting is the pre-checkout approval of that exact picture. */
 export async function acceptGenerationH(user: Authed, deps: GiftDeps, id: string, gid: string) {

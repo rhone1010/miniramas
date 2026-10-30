@@ -51,6 +51,7 @@
 //
 // So the loop STOPS AT THE FIRST PASS. It does not render four and pick.
 
+import { MUG_PANORAMA_REQUEST, mugPanoramaPrompt } from '../shared/mug-panorama'
 import {
   buildGroupsPrompt,
   GROUPS_EFFECTS,
@@ -244,7 +245,8 @@ export async function generateGroupsRender(
   // Gift Wizard product composition: the approved artwork follows the photograph as a second image, with the shared adaptation clause. The
   // photograph (sources[0]) stays the only image that is counted, age-checked and scored; effect prompts are untouched.
   const reference = req.favorite_reference_b64 ? [req.favorite_reference_b64] : []
-  const finalPrompt = applyFavoriteAdaptation(promptBody, { adaptation: req.adaptation, referenceImages: reference.length })
+  const adaptedPrompt = applyFavoriteAdaptation(promptBody, { adaptation: req.adaptation, referenceImages: reference.length })
+  const finalPrompt = req.mug_panorama ? mugPanoramaPrompt('groups', req.effect_id, adaptedPrompt) : adaptedPrompt
   const nb2Images = [...sources, ...reference]
 
   console.log(
@@ -258,7 +260,7 @@ export async function generateGroupsRender(
   let best:      { b64: string; scores: PerFigureScore[]; failed: number } | null = null
   let passedB64: string | null = null
 
-  const maxAttempts = req.skip_scoring ? 1 : Math.max(1, Math.min(MAX_ATTEMPTS_GROUPS, Math.floor(Number(req.max_attempts)) || MAX_ATTEMPTS_GROUPS))      // a caller may only LOWER the cap
+  const maxAttempts = req.skip_scoring || req.mug_panorama ? 1 : Math.max(1, Math.min(MAX_ATTEMPTS_GROUPS, Math.floor(Number(req.max_attempts)) || MAX_ATTEMPTS_GROUPS))      // a caller may only LOWER the cap
 
   for (let n = 1; n <= maxAttempts; n++) {
     const aT0 = Date.now()
@@ -268,7 +270,8 @@ export async function generateGroupsRender(
       imageB64 = await callNB2({
         prompt: finalPrompt,
         sourceImagesB64:   nb2Images,
-        aspectRatio:       req.format,
+        aspectRatio:       req.mug_panorama ? MUG_PANORAMA_REQUEST.aspect : req.format,
+        ...(req.mug_panorama ? { resolution: MUG_PANORAMA_REQUEST.resolution } : {}),
         replicateApiToken: input.replicateApiToken,
       })
     } catch (e: any) {
@@ -643,6 +646,8 @@ async function callNB2(input: {
   prompt:            string
   sourceImagesB64:   string[]
   aspectRatio:       string
+  /** NB2.1's resolution tier ('1K'); absent = the model's default, exactly as before. */
+  resolution?:       string
   replicateApiToken: string
 }): Promise<string> {
 
@@ -661,6 +666,7 @@ async function callNB2(input: {
       prompt:        input.prompt,
       image_input:   input.sourceImagesB64.map(b => `data:image/jpeg;base64,${b}`),
       aspect_ratio:  input.aspectRatio,
+      ...(input.resolution ? { resolution: input.resolution } : {}),
       output_format: 'jpg',
     },
   }

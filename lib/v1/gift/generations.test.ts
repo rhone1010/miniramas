@@ -165,23 +165,25 @@ describe('idempotency, reuse and retry', () => {
 describe('the allowance: six free, then packs of six at $2.99', () => {
   it('six free generations, then payment_required; a pack opens six more as kind paid; a failed paid one returns its unit', async () => {
     const t = await ready()
-    for (let i = 1; i <= 6; i++) expect((await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(i), mode: 'new' })).generation.kind).toBe('free')
+    // At most three versions of one picture shape (migration 061): the six free generations are three of a 2:3 and three of a 1:1.
+    const shape = (i: number) => (i % 2 ? 'fine_art:12x18' : 'fine_art:12x12')
+    for (let i = 1; i <= 6; i++) expect((await startGeneration(t.deps, U1, t.sessionId, { productId: shape(i), idempotencyKey: key(i), mode: 'new' })).generation.kind).toBe('free')
     const v = await getSessionView(t.deps, U1, t.sessionId); expect(v.generations!.allowance).toMatchObject({ freeUsed: 6, freeRemaining: 0, freeAvailable: false, freeBlockedReason: 'session_limit', next: 'payment_required', paidUnits: 0 })
-    await expect(startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(7), mode: 'new' })).rejects.toMatchObject({ code: 'payment_required', status: 402 })
+    await expect(startGeneration(t.deps, U1, t.sessionId, { productId: 'matted:8x12', idempotencyKey: key(7), mode: 'new' })).rejects.toMatchObject({ code: 'payment_required', status: 402 })
     expect(t.calls).toHaveLength(6)
     t.store.packs.push({ id: 'pack-1', user_id: U1, stripe_session_id: 'cs_pack_1', amount_cents: 299, status: 'paid' })
     expect((await getSessionView(t.deps, U1, t.sessionId)).generations!.allowance).toMatchObject({ next: 'paid', paidUnits: 6 })
     t.state.respond = async () => ({ status: 200, json: { result: { ok: false, fatal_error: 'nb2_failed' } } })
-    const bad = await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(7), mode: 'new' })
+    const bad = await startGeneration(t.deps, U1, t.sessionId, { productId: 'matted:8x12', idempotencyKey: key(7), mode: 'new' })
     expect(bad.generation.status).toBe('failed'); expect(bad.session.generations!.allowance.paidUnits).toBe(6)
     t.state.respond = null
-    for (let i = 8; i <= 13; i++) expect((await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(i), mode: 'new' })).generation.kind).toBe('paid')
+    for (let i = 8; i <= 13; i++) expect((await startGeneration(t.deps, U1, t.sessionId, { productId: i <= 10 ? 'matted:8x12' : 'matted:12x18', idempotencyKey: key(i), mode: 'new' })).generation.kind).toBe('paid')      // the failed one did not count as a version
     expect(t.store.packs[0].status).toBe('consumed')
-    await expect(startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(14), mode: 'new' })).rejects.toMatchObject({ code: 'payment_required' })
+    await expect(startGeneration(t.deps, U1, t.sessionId, { productId: 'matted:16x24', idempotencyKey: key(14), mode: 'new' })).rejects.toMatchObject({ code: 'payment_required' })
   })
   it('the account limits survive deleting the project: the same photograph cannot be reset', async () => {
     const t = await ready()
-    for (let i = 1; i <= 6; i++) await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(i), mode: 'new' })
+    for (let i = 1; i <= 6; i++) await startGeneration(t.deps, U1, t.sessionId, { productId: i % 2 ? 'fine_art:12x18' : 'fine_art:12x12', idempotencyKey: key(i), mode: 'new' })
     await deleteSessionNow(t.deps, U1, t.sessionId)
     const v2 = await createSession(t.deps, { userId: U1, imageB64: await photo() })                    // the same photograph again
     await chooseEffect(t.deps, U1, v2.sessionId, effectOf())

@@ -82,7 +82,30 @@ export function mugPanelRectsFor(shape: MugComposition, scale = 1): Rect[] {
 export const MUG_SINGLE_PANEL = 'mug_single_panel' as const              // version 1: 910 / 900 x 600 panels. Frozen: compositions, orders and print jobs recorded with it keep these dimensions.
 export const MUG_SINGLE_PANEL_V2 = 'mug_single_panel_v2' as const        // version 2 (2026-10-25, the approved larger coverage): 1034 square / 1122 x 748 landscape. Every NEW mug composition.
 export const MUG_TWO_FACE = 'mug_two_face' as const
-export type MugLayout = typeof MUG_SINGLE_PANEL | typeof MUG_SINGLE_PANEL_V2 | typeof MUG_TWO_FACE
+/**
+ * version 3 (2026-10-29, the validated direct 21:9 generation): ONE panoramic picture is the WHOLE 2670 x 1110 GLOBAL-MUG-W file, rolled sideways (a circle) so its subjects sit on the face a right-handed mug
+ * shows. Nothing is panelled, duplicated, mirrored, blurred or extended. No unprinted band is assumed (the lab's top and bottom coverage is unverified for this SKU: the generation itself leaves a margin, the
+ * artwork takes 95% of its height) and no handle clearance or full 360-degree coverage is assumed. Every NEW product-first mug composition; earlier layouts stay frozen on the records made in them.
+ */
+export const MUG_PANORAMA = 'mug_panorama_21x9' as const
+export type MugLayout = typeof MUG_SINGLE_PANEL | typeof MUG_SINGLE_PANEL_V2 | typeof MUG_TWO_FACE | typeof MUG_PANORAMA
+export const isMugPanoramaLayout = (l: unknown): l is typeof MUG_PANORAMA => l === MUG_PANORAMA
+/** The whole lab file is the picture. */
+export const MUG_PANORAMA_SHAPE = { w: MUG.wrap.w, h: MUG.wrap.h } as const
+export const MUG_PANORAMA_ASPECT = MUG_PANORAMA_SHAPE.w / MUG_PANORAMA_SHAPE.h
+/** Whether a picture is the panorama's shape (within 0.3%). */
+export const isMugPanoramaShape = (w: number, h: number): boolean => w > 0 && h > 0 && Math.abs(w / h / MUG_PANORAMA_ASPECT - 1) <= 0.003
+export type MugPanoramaPlacement = ReturnType<typeof mugPanoramaPlacement>
+/** What a panorama composition's plan records, so approval, the cart, checkout and manufacturing all see the same layout and placement. */
+export function mugPanoramaPlacement() {
+  const s = MUG.mockupScale, W = Math.round(MUG.wrap.w * s), H = Math.round(MUG.wrap.h * s)
+  return {
+    layout: MUG_PANORAMA, layoutVersion: 3, composition: 'panorama' as const, orientation: 'panorama' as const, face: 'front' as const, handle: 'right' as const,
+    pictureCenterFileX: MUG.fullWrap.subjectX, rollPx: MUG.fullWrap.rollPx, filePx: { w: MUG.wrap.w, h: MUG.wrap.h }, viewPx: { w: W, h: H },
+    /** The picture, whole, in the lab file (every pixel) and in the 1335 x 555 view (the roll that puts the visible face in the middle cancels the picture's own, so the view IS the picture). */
+    rectPx: { x: 0, y: 0, w: MUG.wrap.w, h: MUG.wrap.h }, viewRectPx: { x: 0, y: 0, w: W, h: H },
+  }
+}
 export type MugSingleLayout = typeof MUG_SINGLE_PANEL | typeof MUG_SINGLE_PANEL_V2
 export const isMugSingleLayout = (l: unknown): l is MugSingleLayout => l === MUG_SINGLE_PANEL || l === MUG_SINGLE_PANEL_V2
 /** The picture each layout version shows (design placements inside the existing printable file, not manufacturer-certified handle clearances). */

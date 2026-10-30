@@ -28,6 +28,7 @@
 //   - The result object preserves shape parity with Groups (per_figure_scores
 //     is a length-1 array) for frontend symmetry.
 
+import { MUG_PANORAMA_REQUEST, mugPanoramaPrompt } from '../shared/mug-panorama'
 import { buildPortraitsPrompt } from './portraits-prompt'
 import { hasBody, buildEffectPrompt } from './portraits-bodies'
 import { POSE_PHRASE, DEFAULT_POSE, isPoseId, STYLE_REF_CLAUSE } from './portraits-shared'
@@ -199,11 +200,12 @@ export async function generatePortraitsRender(
   const lastMatchStrategy: 'embedding' | 'positional' | 'manual' | 'fallback' = 'fallback'
 
   // ─── ATTEMPT LOOP ────────────────────────────────────────────
-  for (let attemptIdx = 1; attemptIdx <= MAX_ATTEMPTS; attemptIdx++) {
+  const maxAttempts = req.mug_panorama ? MUG_PANORAMA_REQUEST.maxAttempts : MAX_ATTEMPTS        // the mug panorama is ONE NB2.1 call: a below-bar likeness is recorded, never regenerated
+  for (let attemptIdx = 1; attemptIdx <= maxAttempts; attemptIdx++) {
 
     const attemptT0 = Date.now()
     console.log(
-      `[portraits] attempt ${attemptIdx}/${MAX_ATTEMPTS} ` +
+      `[portraits] attempt ${attemptIdx}/${maxAttempts} ` +
       `style=${styleId} preset=${presetId} location=${locationId}`,
     )
 
@@ -261,8 +263,10 @@ export async function generatePortraitsRender(
     const prompt = styleRefs.length > 0
       ? `${framed}\n\n${STYLE_REF_CLAUSE}`
       : framed
+    // The mug panorama: the unchanged effect prompt (bronze corrected) plus the approved modifier is what NB2.1 is sent and what is recorded.
+    const sentPrompt = req.mug_panorama ? mugPanoramaPrompt('portraits', presetId, prompt) : prompt
 
-    finalPromptUsed = prompt
+    finalPromptUsed = sentPrompt
 
     console.log(
       `[portraits/prompt] src=${promptFromBody ? 'bodies' : 'legacy'} pose=${poseId} ` +
@@ -276,18 +280,19 @@ export async function generatePortraitsRender(
     let imageB64: string
     try {
       imageB64 = await callNB2({
-        prompt,
+        prompt:              sentPrompt,
         sourceImageB64:      req.source_image_b64,
         additionalImagesB64: req.additional_images_b64 || [],
         styleReferenceB64s:  styleRefs,
-        aspectRatio,
+        aspectRatio:         req.mug_panorama ? MUG_PANORAMA_REQUEST.aspect : aspectRatio,
+        ...(req.mug_panorama ? { resolution: MUG_PANORAMA_REQUEST.resolution } : {}),
         replicateApiToken:   input.replicateApiToken,
       })
     } catch (e: any) {
       const msg = e?.message || `${pipeline.generator} generate failed`
       console.error(`[portraits] attempt ${attemptIdx} ${pipeline.generator} failed: ${msg}`)
       return buildFatalResult({
-        msg, prompt, styleId, presetId, locationId,
+        msg, prompt: sentPrompt, styleId, presetId, locationId,
         refineDecision, attempts, t0,
       })
     }
@@ -350,7 +355,7 @@ export async function generatePortraitsRender(
 
     const attempt: PortraitsAttempt = {
       attempt:           attemptIdx,
-      prompt_used:       prompt,
+      prompt_used:       sentPrompt,
       duration_ms:       Date.now() - attemptT0,
       per_figure_scores: perFigureScore ? [perFigureScore] : undefined,
       caricature_score:  caricatureScore,
@@ -359,7 +364,7 @@ export async function generatePortraitsRender(
     }
     attempts.push(attempt)
 
-    if (evalPassed || attemptIdx === MAX_ATTEMPTS) {
+    if (evalPassed || attemptIdx === maxAttempts) {
       finalImageB64 = imageB64
       console.log(`[portraits] attempt ${attemptIdx} ${evalPassed ? 'PASSED' : 'EXHAUSTED'} — ${evalReason}`)
       break
@@ -480,6 +485,8 @@ export async function callNB2(input: {
   additionalImagesB64: string[]
   styleReferenceB64s:  string[]
   aspectRatio:         string
+  /** NB2.1's resolution tier ('1K'); absent = the model's default, exactly as before. */
+  resolution?:         string
   replicateApiToken:   string
 }): Promise<string> {
 
@@ -507,6 +514,7 @@ export async function callNB2(input: {
       prompt:        input.prompt,
       image_input:   imageInput,
       aspect_ratio:  input.aspectRatio,
+      ...(input.resolution ? { resolution: input.resolution } : {}),
       output_format: 'jpg',
     },
   }

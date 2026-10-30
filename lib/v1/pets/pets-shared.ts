@@ -251,6 +251,8 @@ export interface PetsGenerateRequest {
   adaptation?:            'favorite'
   /** Server-internal (Gift Wizard INITIAL previews): skip the Stage 3 Stability outpaint, so the stored original is exactly what the model returned. Absent: unchanged. */
   skip_outpaint?:         boolean
+  /** Server-internal (Gift Wizard mug): the direct 21:9 panorama (shared/mug-panorama.ts): the effect prompt plus the approved modifier, ONE NB2.1 call at 21:9 and 1K. */
+  mug_panorama?:          boolean
   refinements?:           PetsRefinements
   notes?:                 string
   refinement_tweak?:      string

@@ -13,15 +13,20 @@ import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 import { allProducts, type CanonicalProduct } from '../print/catalog'
 import { generationAspectFor, supportsFavoriteReference } from './aspects'
-import { MUG_COMPOSITIONS, MUG_SINGLE_PANEL_SHAPES, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugSinglePanelPlacement, type MugComposition, type MugSingleLayout } from '../print/production-profiles'
+import { MUG_COMPOSITIONS, MUG_PANORAMA, MUG_PANORAMA_ASPECT, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_SHAPES, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugPanoramaPlacement, mugSinglePanelPlacement, type MugComposition, type MugSingleLayout } from '../print/production-profiles'
+import { MUG_PANORAMA_REQUEST } from '../shared/mug-panorama'
 import { liveEffectIds } from './effects'
-import { MAX_CONFORM_CROP, STORAGE } from './policy'
-import { GiftError, fromStoreError, generateGated, generationViewOf, getSessionView, owned, type GiftDeps } from './service'
+import { MAX_CONFORM_CROP, MAX_GENERATION_VERSIONS, STORAGE } from './policy'
+import { GiftError, fromStoreError, generateGated, generationViewOf, getSessionView, owned, setLines, type GiftDeps } from './service'
 import { finalizedAt, type CompositionRec, type SessionRec } from './store'
 import type { GenerationRec } from './generation-store'
 import type { GenerationView, GiftLine, SessionView } from './types'
 
 const IDEMPOTENCY = /^[\w.:-]{8,80}$/
+/** The long edge of the artwork-selection preview (the comparison picture of a version): about 480 to 640 px, watermarked. */
+export const SELECTION_PREVIEW_PX = 640
+/** The long edge of the large watermarked view of a version (the same class as a product mockup: about 1000 to 1200 px). */
+export const LARGE_PREVIEW_PX = 1200
 const now = (deps: GiftDeps) => (deps.clock ?? Date.now)()
 
 export async function chooseEffect(deps: GiftDeps, userId: string, sessionId: string, effectId: unknown): Promise<SessionView> {
@@ -37,24 +42,29 @@ export async function chooseEffect(deps: GiftDeps, userId: string, sessionId: st
  * The shape of the picture a generation for this product must have: the product's picture area, except the mug, whose picture is a SQUARE or LANDSCAPE panel the customer chooses
  * (`composition`, default square). The 21:9 full wrap is not used.
  */
-export function generationShapeOf(p: CanonicalProduct, composition?: MugComposition | null): { w: number; h: number } {
-  return p.family === 'mug' ? MUG_SINGLE_PANEL_SHAPES[MUG_SINGLE_PANEL_V2][composition ?? 'square'] : p.requirements.picturePx
+export function generationShapeOf(p: CanonicalProduct, composition?: MugGenComposition | null): { w: number; h: number } {
+  if (p.family !== 'mug') return p.requirements.picturePx
+  return composition === 'panorama' ? MUG_PANORAMA_SHAPE : MUG_SINGLE_PANEL_SHAPES[MUG_SINGLE_PANEL_V2][composition ?? 'square']
 }
-export const generationAspectOf = (p: CanonicalProduct, composition?: MugComposition | null): number => { const s = generationShapeOf(p, composition); return Math.round((s.w / s.h) * 1e6) / 1e6 }
-/** Same shape = same composition = shared among products: 'a667' is 2:3, 'a1000' square, 'a1500' 3:2 (a mug panel and a print of the same shape share one generation). */
-export const geometryKeyOf = (p: CanonicalProduct, composition?: MugComposition | null): string => 'a' + Math.round(generationAspectOf(p, composition) * 1000)
-/** Every geometry key a product can be made in: one for most products, the three panels for the mug. */
-export const geometryKeysOf = (p: CanonicalProduct): string[] => (p.family === 'mug' ? MUG_COMPOSITIONS.map(c => geometryKeyOf(p, c)) : [geometryKeyOf(p)])
+export const generationAspectOf = (p: CanonicalProduct, composition?: MugGenComposition | null): number => { const s = generationShapeOf(p, composition); return Math.round((s.w / s.h) * 1e6) / 1e6 }
+/** Same shape = same composition = shared among products: 'a667' is 2:3, 'a1000' square, 'a1500' 3:2 (a mug panel and a print of the same shape share one generation); 'a2405' is the 21:9 mug panorama. */
+export const geometryKeyOf = (p: CanonicalProduct, composition?: MugGenComposition | null): string => 'a' + Math.round(generationAspectOf(p, composition) * 1000)
+/** Every geometry key a product can be made in: one for most products; for the mug the 21:9 panorama (every new generation) and the two single panels (generations and orders made before it, kept valid). */
+export const geometryKeysOf = (p: CanonicalProduct): string[] => (p.family === 'mug' ? MUG_GEN_COMPOSITIONS.map(c => geometryKeyOf(p, c)) : [geometryKeyOf(p)])
+/** The shapes a mug generation can have: the panorama is the only one a NEW generation is made in; the panels exist for records made before it. */
+export const MUG_GEN_COMPOSITIONS = ['panorama', ...MUG_COMPOSITIONS] as const
+export type MugGenComposition = typeof MUG_GEN_COMPOSITIONS[number]
 /** Which mug panel a stored generation (by its geometry key) is; null for any other product. */
 /** What a mug generation's composition plan records, so approval, cart, checkout and manufacturing all see the same layout, orientation and placement. */
-export function mugPlanFields(p: CanonicalProduct, key: string, layout: MugSingleLayout = MUG_SINGLE_PANEL_V2) {
+export function mugPlanFields(p: CanonicalProduct, key: string, layout: MugSingleLayout | typeof MUG_PANORAMA = MUG_SINGLE_PANEL_V2) {
   const composition = compositionOfKey(p, key) ?? 'square'
-  return { layout, composition, placement: mugSinglePanelPlacement(composition, layout) }
+  if (composition === 'panorama') return { layout: MUG_PANORAMA, composition, placement: mugPanoramaPlacement() }        // the 21:9 panorama is its own layout; an older single-panel layout is never combined with it
+  return { layout: layout === MUG_PANORAMA ? MUG_SINGLE_PANEL_V2 : layout, composition, placement: mugSinglePanelPlacement(composition, layout === MUG_PANORAMA ? MUG_SINGLE_PANEL_V2 : layout) }
 }
-export const compositionOfKey = (p: CanonicalProduct, key: string): MugComposition | null => (p.family === 'mug' ? MUG_COMPOSITIONS.find(c => geometryKeyOf(p, c) === key) ?? null : null)
+export const compositionOfKey = (p: CanonicalProduct, key: string): MugGenComposition | null => (p.family === 'mug' ? MUG_GEN_COMPOSITIONS.find(c => geometryKeyOf(p, c) === key) ?? null : null)
 
 /** The product's picture shape as the smallest whole-number ratio (2400 x 3600 -> 2 x 3), the grid an exact picture lands on. */
-export function gridOf(p: CanonicalProduct, composition?: MugComposition | null): { w: number; h: number } {
+export function gridOf(p: CanonicalProduct, composition?: MugGenComposition | null): { w: number; h: number } {
   const { w, h } = generationShapeOf(p, composition)
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
   const d = gcd(w, h) || 1
@@ -68,10 +78,11 @@ const purchasable = (p: CanonicalProduct) => p.status === 'launch' && p.retailCe
  * The exact picture a generation for this product must be, or null when the series cannot make that shape without extending. Pure.
  * `aspect` is the ratio requested from the model (a ratio the series' route admits that is within MAX_CONFORM_CROP of the product's shape).
  */
-export function generationTargetFor(p: CanonicalProduct, series: SessionRec['series'], peopleCount: number | null, composition?: MugComposition | null): { geometryKey: string; targetAspect: number; aspect: string; composition: MugComposition | null } | null {
+export function generationTargetFor(p: CanonicalProduct, series: SessionRec['series'], peopleCount: number | null, composition?: MugGenComposition | null): { geometryKey: string; targetAspect: number; aspect: string; composition: MugGenComposition | null } | null {
   if (!series) return null
-  // The mug without a stated composition takes the first one the series can make (square, then landscape): Groups allow different ratios at different head counts.
-  if (p.family === 'mug' && !composition) { for (const c of MUG_COMPOSITIONS) { const t = generationTargetFor(p, series, peopleCount, c); if (t) return t } return null }
+  // The mug without a stated composition is the 21:9 panorama: ONE direct NB2.1 request at 21:9 (the shape every series can be asked for), trimmed by a sliver to the lab file's 2670 x 1110. The two
+  // single panels exist for generations made before it: they are still resolved when stated (a correction keeps the shape the line has), and a NEW request is not accepted for them (startGeneration).
+  if (p.family === 'mug' && (!composition || composition === 'panorama')) return { geometryKey: geometryKeyOf(p, 'panorama'), targetAspect: MUG_PANORAMA_ASPECT, aspect: MUG_PANORAMA_REQUEST.aspect, composition: 'panorama' }
   const c = p.family === 'mug' ? composition! : null
   const target = generationAspectOf(p, c)
   const gen = generationAspectFor(series, peopleCount, target)
@@ -124,12 +135,17 @@ export async function startGeneration(deps: GiftDeps, userId: string, sessionId:
   const p = productOf(req.productId)
   if (!p || !purchasable(p)) throw new GiftError('product_not_available')
   if (!rec.series) throw new GiftError('unsupported_subject')
-  if (req.composition !== undefined && req.composition !== null && (p.family !== 'mug' || !(MUG_COMPOSITIONS as readonly unknown[]).includes(req.composition))) throw new GiftError('invalid_composition', p.family === 'mug' ? { supported: [...MUG_COMPOSITIONS] } : undefined)
-  const t = generationTargetFor(p, rec.series, rec.analysis.peopleCount ?? null, (req.composition as MugComposition | undefined) ?? null)
+  // The mug is generated once, directly, as the 21:9 panorama. 'panorama' (or nothing) is the only composition a new request may name; the old square and landscape panels are not made any more.
+  if (req.composition !== undefined && req.composition !== null && (p.family !== 'mug' || req.composition !== 'panorama')) throw new GiftError('invalid_composition', p.family === 'mug' ? { supported: ['panorama'] } : undefined)
+  const t = generationTargetFor(p, rec.series, rec.analysis.peopleCount ?? null, (req.composition as MugGenComposition | undefined) ?? null)
   if (!t) throw new GiftError('product_aspect_unsupported')
   const existing = await deps.store.listGenerations(rec.id).catch(e => fromStoreError(e))
   const repeat = existing.find(g => g.idempotency_key === req.idempotencyKey)
   if (!repeat && finalizedAt(rec)) throw new GiftError('order_not_awaiting_artwork')
+  // VARIATIONS (Gift Shop photo sessions only): another version of the same picture. An owned (Collection) artwork has none; and at most MAX_GENERATION_VERSIONS exist per picture shape (the database enforces the same
+  // limit under the session lock, so two requests at once cannot make another).
+  if (!repeat && mode === 'new' && rec.collection_preview_id) throw new GiftError('variations_not_available')
+  if (!repeat && mode === 'new' && versionsOf(existing, t.geometryKey).length >= MAX_GENERATION_VERSIONS) throw new GiftError('version_limit', { max: MAX_GENERATION_VERSIONS, used: versionsOf(existing, t.geometryKey).length })
   if (!repeat && mode === 'reuse_or_generate') {
     // The same effect at the same picture shape is the same composition need: hand back what already exists (delivered, or in progress) and spend nothing.
     const anchor = rec.artwork_preview_id ? (await deps.store.listBatches(rec.id)).flatMap(b => b.previews).find(x => x.id === rec.artwork_preview_id) : null
@@ -141,9 +157,13 @@ export async function startGeneration(deps: GiftDeps, userId: string, sessionId:
   return runGeneration(deps, userId, rec, r!.generation, r!.reused)
 }
 
+/** The versions of one picture shape of a session, oldest first: every generation of it that is not failed (pending and generating ones count: they will be versions) and is not the one free post-purchase correction. */
+export const versionsOf = (all: GenerationRec[], geometryKey: string): GenerationRec[] =>
+  all.filter(g => g.geometry_key === geometryKey && g.status !== 'failed' && g.kind !== 'correction').sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+
 async function outcome(deps: GiftDeps, userId: string, rec: SessionRec, g: GenerationRec, reused: boolean): Promise<GenerationOutcome> {
   const fresh = (await deps.store.getGeneration(rec.id, g.id)) ?? g
-  const view = await generationViewOf(deps, fresh)
+  const view = await generationViewOf(deps, fresh, undefined, { all: await deps.store.listGenerations(rec.id).catch(() => [fresh]), lines: rec.lines })
   const session = await getSessionView(deps, userId, rec.id)
   const done = fresh.status === 'ready'
   return { status: done ? 'ok' : 'partial', generation: view, reused, session, ...(done || fresh.status === 'failed' ? {} : { retryAfterSeconds: 5 }) }
@@ -171,7 +191,8 @@ async function renderGeneration(deps: GiftDeps, rec: SessionRec, g: GenerationRe
       if (m) referenceB64 = m.toString('base64')
     }
     const t0 = now(deps)
-    const out = await generateGated(deps, { series: rec.series, sourceB64: source.toString('base64'), effectId: g.effect_id, aspect: g.aspect, userId: rec.user_id, peopleCount: rec.analysis.peopleCount ?? null, exactAspect: true, ...(referenceB64 ? { referenceB64 } : {}) })
+    const panorama = p.family === 'mug' && compositionOfKey(p, g.geometry_key) === 'panorama'          // the 21:9 mug: ONE direct NB2.1 request at 21:9 and 1K (shared/mug-panorama.ts), nothing generated before or after it
+    const out = await generateGated(deps, { series: rec.series, sourceB64: source.toString('base64'), effectId: g.effect_id, aspect: g.aspect, userId: rec.user_id, peopleCount: rec.analysis.peopleCount ?? null, exactAspect: true, ...(panorama ? { mugPanorama: true } : {}), ...(referenceB64 ? { referenceB64 } : {}) })
     // The customer may have cancelled while the model worked: the result is then discarded and nothing is stored.
     const live = await deps.store.getSession(rec.id, rec.user_id).catch(() => rec)
     if (!live || live.status !== 'active') { await deps.store.failGeneration(g.id, g.user_id, 'session_gone').catch(() => {}); return }
@@ -186,12 +207,20 @@ async function renderGeneration(deps: GiftDeps, rec: SessionRec, g: GenerationRe
     const png = await (fit.resize ? sharp(await cropped.png().toBuffer()).resize(fit.resize.width, fit.resize.height, { fit: 'fill', kernel: 'lanczos3' }) : cropped).png().toBuffer({ resolveWithObject: true })
     const sha = createHash('sha256').update(png.data).digest('hex')
     const masterPath = STORAGE.master(rec.id, g.id, 'png'), previewPath = STORAGE.preview(rec.id, g.id)
-    const marked = await deps.watermark(png.data.toString('base64'))                       // throws rather than return an unmarked image
+    // The large view (product-mockup class): the long edge LARGE_PREVIEW_PX at most, watermarked after the reduction. The customer is never given more resolution than that before paying; the clean master is private.
+    const large = await sharp(png.data).resize({ width: LARGE_PREVIEW_PX, height: LARGE_PREVIEW_PX, fit: 'inside', withoutEnlargement: true }).png().toBuffer()
+    const marked = await deps.watermark(large.toString('base64'))                          // throws rather than return an unmarked image
+    // The small comparison picture (artwork-selection class): the long edge SELECTION_PREVIEW_PX, watermarked after the reduction so the mark is as large relative to it as on the big one. Derived from the clean master; the master itself is private.
+    const small = await sharp(png.data).resize({ width: SELECTION_PREVIEW_PX, height: SELECTION_PREVIEW_PX, fit: 'inside', withoutEnlargement: true }).png().toBuffer()
+    const selectionMarked = await deps.watermark(small.toString('base64'))
+    const selectionPath = STORAGE.selection(rec.id, g.id)
     await deps.storage.put(masterPath, png.data, 'image/png'); files.push(masterPath)
     await deps.storage.put(previewPath, marked, 'image/jpeg'); files.push(previewPath)
+    await deps.storage.put(selectionPath, selectionMarked, 'image/jpeg'); files.push(selectionPath)
     const record = {
       ...(out.generation ?? {}), productId: p.productId, geometryKey: g.geometry_key, requestedAspect: g.aspect, targetAspect: generationAspectOf(p, comp), durationMs: now(deps) - t0,
       conform: { method: fit.method, trimFraction: fit.trimFraction, crop: fit.crop, ...(fit.resize ? { resampledTo: fit.resize } : {}), from: { width: md.width, height: md.height } }, referenced: !!referenceB64,
+      selectionPreviewPath: selectionPath, ...(panorama ? { mugPanorama: { aspect: MUG_PANORAMA_REQUEST.aspect, resolution: MUG_PANORAMA_REQUEST.resolution, layout: MUG_PANORAMA } } : {}),
     }
     const stored = await deps.store.completeGeneration(g.id, g.user_id, { master_path: masterPath, preview_path: previewPath, width: png.info.width, height: png.info.height, sha256: sha, record })
     if (!stored) await deps.storage.remove(files).catch(() => {})                         // the project was deleted between the check and now: leave nothing behind
@@ -204,18 +233,51 @@ async function renderGeneration(deps: GiftDeps, rec: SessionRec, g: GenerationRe
 export async function listGenerations(deps: GiftDeps, userId: string, sessionId: string): Promise<{ generations: GenerationView[]; session: SessionView }> {
   const rec = await owned(deps, userId, sessionId)
   const items = await deps.store.listGenerations(rec.id).catch(e => fromStoreError(e))
-  return { generations: await Promise.all(items.map(g => generationViewOf(deps, g))), session: await getSessionView(deps, userId, rec.id) }
+  return { generations: await Promise.all(items.map(g => generationViewOf(deps, g, undefined, { all: items, lines: rec.lines }))), session: await getSessionView(deps, userId, rec.id) }
 }
 export async function getGeneration(deps: GiftDeps, userId: string, sessionId: string, generationId: string): Promise<GenerationView> {
   const rec = await owned(deps, userId, sessionId)
   const g = await deps.store.getGeneration(rec.id, generationId).catch(e => fromStoreError(e))
   if (!g) throw new GiftError('generation_not_found')
-  return generationViewOf(deps, g)
+  return generationViewOf(deps, g, undefined, { all: await deps.store.listGenerations(rec.id).catch(() => [g]), lines: rec.lines })
 }
 export async function acceptGeneration(deps: GiftDeps, userId: string, sessionId: string, generationId: string): Promise<{ generation: GenerationView; session: SessionView }> {
   const rec = await owned(deps, userId, sessionId)
   try { await deps.store.acceptGeneration(rec.id, userId, generationId) } catch (e) { fromStoreError(e) }
   return { generation: await getGeneration(deps, userId, sessionId, generationId), session: await getSessionView(deps, userId, rec.id) }
+}
+
+/**
+ * APPROVE & ADD TO CART: the ONE customer action for "this is the picture, this is the product". It composes the operations that already exist, and adds no state of its own:
+ *   1. acceptGeneration     the chosen version is accepted (idempotent; a failed or unfinished version cannot be)
+ *   2. setLines             the line for this product is upserted with generationId bound (the line is found by lineId, else by product, so submitting twice never makes a second line)
+ *   3. bindGenerationLines  (inside setLines) the accepted version becomes the line's APPROVED composition, pinned by sha256, size, frame colour and layout; a different version, size, finish or
+ *                           product SUPERSEDES the earlier approval (history kept), and nothing is generated when the customer switches between versions that exist.
+ * Nothing is paid, finalized or released to manufacturing here: payment and the existing final approval are unchanged. Refused with lines_locked once an order exists.
+ */
+export interface AddToCartRequest { productId: unknown; lineId?: unknown; copies?: unknown; frameColor?: unknown; acceptFinish?: unknown }
+export async function addGenerationToCart(deps: GiftDeps, userId: string, sessionId: string, generationId: string, req: AddToCartRequest): Promise<{ generation: GenerationView; session: SessionView; line: GiftLine; changed: boolean }> {
+  const rec = await owned(deps, userId, sessionId)
+  if (rec.order_id) throw new GiftError('lines_locked')
+  const p = productOf(req?.productId); if (!p || !purchasable(p)) throw new GiftError('product_not_available')
+  if (req.lineId !== undefined && req.lineId !== null && (typeof req.lineId !== 'string' || !/^[\w-]{1,40}$/.test(req.lineId))) throw new GiftError('invalid_lines')
+  const g = await deps.store.getGeneration(rec.id, generationId).catch(e => fromStoreError(e))
+  if (!g) throw new GiftError('generation_not_found')
+  if (g.status !== 'ready') throw new GiftError('generation_not_ready')
+  const target = (typeof req.lineId === 'string' ? rec.lines.find(l => l.lineId === req.lineId) : undefined) ?? rec.lines.find(l => l.productId === p.productId)
+  if (target && target.productId !== p.productId) throw new GiftError('cart_line_conflict')          // a line keeps its product: to change the product, add that product (the old line stays until the client removes it)
+  const lineId = target?.lineId ?? (typeof req.lineId === 'string' ? req.lineId : ('p-' + p.productId.replace(/[^\w-]/g, '_')).slice(0, 40))
+  const copies = req.copies === undefined || req.copies === null ? target?.copies ?? 1 : req.copies
+  const frameColor = (typeof req.frameColor === 'string' ? req.frameColor : undefined) ?? target?.frameColor
+  const line = { lineId, productId: p.productId, copies, ...(frameColor ? { frameColor } : {}), generationId } as GiftLine & { acceptFinish?: boolean }
+  // The request itself is the customer's explicit statement of the finish for this picture.
+  ;(line as { acceptFinish?: boolean }).acceptFinish = true
+  const others = rec.lines.filter(l => l.lineId !== lineId)
+  await acceptGeneration(deps, userId, sessionId, generationId)          // before the cart is touched: an unfinished or failed version stops here and nothing changes
+  const session = await setLines(deps, userId, sessionId, [...others, line])
+  const saved = session.lines.find(l => l.lineId === lineId)!
+  const changed = !target || target.generationId !== saved.generationId || target.copies !== saved.copies || (target.frameColor ?? null) !== (saved.frameColor ?? null)
+  return { generation: await getGeneration(deps, userId, sessionId, generationId), session, line: saved, changed }
 }
 
 // ── the cart: an accepted generation IS the line's approved composition ───────────────────────────────────────────────────────────────────────────

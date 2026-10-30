@@ -18,6 +18,7 @@ import { styleIdForPreset } from '@/lib/store/portraits-style-lookup'
 import { analyzeUploadRouting } from '@/lib/shared/upload-routing'
 import { detectFaceVisibility } from '@/lib/v1/portraits/portraits-refine'
 import { analyzeSourceSet } from '@/lib/v1/groups/groups-refine'
+import { GROUPS_DEFAULT_FORMATS, GROUPS_EFFECTS, groupsFormatAllowed } from '@/lib/v1/groups/groups-effects'
 import { groupsAgeDecision, groupsAgeEvidence, MAX_SUBJECTS, MIN_SUBJECTS } from '@/lib/v1/groups/groups-shared'
 import { bakeFoyerWatermark } from '@/lib/v1/foyer/foyer-watermark'
 import { supabaseGiftStore } from './store'
@@ -29,6 +30,7 @@ import type { ConciergePort } from './refund'
 import type { CollectionPort, GiftDeps, GiftStorage, SourceAnalysis } from './service'
 import type { GenerationRecord, Series } from './types'
 import { INITIAL_PREVIEW_MAX_ATTEMPTS } from './policy'
+import { MUG_PANORAMA_REQUEST } from '../shared/mug-panorama'
 
 export function supabaseGiftStorage(db: any = supabaseAdmin): GiftStorage {
   const bucket = () => db.storage.from(PREVIEW_BUCKET)
@@ -70,12 +72,29 @@ export async function analyzeSource({ b64 }: { b64: string; bytes: Buffer }): Pr
   }
 }
 
-export interface GenerateInput { series: 'portraits' | 'pets' | 'groups'; sourceB64: string; effectId: string; aspect: string; peopleCount: number | null; productComposition?: boolean; exactAspect?: boolean; referenceB64?: string }
+export interface GenerateInput { series: 'portraits' | 'pets' | 'groups'; sourceB64: string; effectId: string; aspect: string; peopleCount: number | null; productComposition?: boolean; exactAspect?: boolean; referenceB64?: string
+  /** The mug: the direct 21:9 panorama (shared/mug-panorama.ts). `aspect` is then '21:9' for every series; Groups still name the framing their effect and head count allow. */
+  mugPanorama?: boolean }
+
+/** The framing a Groups effect is generated with for a mug panorama: the first of its own formats its head count allows (the experiment's rule). The 21:9 shape itself is requested from NB2.1 separately. */
+export function groupsMugFormat(effectId: string, peopleCount: number | null): string {
+  const formats = ((GROUPS_EFFECTS as Record<string, { formats?: readonly string[] }>)[effectId]?.formats ?? GROUPS_DEFAULT_FORMATS) as readonly string[]
+  return formats.find(f => groupsFormatAllowed(peopleCount ?? 0, f as never)) ?? formats[0]
+}
 
 /** The request body for the series' generate route. Pure, so tests pin exactly what is sent. */
 export function generateBody(i: GenerateInput, groupsReference: boolean = GROUPS_FAVORITE_REFERENCE_ENABLED): Record<string, unknown> {
   // The approved artwork rides as the SECOND image. Groups send it through their own internal field, and only when enabled (aspects.ts).
   const ref = i.referenceB64 && i.series !== 'groups' ? { additional_images_b64: [i.referenceB64], adaptation: 'favorite' as const } : {}
+  if (i.mugPanorama) {
+    // ONE panoramic generation, exactly what the experiment ran: the effect's own request plus the internal mug_panorama flag. No outpaint, no second pass.
+    return i.series === 'groups'
+      ? { source_image_b64: i.sourceB64, effect_id: i.effectId, format: groupsMugFormat(i.effectId, i.peopleCount), ...(i.peopleCount ? { subject_count: i.peopleCount } : {}), skip_outpaint: true, mug_panorama: true,
+          ...(groupsReference && i.referenceB64 ? { favorite_reference_b64: i.referenceB64, adaptation: 'favorite' as const } : {}) }
+      : i.series === 'pets'
+        ? { source_image_b64: i.sourceB64, style_id: 'realistic', preset_id: i.effectId, action_id: 'as_photographed', aspect_ratio: MUG_PANORAMA_REQUEST.aspect, scale: 'close_up', skip_outpaint: true, mug_panorama: true, ...ref }
+        : { source_image_b64: i.sourceB64, style_id: styleIdForPreset(i.effectId), preset_id: i.effectId, skip_redirect: true, framing: 'bust', scale: 'close_up', output_aspect_ratio: MUG_PANORAMA_REQUEST.aspect, product_composition: true, mug_panorama: true, ...ref }
+  }
   return i.series === 'groups'
     ? { source_image_b64: i.sourceB64, effect_id: i.effectId, format: i.aspect, ...(i.peopleCount ? { subject_count: i.peopleCount } : {}),
         // INITIAL previews only: no Stability margin outpaint (the stored original is what the model returned) and a lower cap on NB2 attempts. Compositions are unchanged.

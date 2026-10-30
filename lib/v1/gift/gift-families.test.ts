@@ -6,7 +6,7 @@ import sharp from 'sharp'
 import { createSession, type GiftDeps } from './service'
 import { memoryGiftStore } from './store'
 import { getProductAvailability } from './availability'
-import { conformTo, generationTargetFor, gridOf, startGeneration, chooseEffect } from './generations'
+import { conformTo, generationAspectOf, generationTargetFor, gridOf, startGeneration, chooseEffect } from './generations'
 import { allProducts, getProduct } from '../print/catalog'
 import { liveEffectIds } from './effects'
 import { MUG, CARD } from '../print/production-profiles'
@@ -40,11 +40,11 @@ describe('availability: exact blockers and configuration for the four families',
     expect(by('matted:8x12').configuration.fixedAttributes).toEqual({ color: 'black' }); expect(by('framed_canvas:12x18').configuration.fixedAttributes).toEqual({ color: 'black', wrap: 'MirrorWrap' })
     expect(by('card:7x5-gloss')).toMatchObject({ blockers: ['not_a_launch_candidate'], generation: { supported: false, reason: 'not_a_launch_candidate' } })
     // the generation each can have (Portraits): the ratio asked of NB2.1 and the sliver trimmed to reach the exact shape
-    expect(by('mug:11oz').generation).toMatchObject({ supported: true, requestedAspect: '1:1', trimFraction: 0 })          // the mug picture is a square or a landscape panel; the first supported is the square
-    expect(by('mug:11oz').configuration).toMatchObject({ layout: 'mug_single_panel_v2', generationPicturePx: { w: 1034, h: 1034 } })
-    expect((by('mug:11oz').generation as any).options.map((o: any) => [o.composition, o.supported, o.requestedAspect])).toEqual([['square', true, '1:1'], ['landscape', true, '3:2']])
-    expect((by('mug:11oz').generation as any).options.map((o: any) => o.placement.rectPx)).toEqual([{ x: 1552, y: 38, w: 1034, h: 1034 }, { x: 1508, y: 181, w: 1122, h: 748 }])          // the exact place of the one panel in the print file
-    expect((by('mug:11oz').generation as any).options.map((o: any) => o.placement.viewRectPx)).toEqual([{ x: 409, y: 19, w: 517, h: 517 }, { x: 387, y: 91, w: 561, h: 374 }])          // and in the 1335 x 555 view
+    expect(by('mug:11oz').generation).toMatchObject({ supported: true, requestedAspect: '21:9', geometryKey: 'a2405' }); expect((by('mug:11oz').generation as any).trimFraction).toBeLessThan(0.05)          // the mug is ONE direct 21:9 panorama, a sliver trimmed to the 2670 x 1110 file
+    expect(by('mug:11oz').configuration).toMatchObject({ layout: 'mug_panorama_21x9', generationPicturePx: { w: 2670, h: 1110 } })          // a product-first session makes the mug as the panorama: the whole 2670 x 1110 file
+    expect((by('mug:11oz').generation as any).options.map((o: any) => [o.composition, o.supported, o.requestedAspect])).toEqual([['panorama', true, '21:9']])
+    expect((by('mug:11oz').generation as any).options.map((o: any) => o.placement.rectPx)).toEqual([{ x: 0, y: 0, w: 2670, h: 1110 }])          // the whole print file is the picture
+    expect((by('mug:11oz').generation as any).options.map((o: any) => o.placement.viewRectPx)).toEqual([{ x: 0, y: 0, w: 1335, h: 555 }])          // and the whole 1335 x 555 view
     expect(by('framed_canvas:12x18').generation).toMatchObject({ supported: true, requestedAspect: '2:3', trimFraction: 0 })
     expect(by('card:7x5').generation).toMatchObject({ supported: true, requestedAspect: '3:4' }); expect((by('card:7x5').generation as any).trimFraction).toBeLessThan(0.06)
     expect(by('matted:12x18').generation).toMatchObject({ supported: true, requestedAspect: '9:16' }); expect((by('matted:12x18').generation as any).trimFraction).toBeLessThan(0.03)
@@ -56,7 +56,7 @@ describe('availability: exact blockers and configuration for the four families',
     const deps = rig('groups', 4); const v = await createSession(deps, { userId: U1, imageB64: await photo() })
     const a = await getProductAvailability(deps, U1, v.sessionId)
     const g = (id: string) => a.products.find(p => p.productId === id)!.generation
-    expect(g('mug:11oz')).toMatchObject({ supported: true, requestedAspect: '1:1' }); expect(((g('mug:11oz') as any).options as any[]).map(o => [o.composition, o.supported, o.requestedAspect])).toEqual([['square', true, '1:1'], ['landscape', true, '3:2']])          // four people: Groups allows 1:1 and 3:2
+    expect(g('mug:11oz')).toMatchObject({ supported: true, requestedAspect: '21:9' }); expect(((g('mug:11oz') as any).options as any[]).map(o => [o.composition, o.supported, o.requestedAspect])).toEqual([['panorama', true, '21:9']])          // the panorama names no Groups ratio: supported at any head count
     expect(g('framed_canvas:12x18')).toMatchObject({ supported: true, requestedAspect: '2:3' })
     expect((g('matted:12x18') as any).supported).toBe(false); expect(g('matted:12x18')).toMatchObject({ reason: 'no_ratio_within_bound_for_series' })          // 14% of the picture would have to be trimmed from the nearest Groups format: beyond the 10% bound
   })
@@ -73,16 +73,17 @@ describe('generation to print: the accepted picture is what the lab preparation 
     const checked: string[] = []
     for (const p of allProducts().filter(x => FAMILIES.includes(x.family) && x.disabledReason !== 'not_a_launch_candidate')) {
       const t = generationTargetFor(p, 'portraits', null); expect(t, p.productId).not.toBeNull()
+      const comp = t!.composition                                                                                       // the mug is the panorama; every other product has none
       const [a, b] = t!.aspect.split(':').map(Number), h = 1500, w = Math.round(h * a / b * 1.003)                    // what a model returns for the requested ratio: about 0.3% off
       const model = await sharp({ create: { width: w, height: h, channels: 3, background: '#2a6' } }).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 3}" fill="#fa0"/></svg>`) }]).png().toBuffer()
-      const fit = conformTo(w, h, p.requirements.pictureAspect, gridOf(p)); expect(fit, p.productId).not.toBeNull()
+      const fit = conformTo(w, h, generationAspectOf(p, comp), gridOf(p, comp)); expect(fit, p.productId).not.toBeNull()
       let img = sharp(model).extract(fit!.crop); if (fit!.resize) img = sharp(await img.png().toBuffer()).resize(fit!.resize.width, fit!.resize.height, { fit: 'fill', kernel: 'lanczos3' })
       const png = await img.png().toBuffer(); const md = await sharp(png).metadata()
-      const g = gridOf(p); expect(md.width! % g.w === 0 && md.height! % g.h === 0 && md.width! / g.w === md.height! / g.h, `${p.productId} on grid ${g.w}:${g.h}`).toBe(true)
+      const g = gridOf(p, comp); expect(md.width! % g.w === 0 && md.height! % g.h === 0 && md.width! / g.w === md.height! / g.h, `${p.productId} on grid ${g.w}:${g.h}`).toBe(true)
       expect(fit!.trimFraction, p.productId).toBeLessThan(0.1)
       const raw = await sharp(png).raw().toBuffer()
       if (p.family === 'mug' || p.family === 'card') {
-        const panel = p.family === 'mug' ? { w: 910, h: 910 } : { w: CARD.frontTrim.w, h: CARD.frontTrim.h }
+        const panel = p.family === 'mug' ? { w: 2670, h: 1110 } : { w: CARD.frontTrim.w, h: CARD.frontTrim.h }
         const c = await preparePanelComposition({ imageB64: png.toString('base64'), panel }); expect(c.outpainted, p.productId).toBe(false); expect([c.width, c.height], p.productId).toEqual([md.width, md.height]); expect(c.fit).not.toBe('extend')
         expect((await sharp(c.working).raw().toBuffer()).equals(raw), p.productId).toBe(true)
       } else {

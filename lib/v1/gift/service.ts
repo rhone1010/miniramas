@@ -14,7 +14,7 @@ import { draftOrderLines, resolveFrozenProduct } from './frozen'
 import { decodeSource } from '../foyer/foyer-source'
 import { approvedSceneFor, requireApprovedScene } from './presentation'
 import { realSceneRenderer } from './mockup-real'
-import { COMPOSITION_MAX_ATTEMPTS, adaptationValidationFor, BATCH_SIZE, FREE_BATCHES, MASTER_ASPECT_DEFAULT, MAX_COPIES, PACK_PRICE_CENTS, RATE_LIMIT_PAUSE_MS, RATE_LIMIT_RETRY_WORKERS, parallelRenders, RETENTION, STORAGE, FREE_GENERATIONS, GENERATIONS_PER_PACK, GENERATION_MAX_ATTEMPTS, MAX_INFLIGHT_GENERATIONS, newSessionFlow } from './policy'
+import { COMPOSITION_MAX_ATTEMPTS, adaptationValidationFor, BATCH_SIZE, FREE_BATCHES, MASTER_ASPECT_DEFAULT, MAX_COPIES, PACK_PRICE_CENTS, RATE_LIMIT_PAUSE_MS, RATE_LIMIT_RETRY_WORKERS, parallelRenders, RETENTION, STORAGE, FREE_GENERATIONS, GENERATIONS_PER_PACK, GENERATION_MAX_ATTEMPTS, MAX_GENERATION_VERSIONS, MAX_INFLIGHT_GENERATIONS, newSessionFlow } from './policy'
 import { bindGenerationLines } from './generations'
 import { frameColorsFor, lineFrameColor, resolveFrameColor } from './frame-colors'
 import { EffectSelectionError, remainingEffectCount, selectEffects } from './effects'
@@ -40,6 +40,7 @@ export type GiftErrorCode =
   | 'composition_failed' | 'composition_geometry_mismatch' | 'repair_claim_lost' | 'repair_not_consistent' | 'composition_not_found' | 'order_has_no_lines' | 'order_not_found' | 'order_not_payable' | 'session_already_has_order'
   | 'generations_unavailable' | 'effect_not_chosen' | 'effect_fixed' | 'flow_not_generations' | 'legacy_batches_closed' | 'generation_in_progress' | 'generation_not_found' | 'generation_not_ready' | 'generation_not_accepted' | 'generation_changed' | 'invalid_frame_color' | 'invalid_composition' | 'finish_required' | 'finish_not_accepted' | 'product_aspect_unsupported'
   | 'order_session_mismatch' | 'invalid_refund_request' | 'payment_not_confirmed' | 'session_retained'
+  | 'version_limit' | 'variations_not_available' | 'cart_line_conflict'
 const STATUS: Partial<Record<GiftErrorCode, number>> = {
   image_b64_required: 400, image_too_large: 400, image_not_base64: 400, image_unreadable: 400, age_restricted: 403, unsupported_subject: 422, analysis_unavailable: 503,
   invalid_lines: 400, product_not_available: 409, invalid_quantity: 400, duplicate_line: 400, invalid_idempotency_key: 400, invalid_effect_selection: 400,
@@ -51,7 +52,7 @@ const STATUS: Partial<Record<GiftErrorCode, number>> = {
   composition_failed: 502, composition_geometry_mismatch: 409, repair_claim_lost: 409, repair_not_consistent: 409, composition_not_found: 404, order_has_no_lines: 409, order_not_found: 404, order_not_payable: 409, session_already_has_order: 409,
   order_session_mismatch: 409, invalid_refund_request: 400, payment_not_confirmed: 409, session_retained: 409,
   generations_unavailable: 503, effect_not_chosen: 409, effect_fixed: 409, flow_not_generations: 409, legacy_batches_closed: 409, generation_in_progress: 429, generation_not_found: 404, generation_not_ready: 409, generation_not_accepted: 409, generation_changed: 409, invalid_frame_color: 400, invalid_composition: 400, finish_required: 400, finish_not_accepted: 409, product_aspect_unsupported: 409,
-  disclosure_version_required: 400, disclosure_version_mismatch: 409, rate_limited: 429,
+  disclosure_version_required: 400, disclosure_version_mismatch: 409, rate_limited: 429, version_limit: 409, variations_not_available: 409, cart_line_conflict: 409,
   geometry_snapshot_invalid: 409, geometry_snapshot_unavailable: 409, stale_composition: 409, mockup_failed: 502, mockup_renderer_unavailable: 503, mockup_configuration_mismatch: 409,
 }
 export class GiftError extends Error {
@@ -92,7 +93,7 @@ export interface GiftDeps {
   /** Existing classifier, face/age check and (Groups) people count; see real.ts. */
   analyze(input: { b64: string; bytes: Buffer }): Promise<SourceAnalysis>
   /** ONE NB2.1 render of the selected effect through the existing series generate route; returns the CLEAN master. */
-  generate(input: { series: Series; sourceB64: string; effectId: string; aspect: string; userId: string; peopleCount: number | null; productComposition?: boolean; exactAspect?: boolean; referenceB64?: string }): Promise<{ imageB64: string; generation?: import('./types').GenerationRecord }>
+  generate(input: { series: Series; sourceB64: string; effectId: string; aspect: string; userId: string; peopleCount: number | null; productComposition?: boolean; exactAspect?: boolean; mugPanorama?: boolean; referenceB64?: string }): Promise<{ imageB64: string; generation?: import('./types').GenerationRecord }>
   /** Baked-watermark customer preview (JPEG) from the clean master. Must fail rather than return an unmarked image. */
   watermark(masterB64: string): Promise<Buffer>
   /** One product composition of the selected master: background extension only, never a crop (compose.ts). */
@@ -438,17 +439,25 @@ async function generationsViewOf(deps: GiftDeps, rec: SessionRec, allRaw: Array<
   else if (inFlight >= MAX_INFLIGHT_GENERATIONS) blockedReason = 'generation_in_progress'
   const next: GenerationsView['allowance']['next'] = blockedReason ? 'blocked' : allowance.freeAvailable ? 'free' : allowance.paidUnits > 0 ? 'paid' : 'payment_required'
   const views: GenerationView[] = []
-  for (const g of items) views.push(await generationViewOf(deps, g, clock))
+  for (const g of items) views.push(await generationViewOf(deps, g, clock, { all: items, lines: rec.lines }))
+  const keys = [...new Set(items.filter(g => g.kind !== 'correction' && g.status !== 'failed').map(g => g.geometry_key))]
+  const versions: GenerationsView['versions'] = {
+    enabled: !rec.collection_preview_id, max: MAX_GENERATION_VERSIONS,
+    groups: keys.map(k => { const v = items.filter(g => g.geometry_key === k && g.status !== 'failed' && g.kind !== 'correction'); return { geometryKey: k, used: v.length, remaining: rec.collection_preview_id ? 0 : Math.max(0, MAX_GENERATION_VERSIONS - v.length), generationIds: v.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)).map(g => g.id) } }),
+  }
   return {
     effectId: anchor?.effect_id ?? null, anchorPreviewId: anchor?.id ?? null, items: views,
     allowance: { freeTotal: FREE_GENERATIONS.perSession, freeUsed: allowance.freeUsed, freeRemaining: Math.max(0, FREE_GENERATIONS.perSession - allowance.freeUsed), freeAvailable: allowance.freeAvailable, freeBlockedReason: allowance.reason, paidUnits: allowance.paidUnits,
       next, blockedReason, packPriceCents: PACK_PRICE_CENTS as 299, generationsPerPack: GENERATIONS_PER_PACK, currency: 'USD' },
-    inFlight, maxInFlight: MAX_INFLIGHT_GENERATIONS,
+    inFlight, maxInFlight: MAX_INFLIGHT_GENERATIONS, versions,
   }
 }
 
-export async function generationViewOf(deps: GiftDeps, g: GenerationRec, clock: number = now(deps)): Promise<GenerationView> {
+/** `ctx` (the session's generations and lines) lets the view say which version this is and which lines it is the pick of; without it those are null / empty. */
+export async function generationViewOf(deps: GiftDeps, g: GenerationRec, clock: number = now(deps), ctx?: { all: GenerationRec[]; lines: GiftLine[] }): Promise<GenerationView> {
   const ready = g.status === 'ready'
+  const at = ctx && g.status !== 'failed' && g.kind !== 'correction' ? ctx.all.filter(x => x.geometry_key === g.geometry_key && x.status !== 'failed' && x.kind !== 'correction').sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)).findIndex(x => x.id === g.id) : -1
+  const selPath = (g.generation as { selectionPreviewPath?: string } | null)?.selectionPreviewPath
   const conform = (g.generation as { conform?: { method?: string; trimFraction?: number } } | null)?.conform
   const q = g.generation as { quality?: 'passed' | 'below_bar' | 'unscored'; attempts?: number } | null
   return {
@@ -458,6 +467,9 @@ export async function generationViewOf(deps: GiftDeps, g: GenerationRec, clock: 
     quality: ready && q?.quality ? { status: q.quality, attempts: q.attempts ?? 1 } : null,
     conform: ready && conform ? { method: conform.method === 'trim' ? 'trim' : 'native', trimFraction: Number(conform.trimFraction ?? 0) } : null,
     retryable: g.status === 'failed' && g.attempts < GENERATION_MAX_ATTEMPTS, createdAt: g.created_at,
+    selectionUrl: ready && selPath ? await deps.storage.signedUrl(selPath, 3600) : null,
+    version: at >= 0 ? at + 1 : null,
+    selectedLineIds: ctx ? ctx.lines.filter(l => l.generationId === g.id).map(l => l.lineId) : [],
   }
 }
 

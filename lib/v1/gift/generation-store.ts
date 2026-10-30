@@ -5,7 +5,7 @@
 // them for the service tests. Before 059 is applied every call degrades to StoreError('generations_unavailable'): nothing else in the Gift flow is affected.
 
 import { randomUUID } from 'node:crypto'
-import { FREE_GENERATIONS, GENERATIONS_PER_PACK, GENERATION_LEASE_SECONDS, GENERATION_MAX_ATTEMPTS, MAX_INFLIGHT_GENERATIONS } from './policy'
+import { FREE_GENERATIONS, GENERATIONS_PER_PACK, MAX_GENERATION_VERSIONS, GENERATION_LEASE_SECONDS, GENERATION_MAX_ATTEMPTS, MAX_INFLIGHT_GENERATIONS } from './policy'
 import { StoreError } from './store'
 import type { GenerationRecord } from './types'
 
@@ -36,7 +36,7 @@ export interface GenerationStore {
 
 const MISSING = /could not find the function|does not exist|schema cache|relation .* does not exist/i
 const CAPS = { p_session_cap: FREE_GENERATIONS.perSession, p_photo_cap: FREE_GENERATIONS.perAccountPhoto, p_24h_cap: FREE_GENERATIONS.perAccount24h, p_total_cap: FREE_GENERATIONS.perAccountLifetime }
-const CODES = /order_payment_required|session_not_found|session_expired|order_refunded|refund_pending|order_not_awaiting_artwork|payment_required|invalid_idempotency_key|invalid_effect_selection|effect_not_chosen|effect_fixed|flow_not_generations|legacy_batches_closed|generation_in_progress|generation_not_found|generation_not_ready/
+const CODES = /version_limit|order_payment_required|session_not_found|session_expired|order_refunded|refund_pending|order_not_awaiting_artwork|payment_required|invalid_idempotency_key|invalid_effect_selection|effect_not_chosen|effect_fixed|flow_not_generations|legacy_batches_closed|generation_in_progress|generation_not_found|generation_not_ready/
 
 export function supabaseGenerationStore(db: any): GenerationStore {
   const fromRpc = (e: any): never => {
@@ -160,6 +160,7 @@ export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore &
       }
       const inflight = generations.filter(g => g.session_id === i.sessionId && (g.status === 'pending' || (g.status === 'generating' && Date.parse(g.lease_until ?? '') > c.clock()))).length
       if (inflight >= MAX_INFLIGHT_GENERATIONS) throw new StoreError('generation_in_progress')
+      if (generations.filter(g => g.session_id === i.sessionId && g.geometry_key === i.geometryKey && g.status !== 'failed' && g.kind !== 'correction').length >= MAX_GENERATION_VERSIONS) throw new StoreError('version_limit')      // the same rule the database holds under the session lock (migration 061)
       const k = slot(s)
       const g: GenerationRec = {
         id: randomUUID(), session_id: i.sessionId, user_id: i.userId, anchor_id: anchor.id, effect_id: anchor.effect_id, product_id: i.productId, geometry_key: i.geometryKey, aspect: i.aspect,

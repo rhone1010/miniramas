@@ -60,7 +60,7 @@ describe('pre-checkout product preview', () => {
     const r = rig(); const { sid, fav } = await withFavorite(r)
     const before = JSON.stringify(await getSessionView(r.deps, U1, sid)), compBefore = r.store.compositions.length, marks = r.watermark.mock.calls.length, gens = r.generate.mock.calls.length
     const v = await getProductPreview(r.deps, U1, sid, 'canvas:8x8')
-    expect(v).toMatchObject({ contractVersion: 1, status: 'ready', productId: 'canvas:8x8', sku: 'GLOBAL-CAN-8X8', favoriteId: fav, renderer: 'scene', sceneId: 'gallery-canvas-square', watermarked: true, productionPrintFile: false, purchaseAuthorization: false, cached: false, width: 1254, height: 1254 })
+    expect(v).toMatchObject({ contractVersion: 1, status: 'ready', productId: 'canvas:8x8', sku: 'GLOBAL-CAN-8X8', favoriteId: fav, renderer: 'scene', sceneId: 'gallery-canvas-square', watermarked: true, productionPrintFile: false, purchaseAuthorization: false, cached: false, width: 1200, height: 1200 })
     expect((v as any).url).toMatch(/^https:\/\/signed\.test\/gift\/.+\/product-previews\/canvas_8x8-[0-9a-f]{16}\.jpg/)
     expect(r.watermark.mock.calls.length).toBe(marks + 1)                                          // marked, always (nothing here is paid)
     expect(r.sceneRender.mock.calls[0][0]).toMatchObject({ sceneId: 'gallery-canvas-square', productFamily: 'canvas', artworkId: fav })

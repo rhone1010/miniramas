@@ -374,6 +374,7 @@ async function generatePortrait(
       output_aspect_ratio:    outputAspect ?? undefined,
       product_composition:    productComposition || undefined,
       adaptation:             internalCall && body.adaptation === 'favorite' ? 'favorite' : undefined,
+      mug_panorama:           internalCall && body.mug_panorama === true ? true : undefined,       // internal only (Gift Wizard mug): shared/mug-panorama.ts
       refinements:            body.refinements || undefined,
       notes:                  body.notes || undefined,
       refinement_tweak:       body.refinement_tweak || undefined,

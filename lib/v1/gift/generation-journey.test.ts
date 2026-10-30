@@ -36,7 +36,7 @@ function rig() {
   const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body)); calls.push({ body })
     if (state.fail) return { ok: true, status: 200, json: async () => ({ result: { ok: false, fatal_error: 'nb2_failed' } }) } as Response
-    const asp = body.output_aspect_ratio ?? body.aspect_ratio ?? body.format ?? '1:1'
+    const asp = body.mug_panorama ? '21:9' : body.output_aspect_ratio ?? body.aspect_ratio ?? body.format ?? '1:1'          // the generators ask NB2.1 for 21:9 whatever framing a Groups route is given
     return { ok: true, status: 200, json: async () => ({ result: { ok: true, image_b64: await modelImage(asp, ++seed), passed: true, attempts: [{ passed: true, pass_reason: 'pass' }] } }) } as Response
   })
   const gift: GiftDeps = {
@@ -214,37 +214,37 @@ describe('beauty scenes and the mug full wrap stay tied to the same composition 
     expect(cartView.lines[0].generationId).toBe(fa.generationId); expect(r.store.compositions.find(c => c.line_id === 'a')).toMatchObject({ generation_id: fa.generationId, width: fa.width, height: fa.height })
   })
 
-  for (const shape of [{ composition: 'square', aspect: '1:1', w: 1034, h: 1034 }, { composition: 'landscape', aspect: '3:2', w: 1122, h: 748 }] as const) {
-    it(`the mug, ${shape.composition}: one picture panel from generation to the lab file, with the same generation id, size and sha256 all the way`, async () => {
-      const { profileFor } = await import('../print/upscale/profiles')
-      const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
-      const v = await createSession(r.gift, { userId: U1, imageB64: await photo() }); const sid = v.sessionId
-      await chooseEffect(r.gift, U1, sid, liveEffectIds('portraits')[0])
-      const out = await startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', composition: shape.composition, idempotencyKey: key(1) }); const g = out.generation
-      expect(r.calls[0].body).toMatchObject({ output_aspect_ratio: shape.aspect, product_composition: true })                    // the model is asked for the panel ratio directly (never a wrap ratio)
-      expect(g).toMatchObject({ status: 'ready' }); expect(g.width! * shape.h).toBe(g.height! * shape.w)                          // exactly the panel's shape
-      expect(g.conform!.trimFraction).toBeLessThan(0.1)
-      await acceptGeneration(r.gift, U1, sid, g.generationId)
-      await setLines(r.gift, U1, sid, [{ lineId: 'm', productId: 'mug:11oz', copies: 1, generationId: g.generationId }])
-      const comp = r.store.compositions.find(c => c.line_id === 'm')!; expect(comp).toMatchObject({ status: 'approved', generation_id: g.generationId, width: g.width, height: g.height }); expect(comp.plan as any).toMatchObject({ artworkSha256: g.sha256, layout: 'mug_single_panel_v2', composition: shape.composition, placement: { layoutVersion: 2, rectPx: { w: shape.w, h: shape.h }, face: 'front', reverse: 'white' } })
-      const order = await pay(r, sid); expect((order.items[0].frozen as any).composition).toMatchObject({ generationId: g.generationId, artworkSha256: g.sha256, width: g.width, height: g.height, layout: 'mug_single_panel_v2', composition: shape.composition, placement: { rectPx: { w: shape.w, h: shape.h } } })          // layout and orientation are pinned with the sale
-      await finalizeOrder(r.gift, U1, sid); await releaseOrder(r.gift, { operator: 'test-operator', userId: U1, sessionId: sid })
-      const bytes = await loadApprovedCompositionWith(r.store, r.gift.storage, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 }); expect(sha(bytes)).toBe(g.sha256)
-      const { approvedLayoutWith } = await import('./print-source'); expect(await approvedLayoutWith(r.store, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 })).toBe('mug_single_panel_v2')          // what the print job freezes
-      // the lab file: the real mug profile places exactly this picture on the 2670 x 1110 file, both faces, changing nothing in it
-      const job: any = { id: 'j', finish: 'mug', size: '11oz', sku: 'GLOBAL-MUG-W', settings_snapshot: { layout: (comp.plan as any).layout } }, profile = profileFor(job), p = await profile.prepare({ job, source: bytes, ppi: 300 })
-      expect(p).toMatchObject({ width: g.width, height: g.height, outpainted: false }); expect((await sharp(p.working).raw().toBuffer()).equals(await sharp(bytes).removeAlpha().raw().toBuffer())).toBe(true)
-      const f = await profile.finish({ job: { ...job, input_w: g.width, input_h: g.height, required_front_w: p.requiredFront.w, required_front_h: p.requiredFront.h }, image: bytes, upscaled: false, targetMp: 8 } as any)
-      expect(await sharp(f.jpeg).metadata()).toMatchObject({ width: 2670, height: 1110 })
-      // ONE panel on the front face at the returned placement; everything else, the reverse included, is white
-      const pl = (comp.plan as any).placement.rectPx as { x: number; y: number; w: number; h: number }, full = await sharp(f.jpeg).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-      const at = (x: number, y: number) => { const o = (y * full.info.width + x) * 3; return [full.data[o], full.data[o + 1], full.data[o + 2]] }
-      for (const [x, y] of [[100, 100], [598, 555], [1300, 555], [pl.x - 20, 555], [pl.x + pl.w + 20, 555], [2069, pl.y - 20], [2069, pl.y + pl.h + 20], [2650, 1090]]) expect(at(x, y).every(v => v >= 250), `white at ${x},${y}`).toBe(true)
-      const inside = await sharp(f.jpeg).extract({ left: pl.x, top: pl.y, width: pl.w, height: pl.h }).removeAlpha().raw().toBuffer(), want = await sharp(bytes).resize(pl.w, pl.h, { kernel: 'lanczos3' }).removeAlpha().raw().toBuffer()
-      let diff = 0; for (let i = 0; i < inside.length; i += 97) diff += Math.abs(inside[i] - want[i]); expect(diff / (inside.length / 97)).toBeLessThan(4)          // the picture, whole, unmirrored
-      expect(pl.x + pl.w / 2).toBe(2069)
-    })
-  }
+  it('the mug: ONE direct 21:9 panorama from generation to the lab file, with the same generation id, size and sha256 all the way', async () => {
+    const { profileFor } = await import('../print/upscale/profiles')
+    const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
+    const v = await createSession(r.gift, { userId: U1, imageB64: await photo() }); const sid = v.sessionId
+    await chooseEffect(r.gift, U1, sid, liveEffectIds('portraits')[0])
+    const out = await startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', idempotencyKey: key(1) }); const g = out.generation                        // no composition named: the panorama
+    expect(r.calls).toHaveLength(1)                                                                                                   // ONE model request: nothing before it, nothing after it
+    expect(r.calls[0].body).toMatchObject({ output_aspect_ratio: '21:9', product_composition: true, mug_panorama: true })            // 21:9 requested directly (never a square or a wrap ratio), flagged for the modifier, 1K and one attempt
+    expect(g).toMatchObject({ status: 'ready', geometryKey: 'a2405' }); expect(g.width! * 37).toBe(g.height! * 89)                       // exactly the 2670 x 1110 file's shape
+    expect(g.conform!.trimFraction).toBeLessThan(0.05)                                                                                // a sliver trimmed from a 21:9 picture, never an extension
+    await acceptGeneration(r.gift, U1, sid, g.generationId)
+    await setLines(r.gift, U1, sid, [{ lineId: 'm', productId: 'mug:11oz', copies: 1, generationId: g.generationId }])
+    const comp = r.store.compositions.find(c => c.line_id === 'm')!; expect(comp).toMatchObject({ status: 'approved', generation_id: g.generationId, width: g.width, height: g.height })
+    expect(comp.plan as any).toMatchObject({ artworkSha256: g.sha256, layout: 'mug_panorama_21x9', composition: 'panorama', placement: { layoutVersion: 3, rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, face: 'front', pictureCenterFileX: 2069 } })
+    const order = await pay(r, sid); expect((order.items[0].frozen as any).composition).toMatchObject({ generationId: g.generationId, artworkSha256: g.sha256, width: g.width, height: g.height, layout: 'mug_panorama_21x9', composition: 'panorama' })          // layout is pinned with the sale
+    await finalizeOrder(r.gift, U1, sid); await releaseOrder(r.gift, { operator: 'test-operator', userId: U1, sessionId: sid })
+    const bytes = await loadApprovedCompositionWith(r.store, r.gift.storage, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 }); expect(sha(bytes)).toBe(g.sha256)
+    const { approvedLayoutWith } = await import('./print-source'); expect(await approvedLayoutWith(r.store, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 })).toBe('mug_panorama_21x9')          // what the print job freezes
+    // the lab file: the real mug profile makes the 2670 x 1110 file from exactly this picture, whole, rolled so its middle is on the face a right-handed mug shows
+    const job: any = { id: 'j', finish: 'mug', size: '11oz', sku: 'GLOBAL-MUG-W', settings_snapshot: { layout: (comp.plan as any).layout } }, profile = profileFor(job), p = await profile.prepare({ job, source: bytes, ppi: 300 })
+    expect(p).toMatchObject({ width: g.width, height: g.height, outpainted: false }); expect((await sharp(p.working).raw().toBuffer()).equals(await sharp(bytes).removeAlpha().raw().toBuffer())).toBe(true)          // no extension, nothing added
+    const f = await profile.finish({ job: { ...job, input_w: g.width, input_h: g.height, required_front_w: p.requiredFront.w, required_front_h: p.requiredFront.h }, image: bytes, upscaled: false, targetMp: 8 } as any)
+    expect(await sharp(f.jpeg).metadata()).toMatchObject({ width: 2670, height: 1110 })
+    const whole = await sharp(bytes).resize(2670, 1110, { kernel: 'lanczos3' }).removeAlpha().png().toBuffer()
+    const want = await sharp({ create: { width: 2670, height: 1110, channels: 3, background: '#fff' } }).composite([
+      { input: await sharp(whole).extract({ left: 2670 - 734, top: 0, width: 734, height: 1110 }).png().toBuffer(), left: 0, top: 0 },
+      { input: await sharp(whole).extract({ left: 0, top: 0, width: 2670 - 734, height: 1110 }).png().toBuffer(), left: 734, top: 0 }]).removeAlpha().raw().toBuffer()
+    const got = await sharp(f.jpeg).removeAlpha().raw().toBuffer(); let diff = 0, n = 0; for (let i = 0; i < got.length; i += 97) { diff += Math.abs(got[i] - want[i]); n++ }
+    expect(diff / n).toBeLessThan(4)                                                                                                  // the picture, whole, unmirrored, nothing panelled or washed
+    const w = await sharp(bytes).metadata(); expect(w.width! / w.height!).toBeCloseTo(2670 / 1110, 3)
+  })
 
   it('an existing mug (no layout recorded, or the version-1 layout) keeps the two-face layout: the square on both faces', async () => {
     const { profileFor } = await import('../print/upscale/profiles')
@@ -260,34 +260,34 @@ describe('beauty scenes and the mug full wrap stay tied to the same composition 
     const v = await createSession(r.gift, { userId: U1, imageB64: await photo() }); const sid = v.sessionId
     await chooseEffect(r.gift, U1, sid, liveEffectIds('portraits')[0])
     await expect(startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', composition: 'portrait' as any, idempotencyKey: key(1) })).rejects.toMatchObject({ code: 'invalid_composition' })
+    await expect(startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', composition: 'square' as any, idempotencyKey: key(3) })).rejects.toMatchObject({ code: 'invalid_composition', details: { supported: ['panorama'] } })      // the single panels are not made any more
+    await expect(startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', composition: 'landscape' as any, idempotencyKey: key(4) })).rejects.toMatchObject({ code: 'invalid_composition' })
     await expect(startGeneration(r.gift, U1, sid, { productId: 'matted:12x18', composition: 'square' as any, idempotencyKey: key(2) })).rejects.toMatchObject({ code: 'invalid_composition' })
     expect(r.calls.length).toBe(0)                                                                                              // nothing reached a model
   })
 
-  it('Groups, five people, Action Figures: the mug is selectable and its generation goes to the Groups handler with a normal Groups format', async () => {
+  it('Groups, five people, Action Figures: the mug is selectable and its generation goes to the Groups handler with a normal Groups framing and the panorama flag', async () => {
     const { getProductAvailability } = await import('./availability')
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
     ;(r.gift as any).analyze = async () => ({ status: 'supported', series: 'groups', peopleCount: 5 })
     const v = await createSession(r.gift, { userId: U1, imageB64: await photo() }); const sid = v.sessionId
     const av = await getProductAvailability(r.gift, U1, sid); const mug = av.products.find(x => x.productId === 'mug:11oz')!
     expect(mug.purchasable).toBe(true); expect((mug.generation as any).supported).toBe(true)
-    expect(((mug.generation as any).options as any[]).map(o => [o.composition, o.supported, o.requestedAspect])).toEqual([['square', true, '1:1'], ['landscape', true, '3:2']])
+    expect(((mug.generation as any).options as any[]).map(o => [o.composition, o.supported, o.requestedAspect])).toEqual([['panorama', true, '21:9']])
     await chooseEffect(r.gift, U1, sid, 'action_figures')
-    for (const [i, c] of (['square', 'landscape'] as const).entries()) {
-      const out = await startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', composition: c, idempotencyKey: key(10 + i) }); expect(out.generation.status).toBe('ready')
-    }
-    expect(r.fetchMock.mock.calls.map(c => String(c[0]))).toEqual(Array(2).fill(expect.stringContaining('/api/v1/groups/generate')))
-    expect(r.calls.map(c => c.body)).toMatchObject([{ format: '1:1', subject_count: 5, effect_id: 'action_figures' }, { format: '3:2', subject_count: 5, effect_id: 'action_figures' }])
-    expect(r.calls.some(c => JSON.stringify(c.body).includes('21:9'))).toBe(false)
+    const out = await startGeneration(r.gift, U1, sid, { productId: 'mug:11oz', idempotencyKey: key(10) }); expect(out.generation.status).toBe('ready')
+    expect(r.fetchMock.mock.calls.map(c => String(c[0]))).toEqual([expect.stringContaining('/api/v1/groups/generate')])
+    expect(r.calls.map(c => c.body)).toMatchObject([{ subject_count: 5, effect_id: 'action_figures', skip_outpaint: true, mug_panorama: true }])
+    expect(['9:16', '2:3', '1:1', '4:3', '3:2', '16:9']).toContain(r.calls[0].body.format)                                           // the framing the effect and head count allow; the 21:9 shape is asked of NB2.1 by the generator
   })
 
-  it('Groups, twelve people: only the landscape mug is supported (square is outside the head-count formats)', async () => {
+  it('Groups, twelve people: the panorama is supported at any head count (it names no Groups ratio)', async () => {
     const { getProductAvailability } = await import('./availability')
     const r = rig(); ;(r.gift as any).analyze = async () => ({ status: 'supported', series: 'groups', peopleCount: 12 })
     const v = await createSession(r.gift, { userId: U1, imageB64: await photo() })
     const mug = (await getProductAvailability(r.gift, U1, v.sessionId)).products.find(x => x.productId === 'mug:11oz')!
-    expect(((mug.generation as any).options as any[]).map(o => [o.composition, o.supported])).toEqual([['square', false], ['landscape', true]])
-    expect(mug.generation).toMatchObject({ supported: true, requestedAspect: '3:2' })
+    expect(((mug.generation as any).options as any[]).map(o => [o.composition, o.supported])).toEqual([['panorama', true]])
+    expect(mug.generation).toMatchObject({ supported: true, requestedAspect: '21:9', geometryKey: 'a2405' })
   })
 })
 
