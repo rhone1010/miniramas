@@ -1381,6 +1381,8 @@ function detailPhotograph(p, o) {
         return '<p role="status">Product photography unavailable.</p>';
     return finishPictures.has(key) ? photo(finishPictures.get(key), p.label + ' · ' + (frameFinishes[color]?.label || color)) : '<p role="status">Preparing product preview…</p>';
 }
+function generationPackRequired() { return live?.session?.flow === 'generations' && live.session.generations?.allowance.next === 'payment_required' && !live.session.generations.items.some(g => g.status === 'ready' && g.url && g.sha256 && g.productId === studioState.productId + ':' + studioState.size && matchesMugComposition(g)); }
+function packRequired() { return generationPackRequired() || live?.session?.nextBatch.kind === 'payment_required'; }
 function renderPivotProducts() {
     pivotRail(studioState.step === 'product' ? 'Choose<br>your Gift' : 'Choose<br>your Size');
     $('right').innerHTML = '';
@@ -1406,7 +1408,7 @@ function renderPivotProducts() {
         else {
             frameDrafts[p.id + ':' + o.size] = color;
             rememberView();
-        } o.attributes = { ...o.attributes, color }; }, previewHtml: p => photo(p.image, p.label), canAdd: (p, o) => p.available && o.compatible !== false && (ownedStudio() || journeyDemo || !!live?.session?.generations?.effectId && (['free', 'paid'].includes(live.session.generations.allowance.next) || live.session.generations.items.some(g => g.status === 'ready' && g.productId === p.id + ':' + o.size && matchesMugComposition(g)))), onAdd: () => ownedStudio() ? void prepareOwnedProduct() : journeyDemo ? demoCraft() : void craftProduct(), busy, addLabel: 'Show me a Preview of My Art',
+        } o.attributes = { ...o.attributes, color }; }, previewHtml: p => photo(p.image, p.label), canAdd: (p, o) => p.available && o.compatible !== false && (ownedStudio() || journeyDemo || !!live?.session?.generations?.effectId && (['free', 'paid', 'payment_required'].includes(live.session.generations.allowance.next) || live.session.generations.items.some(g => g.status === 'ready' && g.productId === p.id + ':' + o.size && matchesMugComposition(g)))), onAdd: () => ownedStudio() ? void prepareOwnedProduct() : journeyDemo ? demoCraft() : generationPackRequired() ? go('more') : void craftProduct(), busy, addLabel: generationPackRequired() ? 'Six More · $2.99' : 'Show me a Preview of My Art',
         onChange: s => { studioState = s; const { p, o } = selectedProduct(); if (p && o) {
             const color = selectedFinish(p, o);
             if (color)
@@ -2098,7 +2100,11 @@ async function retryRestoration() {
                 const u = new URL(location.href);
                 u.searchParams.delete('gift_pack_session');
                 window.history.replaceState(null, '', u);
-                if (state.value.nextBatch.kind === 'paid' && !generationBatch)
+                if (state.value.flow === 'generations' && state.value.generations?.allowance.next === 'paid') {
+                    studioState.step = 'review';
+                    view = 'products';
+                }
+                else if (state.value.nextBatch.kind === 'paid' && !generationBatch)
                     view = 'effects';
             }
             if (orderConfirmed)
@@ -2528,7 +2534,7 @@ function adaptServerView() {
     }
     if (view === 'more' && live?.session) {
         $('right').querySelectorAll('p').forEach(el => el.remove());
-        primaryLive(() => void openPack(), !['none', 'checkout_open', 'awaiting_artwork'].includes(live.session.order.state) || live.session.nextBatch.kind !== 'payment_required');
+        primaryLive(() => void openPack(), !['none', 'checkout_open', 'awaiting_artwork'].includes(live.session.order.state) || !packRequired());
         $('primary').textContent = 'Six More · $2.99';
     }
     if (view === 'checkout') {
@@ -2721,7 +2727,7 @@ async function openCheckout() {
 }
 let embeddedPack = null;
 async function openPack() {
-    if (!live?.session || !['none', 'checkout_open', 'awaiting_artwork'].includes(live.session.order.state) || live.session.nextBatch.kind !== 'payment_required' || busy)
+    if (!live?.session || !['none', 'checkout_open', 'awaiting_artwork'].includes(live.session.order.state) || !packRequired() || busy)
         return;
     busy = true;
     render();
