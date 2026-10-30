@@ -327,9 +327,10 @@ body.gift-pivot:has(#screen[data-view="products"]):not([data-pivot-step="product
 .gift-pivot[data-pivot-step="product"] .studio-panel>h2,.gift-pivot .studio-panel>.actions:empty{display:none}
 .gift-pivot:has(#screen[data-view="products"]) .right-rail{padding:32px 40px}
 .gift-pivot .studio-panel h2{color:var(--wine);font-size:44px;margin-bottom:24px}
+@media(max-width:1000px){
 .gift-pivot .studio-panel .sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .gift-pivot #workspace .studio-panel .sizes button{width:100%;min-width:0;font-size:28px;min-height:64px}
-@media(max-width:1000px){
+
  body.gift-pivot:has(#screen) #workspace,.gift-pivot:has(#screen[data-view="photo"]) #workspace,.gift-pivot:has(#screen[data-view="products"])[data-pivot-step="product"] #workspace,body.gift-pivot:has(#screen[data-view="products"]):not([data-pivot-step="product"]) #workspace{grid-template-columns:minmax(0,1fr);min-height:0}
  .gift-pivot .left-rail{padding:16px 24px!important;display:block!important}
  .gift-pivot .left-rail h1{font-size:32px!important;line-height:1.1;margin:0 0 12px!important}
@@ -352,7 +353,7 @@ body.gift-pivot:has(#screen[data-view="products"]):not([data-pivot-step="product
  .gift-pivot .progress{display:none}
 }
 
-@media(min-width:1001px){.gift-pivot #workspace #left #pivot-start,.gift-pivot #workspace #left #back,.gift-pivot #workspace #left #studio-back{min-width:194px}.gift-pivot #workspace #right .studio-panel .sizes button{width:100%;min-width:0;font-size:28px}}
+@media(min-width:1001px){.gift-pivot #workspace #left #pivot-start,.gift-pivot #workspace #left #back,.gift-pivot #workspace #left #studio-back{min-width:194px}}
 .gift-pivot .product-guidance{background:var(--sage);color:var(--ivory);padding:24px;margin:32px 0}.gift-pivot .product-guidance p{font:28px/1.4 Cormorant,serif;margin:0}
 
 @media(min-width:1001px){.gift-pivot .studio-media img{max-height:calc(100dvh - 300px);width:auto;max-width:100%;margin:auto}}
