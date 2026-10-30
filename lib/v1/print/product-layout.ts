@@ -5,7 +5,7 @@
 // production-profiles.ts. Nothing here crops or distorts a picture: a picture whose shape is not the panel's shape is refused, never squeezed.
 
 import sharp from 'sharp'
-import { CARD, MUG, MUG_PANORAMA_SHAPE, cardLayout, isMugPanoramaLayout, isMugPanoramaShape, isMugSingleLayout, mugPanelRectsFor, mugPanelShapeOf, mugSinglePanelRect, mugViewShift, MUG_SINGLE_PANEL_V2, type MugComposition, type MugLayout, type MugSingleLayout, type Rect } from './production-profiles'
+import { CARD, MUG, MUG_PANORAMA_SHAPE, cardLayout, isMugPanoramaLayout, isMugPanoramaShape, mugPanoramaGuides, isMugSingleLayout, mugPanelRectsFor, mugPanelShapeOf, mugSinglePanelRect, mugViewShift, MUG_SINGLE_PANEL_V2, type MugComposition, type MugLayout, type MugSingleLayout, type Rect } from './production-profiles'
 
 /** A picture may differ from its panel's proportions by this much (rounding of a composed file), never more. */
 export const SHAPE_TOLERANCE = 0.003
@@ -54,7 +54,7 @@ export async function buildMugSinglePanel(picture: Buffer, scale = 1, layout: Mu
  * shape is refused. `scale` 1 is the lab file; 0.5 is the mockup size.
  */
 export async function buildMugPanorama(picture: Buffer, scale = 1): Promise<Buffer> {
-  const W = Math.round(MUG_PANORAMA_SHAPE.w * scale), H = Math.round(MUG_PANORAMA_SHAPE.h * scale), roll = Math.round(MUG.fullWrap.rollPx * scale)
+  const W = Math.round(MUG_PANORAMA_SHAPE.w * scale), H = Math.round(MUG_PANORAMA_SHAPE.h * scale), roll = Math.round(mugPanoramaGuides().rollPx * scale)
   const m = await sharp(picture).metadata()
   if (!isMugPanoramaShape(m.width ?? 0, m.height ?? 0)) throw new Error('mug_picture_shape_mismatch')
   const whole = await sharp(picture).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).png().toBuffer()

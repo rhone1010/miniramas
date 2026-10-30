@@ -3,7 +3,7 @@
 
 import { describe, it, expect } from 'vitest'
 import sharp from 'sharp'
-import { MUG, MUG_PANORAMA, MUG_PANORAMA_ASPECT, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_V2, isMugPanoramaShape, mugPanoramaPlacement, mugViewShift } from './production-profiles'
+import { MUG, MUG_PANORAMA, mugPanoramaGuides, MUG_PANORAMA_ASPECT, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_V2, isMugPanoramaShape, mugPanoramaPlacement, mugViewShift } from './production-profiles'
 import { buildMugPanorama, mockupInputFor, mugQaRegion, buildMugSinglePanel } from './product-layout'
 import { profileFor } from './upscale/profiles'
 
@@ -20,6 +20,22 @@ describe('the geometry', () => {
   it('is the whole lab file: 2670 x 1110, the same ratio as an 89 x 37 grid, recorded with the picture\'s centre on the visible face', () => {
     expect(MUG_PANORAMA_SHAPE).toEqual({ w: 2670, h: 1110 }); expect(MUG_PANORAMA).toBe('mug_panorama_21x9'); expect(MUG_PANORAMA_ASPECT * 37).toBeCloseTo(89, 9)
     const p = mugPanoramaPlacement(); expect(p).toMatchObject({ layout: 'mug_panorama_21x9', layoutVersion: 3, composition: 'panorama', face: 'front', handle: 'right', pictureCenterFileX: 2069, rollPx: 734, rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, viewRectPx: { x: 0, y: 0, w: 1335, h: 555 } })
+  })
+  it('the roll is derived from the template guides, not a literal: the right-handed face (2069) minus the picture middle (1335); it agrees with the number the earlier full-wrap layout recorded', async () => {
+    const g = mugPanoramaGuides()
+    expect(g).toMatchObject({ rollPx: 734, joinFileX: 734, pictureMiddle: 1335, rightFace: 2069, leftFace: 598, joinFace: 'left_handed', joinOffsetFromLeftFacePx: 136 })
+    expect(g.rollPx).toBe(MUG.faceCentersX[1] - MUG.wrap.w / 2); expect(g.rollPx).toBe(MUG.fullWrap.rollPx)
+    // the join is half a turn from the subjects whatever the roll, so it is on the other face: the two faces are about half a turn apart
+    expect(g.joinHalfTurnFromSubjectPx).toBe(1335); expect(Math.abs(((g.joinFileX - g.rightFace + 2670 * 2) % 2670) - 1335)).toBe(0)
+    expect(Math.abs((MUG.faceCentersX[1] - MUG.faceCentersX[0]) - 1335)).toBeLessThan(150)
+  })
+  it('the join is where the picture own edges meet in the file: the left and right edges of the picture are adjacent pixels there, and nothing is blended or moved', async () => {
+    const pic = await picture(1602, 666), file = await px(await buildMugPanorama(pic, 1)), whole = await px(await sharp(pic).resize(2670, 1110, { kernel: 'lanczos3' }).png().toBuffer())
+    for (const y of [10, 555, 1100]) {
+      expect(at(file, 733, y).every((v, i) => Math.abs(v - at(whole, 2669, y)[i]) <= 1), `file 733 is picture right edge, row ${y}`).toBe(true)
+      expect(at(file, 734, y).every((v, i) => Math.abs(v - at(whole, 0, y)[i]) <= 1), `file 734 is picture left edge, row ${y}`).toBe(true)
+    }
+    const p = mugPanoramaPlacement() as Record<string, unknown>; expect(p).toMatchObject({ joinFileX: 734, joinFace: 'left_handed', joinOffsetFromFaceCenterPx: 136 })   // said plainly in the record, never claimed hidden
   })
   it('claims no unverified clearance: no unprinted band, no handle margin, no 360-degree coverage', () => {
     const p = mugPanoramaPlacement() as Record<string, unknown>

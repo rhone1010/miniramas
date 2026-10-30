@@ -10,6 +10,7 @@
 //   acceptGeneration   POST /sessions/{id}/generations/{gid}/accept
 
 import sharp from 'sharp'
+import { PREVIEW_MAX_PX, limitedForPreview } from './preview-limits'
 import { createHash } from 'node:crypto'
 import { allProducts, type CanonicalProduct } from '../print/catalog'
 import { generationAspectFor, supportsFavoriteReference } from './aspects'
@@ -25,8 +26,8 @@ import type { GenerationView, GiftLine, SessionView } from './types'
 const IDEMPOTENCY = /^[\w.:-]{8,80}$/
 /** The long edge of the artwork-selection preview (the comparison picture of a version): about 480 to 640 px, watermarked. */
 export const SELECTION_PREVIEW_PX = 640
-/** The long edge of the large watermarked view of a version (the same class as a product mockup: about 1000 to 1200 px). */
-export const LARGE_PREVIEW_PX = 1200
+/** The large watermarked view of a version is limited like every customer preview (preview-limits.ts). */
+export const LARGE_PREVIEW_PX = PREVIEW_MAX_PX
 const now = (deps: GiftDeps) => (deps.clock ?? Date.now)()
 
 export async function chooseEffect(deps: GiftDeps, userId: string, sessionId: string, effectId: unknown): Promise<SessionView> {
@@ -208,8 +209,8 @@ async function renderGeneration(deps: GiftDeps, rec: SessionRec, g: GenerationRe
     const sha = createHash('sha256').update(png.data).digest('hex')
     const masterPath = STORAGE.master(rec.id, g.id, 'png'), previewPath = STORAGE.preview(rec.id, g.id)
     // The large view (product-mockup class): the long edge LARGE_PREVIEW_PX at most, watermarked after the reduction. The customer is never given more resolution than that before paying; the clean master is private.
-    const large = await sharp(png.data).resize({ width: LARGE_PREVIEW_PX, height: LARGE_PREVIEW_PX, fit: 'inside', withoutEnlargement: true }).png().toBuffer()
-    const marked = await deps.watermark(large.toString('base64'))                          // throws rather than return an unmarked image
+    const large = await limitedForPreview(png.data)
+    const marked = await deps.watermark(large.png.toString('base64'))                          // throws rather than return an unmarked image
     // The small comparison picture (artwork-selection class): the long edge SELECTION_PREVIEW_PX, watermarked after the reduction so the mark is as large relative to it as on the big one. Derived from the clean master; the master itself is private.
     const small = await sharp(png.data).resize({ width: SELECTION_PREVIEW_PX, height: SELECTION_PREVIEW_PX, fit: 'inside', withoutEnlargement: true }).png().toBuffer()
     const selectionMarked = await deps.watermark(small.toString('base64'))

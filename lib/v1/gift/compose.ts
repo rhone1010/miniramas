@@ -13,6 +13,7 @@
 //   * nothing reaches the print lab from here: the existing poller, QA and Prodigi safeguards run after approval
 
 import sharp from 'sharp'
+import { limitedForPreview } from './preview-limits'
 import { createHash, randomUUID } from 'node:crypto'
 import { lockedPreviewPath } from '@/lib/store/preview'
 import type { PrintFinish, PrintSize } from '../print/sku-map'
@@ -122,7 +123,8 @@ async function composeGroup(deps: GiftDeps, rec: SessionRec, preview: PreviewRec
   }
   const made = await stage('compose', () => deps.compose!({ masterB64: source.toString('base64'), size: product.size as PrintSize, finish: product.family as PrintFinish, ...(mugLayout ? { mugLayout } : {}) }))
   if (!compositionFitsProduct(made, product)) throw new GiftError('composition_geometry_mismatch')      // never store a file of the wrong shape for what was bought
-  const marked = await stage('watermark', () => deps.watermark(made.image.toString('base64')))              // the customer's view of a clean composition: watermarked, fails closed
+  const shown = await limitedForPreview(made.image)                                                          // the customer's view is never more than PREVIEW_MAX_PX: reduced first, marked after
+  const marked = await stage('watermark', () => deps.watermark(shown.png.toString('base64')))               // the customer's view of a clean composition: watermarked, fails closed
   await stage('store', async () => { await deps.storage.put(`${base}.png`, made.image, 'image/png'); await deps.storage.put(`${base}.jpg`, marked, 'image/jpeg') })
   if (generationMode !== 'none') await deps.storage.remove([`${base}.gen.png`]).catch(() => {})                 // the composition is stored: the kept raw generation has done its job
   return { image: `${base}.png`, preview: `${base}.jpg`, width: made.width, height: made.height, fit: made.fit, outpainted: made.outpainted, generationMode, nb21Calls: generationMode === 'none' ? 0 : 1, sha256: createHash('sha256').update(made.image).digest('hex') }

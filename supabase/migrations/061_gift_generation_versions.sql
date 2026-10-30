@@ -7,9 +7,16 @@
 -- THE RULE
 --   gift_reserve_generation raises 'version_limit' when the session already holds three generations of the requested picture shape (geometry_key) that are not failed: delivered ones and ones
 --   still being made both count (they will be versions); a failed one does not (it was never delivered and released its allowance); the one free post-purchase correction (kind 'correction')
---   is not a version and is reserved by gift_reserve_correction, which is unchanged. A repeat of an earlier request (same idempotency key) is answered before this check, so replaying a request is
---   always safe. The check runs under the same session row lock as the allowance, so concurrent requests cannot overshoot.
+--   is not a version and is reserved by gift_reserve_correction, which is unchanged. A repeat of an earlier request (same idempotency key) is answered before this check, so replaying a delivered or
+--   pending request is always safe; the replay of a FAILED key is a new attempt and needs a version slot like any other (refused, and left failed, when three other non-failed versions of its shape exist). The check runs under the same session row lock as the allowance, so concurrent requests cannot overshoot.
 --   The allowance itself is unchanged: versions draw on the same free generations (six per session, within the account caps) and then on the $2.99 packs. There is no second credit system.
+
+-- FAIL CLOSED: this body is 060's (it calls gift_pack_remaining and the 060 form of gift_generation_slot), so it must not be installed on a database that has only 059. Nothing is changed if 060 is absent.
+do $$ begin
+  if to_regclass('public.gift_generations') is null then raise exception '061 requires 059 (gift_generations is missing): apply 047 to 060 first'; end if;
+  if to_regclass('public.gift_pack_draws') is null or to_regprocedure('public.gift_pack_remaining(uuid, uuid)') is null or to_regprocedure('public.gift_reserve_previews(uuid, uuid, text, text[], int, int, int, int)') is null
+    then raise exception '061 requires 060 (gift_pack_draws / gift_pack_remaining / gift_reserve_previews are missing): apply 060 first'; end if;
+end $$;
 
 create or replace function public.gift_reserve_generation(p_session uuid, p_user uuid, p_key text, p_product text, p_geometry text, p_aspect text,
   p_session_cap int default 6, p_photo_cap int default 6, p_24h_cap int default 18, p_total_cap int default 60, p_max_inflight int default 2)
@@ -34,6 +41,8 @@ begin
   select * into g from public.gift_generations where session_id = p_session and idempotency_key = p_key;
   if found then
     if g.status = 'failed' then                                   -- a retry of a failed one: it must find a slot again (a failure released its own)
+      -- ...and a version slot: replaying a failed key may not bring the session above three non-failed versions of this shape (a post-purchase correction is not a version).
+      if g.kind <> 'correction' and (select count(*) from public.gift_generations where session_id = p_session and geometry_key = g.geometry_key and status <> 'failed' and kind <> 'correction' and id <> g.id) >= 3 then raise exception 'version_limit'; end if;
       select * into k from public.gift_generation_slot(p_session, p_user, g.id, p_session_cap, p_photo_cap, p_24h_cap, p_total_cap);
       update public.gift_generations set status = 'pending', kind = k.o_kind, pack_id = k.o_pack, error = null, lease_until = null, updated_at = now() where id = g.id;
       if k.o_kind = 'free' then insert into public.gift_free_grants(user_id, source_sha256, session_id, generation_id) values (p_user, s.source_sha256, p_session, g.id); end if;

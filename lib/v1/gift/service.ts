@@ -7,6 +7,7 @@
 // WHAT THIS DOES NOT DO (later phases): product-specific composition approval, checkout, the artwork unlock grant.
 
 import { randomUUID, createHash } from 'node:crypto'
+import { limitedForPreview } from './preview-limits'
 import sharp from 'sharp'
 import { allProducts, catalogVersion } from '../print/catalog'
 import { planContextFor, planFor, type PlanContext } from './composition-plan'
@@ -196,7 +197,7 @@ export async function createSessionFromCollection(deps: GiftDeps, input: { userI
   }
   const id = (deps.newId ?? randomUUID)(), batchId = (deps.newId ?? randomUUID)(), previewId = (deps.newId ?? randomUUID)()
   const masterPath = STORAGE.master(id, previewId, 'png'), previewPath = STORAGE.preview(id, previewId), sourcePath = jpeg ? STORAGE.source(id) : null
-  const marked = await deps.watermark(art.bytes.toString('base64'))                                                    // fails closed: never an unmarked customer view
+  const marked = await deps.watermark((await limitedForPreview(art.bytes)).png.toString('base64'))                      // fails closed: never an unmarked customer view; reduced first (the owned original is untouched)
   const peopleCount = analysis && art.series === 'groups' && analysis.series === 'groups' ? analysis.peopleCount : null
   const t = now(deps)
   const rec: SessionRec = {
@@ -402,7 +403,7 @@ async function renderOne(deps: GiftDeps, rec: SessionRec, p: PreviewRec, sourceB
     if (!md.width || !md.height) throw new Error('master_unreadable')
     const ext = md.format === 'jpeg' ? 'jpg' : 'png'
     const masterPath = STORAGE.master(rec.id, p.id, ext), previewPath = STORAGE.preview(rec.id, p.id)
-    const marked = await deps.watermark(imageB64)                             // throws rather than return an unmarked image
+    const marked = await deps.watermark((await limitedForPreview(bytes)).png.toString('base64'))          // throws rather than return an unmarked image; reduced first, the master below is stored untouched
     await deps.storage.put(masterPath, bytes, ext === 'jpg' ? 'image/jpeg' : 'image/png')
     await deps.storage.put(previewPath, marked, 'image/jpeg')
     const stored = await deps.store.markReady(p.id, { master_path: masterPath, preview_path: previewPath, width: md.width, height: md.height, ...(generation ? { generation } : {}) })

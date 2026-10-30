@@ -19,6 +19,8 @@ Two entrances (photo upload, My Collection) feed ONE catalog, ONE session/line/c
 
 Then the existing path: `conformTo` trims a sliver (about 2 to 3%, bound 10%) to the file's exact 89:37 shape and resamples to the nearest grid size (about 1602 x 666), the master is stored privately, and on purchase the existing print preparation upscales it to the whole 2670 x 1110 `GLOBAL-MUG-W` file (`mug_wrap` profile, layout `mug_panorama_21x9`: the picture rolled 734 px so its middle is on the right-handed face; nothing cut, mirrored or extended). No unprinted band, handle clearance or 360-degree coverage is assumed.
 
+**Placement, from the template guides only** (`mugPanoramaGuides()`): file edges meet at the handle; x = 1334.5 is opposite it; the right-handed face is centred on x = 2069 and the left-handed face on x = 598. The roll is therefore `2069 - 1335 = 734` (derived, not a literal), which puts the subjects on the face the mockup shows. A picture that covers the whole circumference has ONE join (its left and right edges meet), always half a turn from its middle: at x = 734. The two faces are themselves about half a turn apart, so that join necessarily falls on the LEFT-HANDED face, 136 px from its centre. It is background only (subjects take the middle, 95% of the height), it is not blended or hidden, and no roll avoids it: moving it off that face moves the subjects off the right-handed one, and no roll puts it under the handle (x = 0, hidden) without putting the subjects on the back. The plan records `joinFileX: 734, joinFace: 'left_handed', joinOffsetFromFaceCenterPx: 136`. Handle width and lab clearance remain unverified and are not used.
+
 `composition` for a mug is now `'panorama'` (or omitted). `'square'` and `'landscape'` are refused for NEW generations with `400 invalid_composition { supported: ['panorama'] }`. Generations, compositions and orders made earlier keep their layout (`mug_single_panel`, `mug_single_panel_v2`, two-face) and still print. A legacy six-preview session and a Collection mug are unchanged.
 
 ## API contracts Codex needs
@@ -38,7 +40,7 @@ All under `/api/v1/gift/sessions/{id}`, signed-in, owner-only (404 `session_not_
 ## Asset classes
 
 1. Selection preview: about 640 px long edge, watermarked after the reduction, `gift/{session}/selection/{generation}.jpg`.
-2. Large view and product mockups: at most 1200 px long edge, watermarked after the reduction (`generation.url`, `/product-preview`).
+2. Large view, composition previews, six-preview and Collection previews, product-preview and every UNPAID line mockup: at most 1200 px long edge (`lib/v1/gift/preview-limits.ts`), reduced BEFORE the watermark. A purchased line's own clean mockup and the owner's Collection downloads are not previews and are not reduced. The one exception is the mug beauty-input view (1335 x 555, itself a reduced view whose placement coordinates are in its pixels). `GenerationView.width/height` describe the stored picture's shape, not the preview file.
 3. Production artwork: the stored master, private bucket, never signed or named in any view (`/masters/` appears in no response). Purchased-line mockups and Collection downloads are unchanged.
 
 The watermark is baked server-side (the existing Foyer watermark). It is a deterrent, not a guarantee against reconstruction.
@@ -47,11 +49,11 @@ The watermark is baked server-side (the existing Foyer watermark). It is a deter
 
 Replaces `gift_reserve_generation` with the same signature, adding `raise exception 'version_limit'` when the session already holds 3 non-failed, non-correction generations of the requested `geometry_key`, under the session row lock that already serialises allowance. Nothing is updated, backfilled or dropped; a session that already holds more than three keeps every row. Requires 059 and 060. Until it is applied the service layer enforces the same limit (`startGeneration` checks before reserving), so the only gap is two simultaneous requests. Deploying the code before 061 is safe.
 
-Edge, by design: replaying the key of a FAILED generation is answered before the limit check (it was a version before it failed), so it can briefly make a fourth non-failed row.
+The replay of the key of a FAILED generation is a new attempt and needs a version slot like any other: with three other non-failed versions of its shape it is refused (`version_limit`) and the row stays failed, taking nothing. No request sequence can exceed three non-failed versions of a picture shape. (The one post-purchase correction is a separate generation, `kind: correction`, outside the three by design.) Migration order, dependencies, validation and rollback: `GIFT-MIGRATION-ORDER-059-061-2026-10-29.md` and `gift-061-preflight-and-verify.sql`. 061 refuses to install without 059 and 060.
 
 ## Allowance
 
-Versions draw on the existing generation allowance (six free per session, within the account limits, then the $2.99 pack of six). There is no new credit system. Consequence to decide: three versions of two product shapes use all six free; a third shape asks for a pack. Raising it is a change to `FREE_GENERATIONS` and the 059/060 caps, not done here.
+APPROVED: three versions consume three of the existing six free generations per session; no additional allowance. Three versions of two product shapes use all six; a third shape asks for the $2.99 pack of six.
 
 ## Tests
 

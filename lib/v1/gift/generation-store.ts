@@ -150,6 +150,8 @@ export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore &
       const same = generations.find(g => g.session_id === i.sessionId && g.idempotency_key === i.key)
       if (same) {
         if (same.status === 'failed') {
+          // a replay of a failed key is a new attempt: it needs a version slot too (a post-purchase correction is not a version)
+          if (same.kind !== 'correction' && generations.filter(g => g.session_id === i.sessionId && g.geometry_key === same.geometry_key && g.status !== 'failed' && g.kind !== 'correction' && g.id !== same.id).length >= MAX_GENERATION_VERSIONS) throw new StoreError('version_limit')
           const k = slot(s, same.id)
           Object.assign(same, { status: 'pending', kind: k.kind, pack_id: k.pack?.id ?? null, error: null, lease_until: null, updated_at: iso() })
           if (k.kind === 'free') c.freeGrants.push({ user_id: i.userId, source_sha256: s.source_sha256, session_id: i.sessionId, generation_id: same.id, at: c.clock() })

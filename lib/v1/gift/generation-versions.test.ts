@@ -130,6 +130,23 @@ describe('three versions at most, per picture shape', () => {
     for (const k of [2, 3, 4]) await gen(r, sid, 'fine_art:12x18', k, 'new')
     expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3); await expect(gen(r, sid, 'fine_art:12x18', 5, 'new')).rejects.toMatchObject({ code: 'version_limit' })
   })
+  it('replaying the key of a FAILED generation is a new attempt: refused (and left failed, nothing taken) once three other versions exist, so no sequence can exceed three', async () => {
+    const { r, sid } = await started()
+    r.state.fail = true; const bad = await gen(r, sid, 'fine_art:12x18', 1); r.state.fail = false; expect(bad.generation.status).toBe('failed')
+    for (const k of [2, 3, 4]) await gen(r, sid, 'fine_art:12x18', k, 'new')
+    const calls = r.calls.length, spent = () => r.store.generations.filter(g => g.status !== 'failed').length, spentBefore = spent()
+    await expect(gen(r, sid, 'fine_art:12x18', 1, 'new')).rejects.toMatchObject({ code: 'version_limit', status: 409 })           // the failed key, replayed
+    await expect(gen(r, sid, 'fine_art:12x18', 1)).rejects.toMatchObject({ code: 'version_limit' })                                // with or without mode
+    expect(r.calls).toHaveLength(calls); expect(spent()).toBe(spentBefore); expect(r.store.generations.find(g => g.idempotency_key === key(1))!.status).toBe('failed')
+    expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3)
+  })
+  it('a failed key may be replayed while there is room, and then it is one of the three', async () => {
+    const { r, sid } = await started()
+    r.state.fail = true; await gen(r, sid, 'fine_art:12x18', 1); r.state.fail = false; await gen(r, sid, 'fine_art:12x18', 2, 'new')
+    const again = await gen(r, sid, 'fine_art:12x18', 1, 'new'); expect(again.generation).toMatchObject({ status: 'ready', version: 1 })          // the oldest row: it keeps its place
+    await gen(r, sid, 'fine_art:12x18', 3, 'new'); await expect(gen(r, sid, 'fine_art:12x18', 4, 'new')).rejects.toMatchObject({ code: 'version_limit' })
+    expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3)
+  })
   it('two requests at once cannot make a fourth: the store rule holds even when both passed the early check', async () => {
     const { r, sid } = await started()
     await gen(r, sid, 'fine_art:12x18', 1); await gen(r, sid, 'fine_art:12x18', 2, 'new')

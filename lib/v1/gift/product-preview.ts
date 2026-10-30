@@ -19,6 +19,7 @@
 // (removed with the session). Scene projection stays separate from manufacturing geometry: the product's frozen-style geometry comes from the catalog, the scene only shows it.
 
 import { createHash } from 'node:crypto'
+import { PREVIEW_MAX_PX } from './preview-limits'
 import sharp from 'sharp'
 import { GiftError, owned, type GiftDeps } from './service'
 import { templateFor, mockupArtwork, MOCKUP_URL_SECONDS, MOCKUP_CONTRACT_VERSION } from './mockup'
@@ -38,7 +39,7 @@ import { noScenePresentation, representationFields } from './presentation'
 import { GIFT_CONTRACT_VERSION, type ProductPreviewView, type SceneRefusalView } from './types'
 
 /** The long edge of a stored, watermarked product mockup (and of the beauty input): about 1000 to 1200 px. */
-export const MOCKUP_MAX_PX = 1200
+export const MOCKUP_MAX_PX = PREVIEW_MAX_PX
 const pick = <T extends Record<string, unknown>>(f: T) => ({ representation: f.representation, physicalProductShown: f.physicalProductShown, previewBasis: f.previewBasis, disclosureCode: f.disclosureCode, disclosure: f.disclosure }) as any
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex')
 const FREE_BAND = 0.02 + 1e-10

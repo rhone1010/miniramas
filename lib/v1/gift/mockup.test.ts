@@ -796,7 +796,7 @@ describe('scene mockups (the photographic scene, with the calibrated renderer as
     const marks = r.watermark.mock.calls.length
     const m = await getLineMockup(r.deps, U1, v.sessionId, 's')
     expect(m).toMatchObject({ renderer: 'scene', watermarked: true, geometrySource: 'catalog' }); expect(r.watermark.mock.calls.length).toBe(marks + 1)
-    const sent = Buffer.from(r.watermark.mock.calls[marks][0] as string, 'base64'); expect((await sharp(sent).metadata()).width).toBe(1254)       // the scene picture, marked afterwards
+    const sent = Buffer.from(r.watermark.mock.calls[marks][0] as string, 'base64'); expect((await sharp(sent).metadata()).width).toBe(1200)       // the scene picture, reduced to the preview limit first, marked afterwards
   })
 })
 

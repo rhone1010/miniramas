@@ -22,6 +22,7 @@
 // identity that costs one storage signature, not a render.
 
 import { createHash } from 'node:crypto'
+import { limitedForPreview } from './preview-limits'
 import { logSceneDiagnostic, sceneErrorDiagnostic } from './scene-diagnostics'
 import sharp from 'sharp'
 import { GiftError, owned, type GiftDeps } from './service'
@@ -287,6 +288,9 @@ export async function getLineMockup(deps: GiftDeps, userId: string, sessionId: s
     }
   }
 
+  // An UNPAID mockup is a preview: reduced to PREVIEW_MAX_PX before it is marked (preview-limits.ts). A purchased line's clean mockup is the customer's own and is not reduced. The scene is rendered at full size first, so
+  // the product's geometry and the artwork's placement are exactly what the renderer made; only the finished picture is reduced. `crop` is fit and geometry metadata, not pixel coordinates.
+  if (!paid) { const r = await limitedForPreview(image.png); image = { ...image, png: r.png, width: r.width, height: r.height } }
   let marked: Buffer
   try { marked = paid ? await cleanMockupJpeg(image.png) : await deps.watermark(image.png.toString('base64')) } catch (e) { throw fail(paid ? 'encode' : 'watermark', e, { templateId: used.templateId, sku: product.sku, lineId: line.line_id }) }        // fails closed: no unmarked mockup is ever stored
   const path = mockupPath(rec.id, used.identityKey)
