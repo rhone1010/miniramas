@@ -67,7 +67,7 @@ function thumb(id:string){
  if(series==='groups')return '/previews/groups/groups_'+id+'.jpg';
  const library=manifest?.[series],x=library?.effects?.[id];
  // Only CC's authenticated subject analysis selects a live gender variant.
- const gender=live?.session?.source.subjectGender;
+ const gender=live?.session?.source.subjectGender||photoDraft?.gender;
  const subject=layoutReview?(params.get('fixtureSubject')==='woman'?'woman':'man'):gender==='female'?'woman':gender==='male'?'man':null;
  if(series==='portraits'&&!subject){const neutral=originalPortraitManifest?.effects?.[id]?.neutral;return neutral?originalPortraitManifest.base+id+'/'+neutral:'';}
  const f=(series==='portraits'?x?.[subject!]:x?.neutral)||x?.neutral||x?.man||x?.woman||x?.all?.[0];
@@ -177,7 +177,7 @@ function adaptMobileView(){
 }
 function renderPhoto(){
  rail('Your<br>Photo','<p>Let’s start with a photo and some details.</p><p>A great photo helps us create art you’ll be proud to give — and one they’ll treasure for years to come.</p>');
- $('right').innerHTML=sourceURL?'<div class="source-holder">'+photo(sourceURL,'Your uploaded photograph')+'</div>'+'<p>Photo uploaded.</p><p class="small">Sample analysis and artwork only. Your photo is not transformed in this preview.</p>'+secondary('change-photo','Change photo'):'<h2>Photo tips</h2><ul class="tips"><li>Use a clear, well-lit photo</li><li>A close-up works best</li><li>Natural lighting looks great</li><li>Avoid heavy filters</li></ul>';
+ $('right').innerHTML=sourceURL?'<div class="source-holder">'+photo(sourceURL,'Your uploaded photograph')+'</div>'+'<p>Photo uploaded.</p>'+(serverMode?'':'<p class="small">Sample analysis and artwork only. Your photo is not transformed in this preview.</p>')+secondary('change-photo','Change photo'):'<h2>Photo tips</h2><ul class="tips"><li>Use a clear, well-lit photo</li><li>A close-up works best</li><li>Natural lighting looks great</li><li>Avoid heavy filters</li></ul>';
  $('screen').innerHTML='<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+(sourceURL?'<h2>Your Photo</h2>'+photo(sourceURL,'Your uploaded photograph'):'<h2>Upload your photo</h2><div class="upload" id="drop"><div class="upload-icon" aria-hidden="true">↑</div><p>Drag and drop your photo here<br>or</p><button id="choose-photo">Choose a Photo</button><p class="small">JPEG, PNG or WebP · up to '+(limit/1000000).toFixed(2)+' MB</p></div>');
  if(pivotMode){
   $('left').querySelector('.tagline')?.remove();
@@ -195,6 +195,65 @@ function renderPhoto(){
  if(journeyDemo&&!sourceURL){$('screen').insertAdjacentHTML('beforeend',secondary('demo-photo','Use Development Photo'));$('demo-photo').onclick=()=>{sourceURL=thumb(effects()[0].id);go('effects')}}
  primary('Choose Effects',()=>go('effects'),session.source?.status!=='supported');if(pivotMode&&!sourceURL)$('primary').hidden=true;
 }
+
+type PhotoDraft={file:File;b64:string;series:Series;gender:'female'|'male'|'unknown';effectId?:string;studio?:StudioState;finishes?:Record<string,string>;sessionId?:string};
+let photoDraft:PhotoDraft|null=null;
+let photoDraftId='';
+// IndexedDB holds the file across the existing full-page sign-in redirect without
+// putting photo bytes in a URL or exceeding sessionStorage's string quota.
+function photoDraftStore(action:'get'|'put'|'delete',id:string,value?:PhotoDraft):Promise<PhotoDraft|undefined>{
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('liten-gift-photo-drafts',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('drafts');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{const db=open.result,tx=db.transaction('drafts',action==='get'?'readonly':'readwrite'),store=tx.objectStore('drafts');
+   const request=action==='get'?store.get(id):action==='put'?store.put(value,id):store.delete(id);
+   tx.oncomplete=()=>{db.close();resolve(action==='get'?request.result:undefined)};
+   tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error('request_failed'))};
+  };
+ });
+}
+async function requestProductPreview(){
+ if(busy||productGenerationPending)return;
+ if(!photoDraft){await craftProduct();return}
+ const draft=photoDraft,effectId=session.effectIds[0];if(!effectId)return;
+ busy=true;render();
+ try{
+  draft.effectId=effectId;draft.studio=structuredClone(studioState);draft.finishes={...frameDrafts};
+  photoDraftId ||= crypto.randomUUID();
+  await photoDraftStore('put',photoDraftId,draft);
+  const api=live?.api||new GiftBackend((url,init)=>fetch(url,init));
+  const created=draft.sessionId?await api.restore(draft.sessionId):await api.create(draft.b64);
+  draft.sessionId=created.sessionId;await photoDraftStore('put',photoDraftId,draft);
+  live=new LiveGift(api,created.sessionId);live.accept(created);
+  await syncCatalog();applyServer(created);restorationComplete=true;
+  // Reapply the requested effect through the existing authenticated endpoint.
+  const selected=await api.chooseEffect(live.id,effectId);live.accept(selected);applyServer(selected);
+  studioState=draft.studio;Object.assign(frameDrafts,draft.finishes);
+  const {p,o}=selectedProduct();if(!p||!o||!p.available||o.compatible===false)throw Error('product_unavailable');
+  const u=new URL(location.href);for(const key of ['newGift','resumeSessionId','photoDraft']){u.searchParams.delete(key);params.delete(key)}
+  u.searchParams.set('sessionId',created.sessionId);params.set('sessionId',created.sessionId);window.history.replaceState(null,'',u);
+  await photoDraftStore('delete',photoDraftId);photoDraft=null;photoDraftId='';
+  busy=false;await craftProduct();
+ }catch(e){
+  busy=false;session.effectIds=[effectId];studioState=draft.studio!;Object.assign(frameDrafts,draft.finishes);view='products';render();
+  if(e instanceof GiftApiError&&e.status===401){window.LitenAuth.open('/gift-wizard.next.html?newGift=1&photoDraft='+encodeURIComponent(photoDraftId));return}
+  error(e instanceof Error?e.message:'request_failed');
+ }finally{busy=false}
+}
+async function restorePhotoDraft(){
+ const id=params.get('photoDraft');if(!id||params.has('sessionId')||params.has('ownedArtwork'))return false;
+ const draft=await photoDraftStore('get',id);if(!draft)return false;
+ photoDraft=draft;photoDraftId=id;sourceURL=URL.createObjectURL(draft.file);
+ session=newSession();session.source={status:'supported',series:draft.series,sourceRef:id,fixture:false};session.effectIds=draft.effectId?[draft.effectId]:[];effectFocus=draft.effectId||'';
+ if(draft.studio)studioState=draft.studio;Object.assign(frameDrafts,draft.finishes||{});
+ await syncCatalog();restorationComplete=true;paymentState='pending';pivotMode=true;view=draft.studio?'products':'effects';busy=false;render();
+ // A successful sign-in resumes the customer's explicit preview request once.
+ const auth=await fetch('/api/v1/auth/me',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(auth?.user&&draft.effectId&&draft.studio)await requestProductPreview();
+ return true;
+}
+
 async function upload(file:File){
  if(live?.session&&purchased(live.session))return;
  if(busy)return;if(sourceURL&&(session.lines.length||session.batches.length)&&!confirm('Replacing your photo removes the current artwork and configured gifts. Replace photo?'))return;
@@ -204,10 +263,16 @@ async function upload(file:File){
  if(fail==='analysis')throw Error('This photograph could not be analyzed. Please try again.');
  if(fail==='unsupported')throw Error('This photograph is not supported. Please choose another.');
  if(serverMode){
-  const api=new GiftBackend((url,init)=>fetch(url,init)),created=await api.create(read.b64);
-  live=new LiveGift(api,created.sessionId);live.accept(created);session=newSession();await syncCatalog();applyServer(created);restorationComplete=true;
-  const u=new URL(location.href);u.searchParams.delete('newGift');u.searchParams.delete('resumeSessionId');u.searchParams.set('sessionId',created.sessionId);params.delete('newGift');params.delete('resumeSessionId');params.set('sessionId',created.sessionId);window.history.replaceState(null,'',u);
-  if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=candidate;candidate='';history=[];busy=false;analyzingSource=false;view='effects';render();return;
+  const response=await fetch('/api/v1/foyer/intake',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_b64:read.b64})});
+  const analysis=await response.json();if(!response.ok||analysis.status!=='ok')throw Error(analysis.code||analysis.error||'This photograph could not be analyzed. Please try again.');
+  const subject=analysis.routing?.classification?.subjectType;
+  const series:Series|null=subject==='pet_animal'?'pets':subject==='person_single'?'portraits':subject==='person_group'?'groups':null;
+  if(!analysis.routing)throw Error('This photograph could not be analyzed. Please try again.');
+  if(!series)throw Error('This photograph is not supported. Please choose another.');
+  if(photoDraftId)await photoDraftStore('delete',photoDraftId);photoDraftId='';
+  photoDraft={file,b64:read.b64,series,gender:analysis.gender==='f'?'female':analysis.gender==='m'?'male':'unknown'};
+  live=null;session=newSession();session.source={status:'supported',series,sourceRef:'local-photo-'+crypto.randomUUID(),fixture:false};await syncCatalog();restorationComplete=true;
+  if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=candidate;candidate='';history=[];silo='all';effectFocus='';busy=false;analyzingSource=false;view='effects';render();return;
  }
  if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=candidate;candidate='';session=newSession();session.source={status:'supported',series:fixtureSeries,sourceRef:'local-photo-'+crypto.randomUUID(),fixture:true};history=[];silo='all';effectFocus='';busy=false;analyzingSource=false;view='effects';render();
  }catch(e){busy=false;analyzingSource=false;if(e instanceof GiftApiError&&e.status===401){view='photo';render();window.LitenAuth.open('/gift-wizard.next.html'+location.search);return}render();const recovery=e instanceof GiftApiError&&e.code==='rate_limited'?e.details as {resumeSessionId?:string;samePhoto?:boolean}:null;if(recovery?.resumeSessionId&&/^[\w-]{1,80}$/.test(recovery.resumeSessionId)){$('right').insertAdjacentHTML('afterbegin',secondary('resume-upload','Return to Your Gift'));$('resume-upload').onclick=()=>location.assign('/gift-wizard.next.html?sessionId='+encodeURIComponent(recovery.resumeSessionId!));error('Return to Your Gift')}else error(e instanceof Error?e.message:'This photograph could not be opened.')}finally{if(candidate)URL.revokeObjectURL(candidate)}
@@ -581,13 +646,13 @@ function renderPivotEffects(){
  $('right').innerHTML='<h2>'+esc(focused.label)+'</h2><div class="effect-feature-photo">'+effectPhoto(focused.id,focused.label,'context-image')+(sourceURL?photo(sourceURL,'Source photo','effect-source-overlay'):'')+'</div>';
  document.querySelectorAll<HTMLButtonElement>('[data-silo]').forEach(b=>b.onclick=()=>{silo=b.dataset.silo!;document.querySelectorAll('[data-silo]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.silo===silo)));const section=$('effect-section-'+silo),scroller=window.matchMedia('(max-width: 760px)').matches?document.querySelector<HTMLElement>('.effect-library'):document.querySelector<HTMLElement>('.center');if(section&&scroller)scroller.scrollTo({top:scroller.scrollTop+section.getBoundingClientRect().top-scroller.getBoundingClientRect().top,behavior:'smooth'})});
  document.querySelectorAll<HTMLButtonElement>('[data-effect]').forEach(b=>b.onclick=()=>{const scroll=$('screen').closest('.center')!.scrollTop,paletteScroll=$('screen').querySelector('.palette')!.scrollTop;effectFocus=b.dataset.effect!;session.effectIds=[effectFocus];render();$('screen').closest('.center')!.scrollTop=scroll;$('screen').querySelector('.palette')!.scrollTop=paletteScroll});
- primary('Choose This Effect',()=>{session.effectIds=[effectFocus];studioState.step='product';if(live?.session?.flow==='generations')void serverAction(()=>live!.api.chooseEffect(live!.id,effectFocus),'products');else go('products')});
+ primary('Choose This Effect',()=>{session.effectIds=[effectFocus];studioState.step='product';if(!photoDraft&&live?.session?.flow==='generations')void serverAction(()=>live!.api.chooseEffect(live!.id,effectFocus),'products');else go('products')});
 }
 // Live choices come only from CC's per-product availability contract.
 const previewFrameColors:Record<string,string>={},generationFrameColors:Record<string,string>={},frameDrafts:Record<string,string>={};
 const acceptedFinishes=new Set<string>();
 const finishPictures=new Map<string,string>(),finishPending=new Set<string>(),finishFailures=new Set<string>();
-function finishOptions(p:Product,o:CatalogOption){return journeyDemo?frameColors(p.id):productAvailability.get(p.id+':'+o.size)?.frameColors?.supported||[]}
+function finishOptions(p:Product,o:CatalogOption){return journeyDemo||photoDraft?frameColors(p.id):productAvailability.get(p.id+':'+o.size)?.frameColors?.supported||[]}
 function selectedFinish(p:Product,o:CatalogOption){
  const colors=finishOptions(p,o);if(!colors.length)return undefined;
  const data=productAvailability.get(p.id+':'+o.size)?.frameColors;
@@ -612,7 +677,7 @@ function beautySource(beauty:ProductAvailability['beauty']|undefined){
 }
 function detailPhotograph(p:Product,o:CatalogOption|undefined){
  if(!o)return photo(p.image,p.label);
- const url=journeyDemo?beautyPhoto(p,o):beautySource(productAvailability.get(p.id+':'+o.size)?.beauty)||(!productAvailability.get(p.id+':'+o.size)?.beauty?productPhotography.get(p.id+':'+o.size):''),color=selectedFinish(p,o);
+ const url=journeyDemo||photoDraft?beautyPhoto(p,o):beautySource(productAvailability.get(p.id+':'+o.size)?.beauty)||(!productAvailability.get(p.id+':'+o.size)?.beauty?productPhotography.get(p.id+':'+o.size):''),color=selectedFinish(p,o);
  if(!url)return '<p role="status">Product photography unavailable.</p>';
  if(!color)return photo(url,p.label);
  const key=url+'|'+color;
@@ -629,7 +694,7 @@ function renderPivotProducts(){
  const familyOrder=['fine_art','premium','framed','mug','matted','canvas','framed_canvas','card'];
  const choices=[...products].sort((a,b)=>familyOrder.indexOf(a.id)-familyOrder.indexOf(b.id)).map(p=>({...p,unavailableOptions:unavailableCatalogOptions.get(p.id),image:beautyPhoto({id:p.id,image:asset(p.image)}),options:(p.options as CatalogOption[]).filter(o=>ownedStudio()||productAvailability.has(p.id+':'+o.size)||giftCompositionEligibility(p,o,pivotSubjectCount()).allowed)}));
  mountStudio($('screen'),{products:choices,state:studioState,productContinue:true,navigationHost:$('left'),configurationHost:$('right'),
-  sizeHeading:'Choose a Size to Continue',requireSizeClick:true,showCatalogAspect:p=>p.id!=='mug',detailsIntroHtml:(p,o)=>'<h3>Your Product</h3>'+((o as CatalogOption).familyNote?'<div class="product-guidance"><p>'+esc(p.id==='mug'?(o as CatalogOption).familyNote.replace(' with a full image wrap',''):(o as CatalogOption).familyNote)+'</p></div>':''),detailsHtml:(p,o)=>detailPhotograph(p,o as CatalogOption),configurationHtml:(p,o)=>mugConfiguration(p)+frameConfiguration(p,o as CatalogOption),onConfiguration:color=>{if(color.startsWith('mug:')){const composition=color.slice(4);if(mugOptions().some(o=>o.supported&&o.composition===composition)){try{sessionStorage.setItem('gift-mug-composition:'+live?.id,composition)}catch{}}return}const {p,o}=selectedProduct();if(!p||!o||!finishOptions(p,o).includes(color))return;if(journeyDemo){previewFrameColors[p.id]=color;demoAccepted=false;rememberPivotReview()}else{frameDrafts[p.id+':'+o.size]=color;rememberView()}o.attributes={...o.attributes,color};},previewHtml:p=>photo(p.image,p.label),canAdd:(p,o)=>p.available&&o.compatible!==false&&(ownedStudio()||journeyDemo||!!live?.session?.generations?.effectId&&(['free','paid','payment_required'].includes(live.session.generations.allowance.next)||live.session.generations.items.some(g=>g.status==='ready'&&g.productId===p.id+':'+o.size&&matchesMugComposition(g)))),onAdd:()=>ownedStudio()?void prepareOwnedProduct():journeyDemo?demoCraft():generationPackRequired()?go('more'):void craftProduct(),busy,addLabel:generationPackRequired()?'Six More · $2.99':'Show me a Preview of My Art',
+  sizeHeading:'Choose a Size to Continue',requireSizeClick:true,showCatalogAspect:p=>p.id!=='mug',detailsIntroHtml:(p,o)=>'<h3>Your Product</h3>'+((o as CatalogOption).familyNote?'<div class="product-guidance"><p>'+esc(p.id==='mug'?(o as CatalogOption).familyNote.replace(' with a full image wrap',''):(o as CatalogOption).familyNote)+'</p></div>':''),detailsHtml:(p,o)=>detailPhotograph(p,o as CatalogOption),configurationHtml:(p,o)=>mugConfiguration(p)+frameConfiguration(p,o as CatalogOption),onConfiguration:color=>{if(color.startsWith('mug:')){const composition=color.slice(4);if(mugOptions().some(o=>o.supported&&o.composition===composition)){try{sessionStorage.setItem('gift-mug-composition:'+live?.id,composition)}catch{}}return}const {p,o}=selectedProduct();if(!p||!o||!finishOptions(p,o).includes(color))return;if(journeyDemo){previewFrameColors[p.id]=color;demoAccepted=false;rememberPivotReview()}else{frameDrafts[p.id+':'+o.size]=color;rememberView()}o.attributes={...o.attributes,color};},previewHtml:p=>photo(p.image,p.label),canAdd:(p,o)=>p.available&&o.compatible!==false&&(ownedStudio()||journeyDemo||!!photoDraft&&session.effectIds.length===1||!!live?.session?.generations?.effectId&&(['free','paid','payment_required'].includes(live.session.generations.allowance.next)||live.session.generations.items.some(g=>g.status==='ready'&&g.productId===p.id+':'+o.size&&matchesMugComposition(g)))),onAdd:()=>ownedStudio()?void prepareOwnedProduct():journeyDemo?demoCraft():generationPackRequired()?go('more'):void requestProductPreview(),busy,addLabel:generationPackRequired()?'Six More · $2.99':'Show me a Preview of My Art',
   onChange:s=>{studioState=s;const {p,o}=selectedProduct();if(p&&o){const color=selectedFinish(p,o);if(color)o.attributes={...o.attributes,color}}requestAnimationFrame(sharedStageLayout);if(layoutReview)rememberPivotReview();else rememberView();$('left').querySelector('h1')!.innerHTML=s.step==='product'?'Choose<br>your Gift':'Choose<br>your Size';document.body.dataset.pivotStep=s.step;document.querySelectorAll('.progress li').forEach((el,i)=>{if(i===stage())el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')});if(mobileLayout.matches){$('mobile-progress')?.remove();renderMobileProgress()}},
   onExit:()=>ownedStudio()?location.assign('/collection?from='+live!.session!.source.series):go('effects'),utilityHtml:''});
  document.body.dataset.pivotStep=studioState.step;
@@ -988,6 +1053,7 @@ async function start(){try{
  }
  initializeLayoutReview();if(pivotMode&&layoutReview){restorePivotReview();pivotRestored=true;}if(!serverMode)render();
  if(serverMode){
+  if(await restorePhotoDraft())return;
   view='payment';await retryRestoration();
  }
  }catch{document.body.classList.remove('gift-restoring');$('screen').replaceChildren();$('screen').removeAttribute('aria-busy');error('This page could not load. Please reload to try again.')}}
