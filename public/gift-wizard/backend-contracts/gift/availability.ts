@@ -1,5 +1,6 @@
 import type {PreviewRepresentation} from './types';
 import {GIFT_CONTRACT_VERSION} from './types';
+import type {MugSinglePanelPlacement,MugPanoramaPlacement} from '../print/production-profiles';
 type PreviewBasis=PreviewRepresentation['previewBasis'];
 export interface ProductAvailability {
   productId: string
@@ -43,13 +44,16 @@ export interface ProductAvailability {
   /** The product-first generation for THIS product and the series of this session: the ratio asked of NB2.1, how much of the picture is trimmed to reach the exact shape (fraction per axis), or why it cannot. */
   generation: ({ supported: true; requestedAspect: string; trimFraction: number; geometryKey: string } | { supported: false; reason: 'no_ratio_within_bound_for_series' | 'not_a_launch_candidate' }) & {
     /** Mug only: the two picture compositions the customer can choose (send `composition` to POST .../generations), each with what the series can make. null for every other product. The top-level fields describe the first supported one (square, landscape). */
-    options?: Array<{ composition: 'square' | 'landscape'; picturePx: { w: number; h: number }; placement: import('../print/production-profiles').MugSinglePanelPlacement; supported: boolean; requestedAspect?: string; trimFraction?: number; geometryKey?: string; reason?: string }> | null
+    options?: Array<{ composition: 'panorama' | 'square' | 'landscape'; picturePx: { w: number; h: number }; /** Where this picture sits in the print file and in the preview view: for 'panorama' the whole file (rolled so the subjects face out), for a panel ONE panel, front face, reverse white. */ placement: MugSinglePanelPlacement | MugPanoramaPlacement; supported: boolean; requestedAspect?: string; trimFraction?: number; geometryKey?: string; reason?: string }> | null
   }
+  /** Frame colour (Classic Frame, Matted Frame, Framed Canvas; null for every other product): the exact Prodigi values this product is sold in, the default, and the colour currently selected for this session's line of the product (the default when none). */
   frameColors: { supported: string[]; default: string; selected: string } | null
   /** Which display-only beauty photograph may show this configuration (finish, orientation and opening all match), the artwork input it needs, or why none (lib/v1/gift/beauty-scenes.ts). */
   beauty: import('./beauty-scenes').BeautyRouting
   /** The manufacturing configuration the backend sends to Prodigi. Fixed by LITEN, not customer-selectable; `unexposed` lists what Prodigi offers that is deliberately not offered. */
-  configuration: { artworkProfile: 'flat_print' | 'mug_wrap' | 'card_spread' | null; skuOrientation: string; fixedAttributes: Record<string, string>; unexposed: Record<string, string[]>; picturePx: { w: number; h: number }; finalPx: { w: number; h: number }; pictureAspect: number; generationPicturePx: { w: number; h: number }; generationAspect: number; layout: 'flat' | 'mug_single_panel_v2' | 'card_spread' }
+  configuration: { artworkProfile: 'flat_print' | 'mug_wrap' | 'card_spread' | null; skuOrientation: string; fixedAttributes: Record<string, string>; unexposed: Record<string, string[]>; picturePx: { w: number; h: number }; finalPx: { w: number; h: number }; pictureAspect: number
+    /** The shape of the picture a GENERATION for this product has (equals picturePx except the mug: the full-wrap band 2670 x 1034, with the 1/8 inch unprinted rim and base inside the 2670 x 1110 lab file). */
+    generationPicturePx: { w: number; h: number }; generationAspect: number; layout: 'flat' | 'mug_single_panel_v2' | 'mug_panorama_21x9' | 'card_spread' }
 }
 
 export interface AvailabilityView {
@@ -59,6 +63,6 @@ export interface AvailabilityView {
   /** The shape the selected artwork was made in. */
   masterAspect: string
   products: ProductAvailability[]
+  /** Per orientation: whether any purchasable product has it, and which (a product is offered in an orientation only if it is in `productIds`). */
   orientations: Record<'square' | 'portrait' | 'landscape', { supported: boolean; reason: string | null; productIds: string[] }>
 }
-

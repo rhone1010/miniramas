@@ -76,6 +76,44 @@ export function mugPanelRectsFor(shape, scale = 1) {
 export const MUG_SINGLE_PANEL = 'mug_single_panel'; // version 1: 910 / 900 x 600 panels. Frozen: compositions, orders and print jobs recorded with it keep these dimensions.
 export const MUG_SINGLE_PANEL_V2 = 'mug_single_panel_v2'; // version 2 (2026-10-25, the approved larger coverage): 1034 square / 1122 x 748 landscape. Every NEW mug composition.
 export const MUG_TWO_FACE = 'mug_two_face';
+/**
+ * version 3 (2026-10-29, the validated direct 21:9 generation): ONE panoramic picture is the WHOLE 2670 x 1110 GLOBAL-MUG-W file, rolled sideways (a circle) so its subjects sit on the face a right-handed mug
+ * shows. Nothing is panelled, duplicated, mirrored, blurred or extended. No unprinted band is assumed (the lab's top and bottom coverage is unverified for this SKU: the generation itself leaves a margin, the
+ * artwork takes 95% of its height) and no handle clearance or full 360-degree coverage is assumed. Every NEW product-first mug composition; earlier layouts stay frozen on the records made in them.
+ */
+export const MUG_PANORAMA = 'mug_panorama_21x9';
+export const isMugPanoramaLayout = (l) => l === MUG_PANORAMA;
+/** The whole lab file is the picture. */
+export const MUG_PANORAMA_SHAPE = { w: MUG.wrap.w, h: MUG.wrap.h };
+export const MUG_PANORAMA_ASPECT = MUG_PANORAMA_SHAPE.w / MUG_PANORAMA_SHAPE.h;
+/** Whether a picture is the panorama's shape (within 0.3%). */
+export const isMugPanoramaShape = (w, h) => w > 0 && h > 0 && Math.abs(w / h / MUG_PANORAMA_ASPECT - 1) <= 0.003;
+/**
+ * WHERE THE PANORAMA GOES, DERIVED ONLY FROM PRODIGI'S TEMPLATE GUIDES (prodigi-11oz-mug.png, measured): the file's two edges meet at the handle (x = 0 and 2670); the line opposite the handle is x = 1334.5; the
+ * middle of the face a right-handed mug shows is x = 2069 and of the face a left-handed mug shows is x = 598. Nothing else about the handle is used: its width and the lab's clearance are NOT known (MUG.unverified).
+ *   rollPx   the picture's own middle (x = 1335) goes on the right-handed face: 2069 - 1335 = 734. (The mockup, the beauty photograph and the right-handed viewer all use this face.)
+ *   join     a picture that covers the whole circumference has exactly one join, where its left and right edges meet, and it is always HALF A TURN (1335 px) from the picture's middle. For the middle at 2069
+ *            that is x = 734. The two faces are themselves roughly half a turn apart (the right-handed face is the left-handed face seen from behind), so the join necessarily lands on the LEFT-HANDED face,
+ *            136 px from its middle (598). No roll can avoid this: any roll that moves the join off that face moves the subjects off the right-handed one, and a roll of 0 puts the join at the handle (hidden) but
+ *            the subjects on the back of the mug. The join is background only (the subjects take the middle of the picture, 95% of its height, with texture-matched background to both edges) and is not blended or hidden.
+ */
+export function mugPanoramaGuides() {
+    const { wrap, faceCentersX, oppositeHandleX } = MUG, pictureMiddle = wrap.w / 2;
+    const [leftFace, rightFace] = faceCentersX;
+    const rollPx = rightFace - pictureMiddle;
+    const joinFileX = rollPx % wrap.w; // where the picture's left and right edges meet in the file
+    return { rollPx, joinFileX, pictureMiddle, rightFace, leftFace, oppositeHandleX, joinOffsetFromLeftFacePx: Math.abs(joinFileX - leftFace), joinFace: 'left_handed', joinHalfTurnFromSubjectPx: wrap.w / 2 };
+}
+/** What a panorama composition's plan records, so approval, the cart, checkout and manufacturing all see the same layout and placement. */
+export function mugPanoramaPlacement() {
+    const s = MUG.mockupScale, W = Math.round(MUG.wrap.w * s), H = Math.round(MUG.wrap.h * s), g = mugPanoramaGuides();
+    return {
+        layout: MUG_PANORAMA, layoutVersion: 3, composition: 'panorama', orientation: 'panorama', face: 'front', handle: 'right',
+        pictureCenterFileX: g.rightFace, rollPx: g.rollPx, joinFileX: g.joinFileX, joinFace: g.joinFace, joinOffsetFromFaceCenterPx: g.joinOffsetFromLeftFacePx, filePx: { w: MUG.wrap.w, h: MUG.wrap.h }, viewPx: { w: W, h: H },
+        /** The picture, whole, in the lab file (every pixel) and in the 1335 x 555 view (the roll that puts the visible face in the middle cancels the picture's own, so the view IS the picture). */
+        rectPx: { x: 0, y: 0, w: MUG.wrap.w, h: MUG.wrap.h }, viewRectPx: { x: 0, y: 0, w: W, h: H },
+    };
+}
 export const isMugSingleLayout = (l) => l === MUG_SINGLE_PANEL || l === MUG_SINGLE_PANEL_V2;
 /** The picture each layout version shows (design placements inside the existing printable file, not manufacturer-certified handle clearances). */
 export const MUG_SINGLE_PANEL_SHAPES = {

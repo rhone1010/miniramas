@@ -1,6 +1,6 @@
 import {tintFramePixels} from './frame-finishes.next.js';
 import {MUG,mugPanelRects} from './backend-contracts/print/production-profiles.js';
-// Projection functions copied unchanged from tools/product-mockup/compositor.next.cjs, lines 7–34 and 178–183.
+// Projection functions copied unchanged from tools/product-mockup/compositor.next.cjs, lines 7ï¿½34 and 178ï¿½183.
 function solve(matrix, rhs) {
   const a = matrix.map((row, i) => [...row, rhs[i]]);
   for (let col = 0; col < rhs.length; col++) {
@@ -58,8 +58,8 @@ function mugPreviewPixels(art){
  return {canvas:rolled,context:rc,width:W,height:H,data:rc.getImageData(0,0,W,H)};
 }
 // Display derivative only. The original generation, dimensions, hash and acceptance stay server-owned.
-export async function productScene(sourceImage,artworkUrl,physicalAspect,frameColor){
- const key=sourceImage+'|'+artworkUrl+'|'+physicalAspect+'|'+(frameColor||'');if(cache.has(key))return cache.get(key);
+export async function productScene(sourceImage,artworkUrl,physicalAspect,frameColor,maxEdge=Infinity){
+ const key=sourceImage+'|'+artworkUrl+'|'+physicalAspect+'|'+(frameColor||'')+'|'+maxEdge;if(cache.has(key))return cache.get(key);
  const task=(async()=>{
  const baseURL=new URL('.',new URL(sourceImage,location.href));
  const response=await fetch(new URL('scene.next.json',baseURL));if(!response.ok)throw Error('scene_unavailable');
@@ -89,7 +89,10 @@ export async function productScene(sourceImage,artworkUrl,physicalAspect,frameCo
   if(fm.width!==base.width||fm.height!==base.height||mm&&(mm.width!==base.width||mm.height!==base.height))throw Error('frame_mask_mismatch');
   tintFramePixels(output,fm.data.data,mask.data.data,mm?.data.data,frameColor);
  }
- base.context.putImageData(base.data,0,0);return base.canvas.toDataURL('image/png');
+ base.context.putImageData(base.data,0,0);
+ const scale=Math.min(1,maxEdge/Math.max(base.width,base.height));
+ if(scale<1){const limited=document.createElement('canvas');limited.width=Math.round(base.width*scale);limited.height=Math.round(base.height*scale);limited.getContext('2d').drawImage(base.canvas,0,0,limited.width,limited.height);return limited.toDataURL('image/png')}
+ return base.canvas.toDataURL('image/png');
  })();cache.set(key,task);try{return await task}catch(e){cache.delete(key);throw e}
 }
 

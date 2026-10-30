@@ -115,6 +115,7 @@ export class GiftBackend {
     }
     chooseEffect(id, effectId) { return this.session('POST', sessionPath(id) + '/effect', { effectId }); }
     async generateProduct(id, body) { const v = await this.request('POST', sessionPath(id) + '/generations', body); assertSession(v.session); return v; }
+    async addGenerationToCart(id, gid, body) { const v = await this.request('POST', sessionPath(id) + '/generations/' + segment(gid) + '/add-to-cart', body); assertSession(v.session); return v; }
     async acceptGeneration(id, gid) { const v = await this.request('POST', sessionPath(id) + '/generations/' + segment(gid) + '/accept'); assertSession(v.session); return v; }
     startBatch(id, b) { return this.request('POST', sessionPath(id) + '/batches', { idempotencyKey: b.idempotencyKey, effectIds: b.effectIds }); }
     retryBatch(id, n) { if (!Number.isInteger(n) || n < 1)

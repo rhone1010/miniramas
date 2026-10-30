@@ -1,32 +1,74 @@
 [
   {
-    "commit": "8bbcff8c9522066c567f506fec1bd7d8f6a51c09",
+    "commit": "4634084e095657128b86cc1272a41ac4ad816513",
+    "date": "2026-10-29",
     "source": "lib/v1/gift/types.ts",
-    "destination": "public\\gift-wizard\\backend-contracts\\gift\\types.ts",
+    "destination": "public/gift-wizard/backend-contracts/gift/types.ts",
     "sourceLines": [
       1,
-      270
+      569
     ],
     "destinationLines": [
       1,
-      270
+      569
     ],
-    "sha256": "82e703dad5696a2523436aec6e3d590a93a371981025cb05ce1f2527c021ea23",
+    "lineCountIn": 569,
+    "lineCountOut": 569,
+    "sha256": "3b76b741bff1d1c6b74c8e7246b9e419f0e9b54c8dd7fc4558432787f52ab171",
     "deviations": []
   },
   {
-    "commit": "8bbcff8c9522066c567f506fec1bd7d8f6a51c09",
-    "source": "lib/v1/print/catalog-types.ts",
-    "destination": "public\\gift-wizard\\backend-contracts\\print\\catalog-types.ts",
+    "commit": "4634084e095657128b86cc1272a41ac4ad816513",
+    "date": "2026-10-29",
+    "source": "lib/v1/print/production-profiles.ts",
+    "destination": "public/gift-wizard/backend-contracts/print/production-profiles.ts",
     "sourceLines": [
       1,
-      97
+      268
     ],
     "destinationLines": [
       1,
-      97
+      268
     ],
-    "sha256": "4a9365ae8fa60a221be8d04a4e5215d82384fbde41ed3a69340515758555f725",
+    "lineCountIn": 268,
+    "lineCountOut": 268,
+    "sha256": "10bf382d2de2f12d3e8b6ed434a8001e985b7c14d9ffeff81059395dc0ca852f",
+    "deviations": []
+  },
+  {
+    "commit": "4634084e095657128b86cc1272a41ac4ad816513",
+    "date": "2026-10-29",
+    "source": "lib/v1/print/catalog-types.ts",
+    "destination": "public/gift-wizard/backend-contracts/print/catalog-types.ts",
+    "sourceLines": [
+      1,
+      111
+    ],
+    "destinationLines": [
+      1,
+      111
+    ],
+    "lineCountIn": 111,
+    "lineCountOut": 111,
+    "sha256": "558d6d6be2b792a7bedbd6c264cb6105e97e8c5cf78986657929c12ef5759d46",
+    "deviations": []
+  },
+  {
+    "commit": "4634084e095657128b86cc1272a41ac4ad816513",
+    "date": "2026-10-29",
+    "source": "lib/v1/gift/availability.ts",
+    "destination": "public/gift-wizard/backend-contracts/gift/availability.ts",
+    "sourceLines": [
+      25,
+      88
+    ],
+    "destinationLines": [
+      5,
+      68
+    ],
+    "lineCountIn": 64,
+    "lineCountOut": 64,
+    "sha256": "9e730602d88501a6aa980221862eb8bceae7a757a42a4be8f5453c83cc3c890d",
     "deviations": []
   }
 ]

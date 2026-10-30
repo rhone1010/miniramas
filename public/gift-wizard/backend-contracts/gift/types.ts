@@ -173,6 +173,15 @@ export interface GenerationView {
   /** Failed and may be tried again with the same idempotency key (it costs nothing until it is delivered). */
   retryable: boolean
   createdAt: string
+  /**
+   * The small WATERMARKED comparison picture of this version (signed, one hour; about 640 px on the long edge) for showing the versions side by side; null until ready (and for a generation made before it existed:
+   * use `url`). `url` is the large watermarked view. The clean production picture is never returned by any field.
+   */
+  selectionUrl: string | null
+  /** 1-based position among the versions of this picture shape (1 = the first picture, 2 and 3 = the free variations). null for a failed generation and for a post-purchase correction. */
+  version: number | null
+  /** The cart lines currently built on this version (empty = it is not the customer's pick). Choosing another version for a line replaces it and drops the line's approval. */
+  selectedLineIds: string[]
 }
 export interface GenerationsView {
   /** The ONE effect chosen for this session (null until chosen) and the anchor preview that stands for it. */
@@ -191,6 +200,12 @@ export interface GenerationsView {
   }
   inFlight: number
   maxInFlight: number
+  /**
+   * VARIATIONS (Gift Shop photo sessions). One entry per picture shape (geometryKey) that has any generation: how many versions exist (not failed), the most there may be, and what is left. `enabled` is false for a Collection
+   * (owned artwork) session: it has no variations. A request for another version (POST .../generations with mode 'new') answers 409 version_limit once `remaining` is 0; switching between versions that exist
+   * (POST .../generations/{gid}/add-to-cart) never generates.
+   */
+  versions: { enabled: boolean; max: number; groups: Array<{ geometryKey: string; used: number; remaining: number; generationIds: string[] }> }
 }
 
 export interface SessionView {
@@ -520,7 +535,7 @@ export type ProductPreviewView =
       beauty?: import('./beauty-scenes').BeautyRouting
       /** The frame colour this preview was made for (frame products; null otherwise). Part of the cache key: another colour is another preview. */
       frameColor?: string | null
-      beautyInput?: { kind: 'generation_picture' | 'mug_full_wrap_view'; url: string; urlExpiresAt: string; width: number; height: number; aspect: number; /** Product-first requests: the generation this input is. Absent on a legacy request, which carries `favoriteId` (the selected favorite the mug was shaped from) instead and has no sha256. */ generationId?: string; sha256?: string; favoriteId?: string; /** Mugs: the one panel's exact place in this view (viewRectPx) and in the print file (rectPx); the reverse is white. */ placement?: import('../print/production-profiles').MugSinglePanelPlacement } | null
+      beautyInput?: { kind: 'generation_picture' | 'mug_full_wrap_view'; url: string; urlExpiresAt: string; width: number; height: number; aspect: number; /** Product-first requests: the generation this input is. Absent on a legacy request, which carries `favoriteId` (the selected favorite the mug was shaped from) instead and has no sha256. */ generationId?: string; sha256?: string; favoriteId?: string; /** Mugs: the one panel's exact place in this view (viewRectPx) and in the print file (rectPx); the reverse is white. */ placement?: import('../print/production-profiles').MugSinglePanelPlacement | import('../print/production-profiles').MugPanoramaPlacement } | null
     } & PreviewRepresentation
   | {
       contractVersion: typeof GIFT_CONTRACT_VERSION; status: 'adaptation_required'; reason: 'shape_needs_composition'; sessionId: string; productId: string; sku: string; favoriteId: string
