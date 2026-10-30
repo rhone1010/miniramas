@@ -7,9 +7,9 @@
 
 import sharp from 'sharp'
 import { preparePanelComposition } from '../asset-pipeline'
-import { compositionPlan } from '../geometry'
+import { compositionPlan, requiredUpscale } from '../geometry'
 import { buildCardSpread, buildMugFullWrap, buildMugPanorama, buildMugSinglePanel, buildMugWrap, cardQaRegion, isMugFullWrapShape, mugFullWrapQaRegion, mugQaRegion } from '../product-layout'
-import { CARD, MUG, MUG_PANORAMA, MUG_PANORAMA_SHAPE, MUG_PANEL_SHAPES, MUG_SINGLE_PANEL, MUG_SINGLE_PANEL_SHAPES, MUG_SINGLE_PANEL_V2, mugPanelShapeOf, type MugComposition, type MugSingleLayout } from '../production-profiles'
+import { CARD, MUG, MUG_PANORAMA, MUG_PANORAMA_CENTERED, MUG_PANORAMA_SHAPE, MUG_PANEL_SHAPES, MUG_SINGLE_PANEL, MUG_SINGLE_PANEL_SHAPES, MUG_SINGLE_PANEL_V2, mugPanelShapeOf, type MugComposition, type MugSingleLayout } from '../production-profiles'
 import { validateOutput, type Dim } from './target'
 import type { ArtworkProfile } from './profiles'
 
@@ -57,13 +57,33 @@ const mugSinglePanelProfiles: Record<MugSingleLayout, Record<MugComposition, Art
 /** The 21:9 panorama (mug_panorama_21x9): the upscaler sees the whole picture (the whole file), and the file is that picture rolled so the subjects sit on the visible face. */
 const mugPanoramaProfile = layoutProfile('mug_wrap', { ...MUG_PANORAMA_SHAPE }, { ...MUG.wrap }, p => buildMugPanorama(p, 1), f => mugQaRegion(f, 'square', MUG_PANORAMA))
 const mugFullWrapProfile = layoutProfile('mug_wrap', { w: MUG.fullWrap.printable.w, h: MUG.fullWrap.printable.h }, { ...MUG.wrap }, p => buildMugFullWrap(p, 1), mugFullWrapQaRegion)
+// New panoramas keep one continuous centered image. Frozen legacy layouts still use the profiles above.
+const mugCenteredPanoramaProfile: ArtworkProfile = {
+  ...mugPanoramaProfile,
+  async prepare({ source }) {
+    const m = await sharp(source).metadata(); if (!m.width || !m.height) throw new Error('master_unreadable')
+    return { working: source, width: m.width, height: m.height, scale: requiredUpscale(m.width, m.height, MUG.wrap.w, MUG.wrap.h), requiredFront: { ...MUG_PANORAMA_SHAPE }, outpainted: false, targetPlan: { front: { ...MUG_PANORAMA_SHAPE }, final: { ...MUG_PANORAMA_SHAPE } } }
+  },
+  async finish({ job, image, upscaled, targetMp }) {
+    if (upscaled) {
+      const m = await sharp(image).metadata()
+      const check = validateOutput({ w: m.width || 0, h: m.height || 0 }, { w: job.input_w!, h: job.input_h! }, { w: job.required_front_w!, h: job.required_front_h! }, targetMp ?? 128)
+      if (check.errors.includes('output_below_required_resolution') || check.errors.includes('output_unreadable')) throw new Error('print_upscale_resolution_shortfall')
+      if (check.errors.includes('output_aspect_changed')) throw new Error('print_upscale_dimensions_changed')
+    }
+    const file = await buildMugPanorama(image, 1, MUG_PANORAMA_CENTERED)
+    const jpeg = await sharp(file).toColourspace('srgb').jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4', progressive: false, mozjpeg: true }).toBuffer()
+    return { jpeg, expected: { ...MUG_PANORAMA_SHAPE } }
+  },
+}
+
 /**
  * The mug's layouts, told apart by the shape of the picture the customer approved: a SQUARE or LANDSCAPE panel on the face (the square is every composition made before 2026-10-24, kept exactly
  * as it was), or the FULL WRAP (built but not used: the wrap was dropped). The shape decides, so an existing paid order never changes layout; a shape that is none of them falls to the square panel as before.
  */
 /** The layout frozen onto the job when it was prepared (settings_snapshot.layout, from the approved composition); a job without one is a mug made before the single panel and keeps the two-face layout. */
 const layoutOfJob = (job: { settings_snapshot?: Record<string, unknown> | null }): string | undefined => (job.settings_snapshot as { layout?: string } | null | undefined)?.layout
-const mugVariant = (w: number, h: number, layout?: string): ArtworkProfile => layout === MUG_PANORAMA ? mugPanoramaProfile : isMugFullWrapShape(w, h) ? mugFullWrapProfile : (layout === MUG_SINGLE_PANEL || layout === MUG_SINGLE_PANEL_V2 ? mugSinglePanelProfiles[layout] : mugPanelProfiles)[mugPanelShapeOf(w, h) ?? 'square']
+const mugVariant = (w: number, h: number, layout?: string): ArtworkProfile => layout === MUG_PANORAMA_CENTERED ? mugCenteredPanoramaProfile : layout === MUG_PANORAMA ? mugPanoramaProfile : isMugFullWrapShape(w, h) ? mugFullWrapProfile : (layout === MUG_SINGLE_PANEL || layout === MUG_SINGLE_PANEL_V2 ? mugSinglePanelProfiles[layout] : mugPanelProfiles)[mugPanelShapeOf(w, h) ?? 'square']
 export const mugWrapProfile: ArtworkProfile = {
   id: 'mug_wrap',
   async prepare(i) { const m = await sharp(i.source).metadata(); return mugVariant(m.width ?? 0, m.height ?? 0, layoutOfJob(i.job)).prepare(i) },

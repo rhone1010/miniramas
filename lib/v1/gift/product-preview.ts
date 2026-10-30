@@ -30,7 +30,7 @@ import { allProducts, getProductBySku, type CanonicalProduct } from '../print/ca
 import { aspectCompatibility } from '../print/geometry'
 import { STORAGE } from './policy'
 import { compositionOfKey, generationShapeOf, geometryKeysOf } from './generations'
-import { MUG_PANORAMA, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugPanoramaPlacement, mugSinglePanelPlacement, type MugSingleLayout } from '../print/production-profiles'
+import { MUG_PANORAMA, MUG_PANORAMA_CENTERED, isMugPanoramaLayout, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugPanoramaPlacement, mugSinglePanelPlacement, type MugSingleLayout } from '../print/production-profiles'
 import { resolveBeautyScene } from './beauty-scenes'
 import { isLegacyPreviewSession, legacyMugLayoutFor } from './mug-layout'
 import { byNewest } from './store'
@@ -127,7 +127,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
 
   const existingLayout = generation && product.family === 'mug' ? (await deps.store.listCompositions(rec.id).catch(() => [])).find(c => c.generation_id === generation!.id)?.plan.layout : undefined
   const panorama = !!generation && product.family === 'mug' && compositionOfKey(product, generation.geometry_key) === 'panorama'          // the 21:9 mug: the whole file is the picture (mug_panorama_21x9)
-  let mugLayout: MugSingleLayout | typeof MUG_PANORAMA | null = panorama ? MUG_PANORAMA : generation && product.family === 'mug' ? (isMugSingleLayout(existingLayout) ? existingLayout : MUG_SINGLE_PANEL_V2) : null
+  let mugLayout: MugSingleLayout | typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED | null = panorama ? (isMugPanoramaLayout(existingLayout) ? existingLayout : MUG_PANORAMA_CENTERED) : generation && product.family === 'mug' ? (isMugSingleLayout(existingLayout) ? existingLayout : MUG_SINGLE_PANEL_V2) : null
   if (!generation && product.family === 'mug' && isLegacyPreviewSession(rec)) {
     // LEGACY request (no generation): a mug that is new and unpaid is shown in the one approved layout, mug_single_panel_v2 (one picture on the front face, white elsewhere: no wash, nothing duplicated). A mug that is already
     // on an order, or already has a composition, keeps the layout its record says (mug-layout.ts; null = the old two-face layout, rendered exactly as before).
@@ -167,7 +167,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   const signInput = async (w: number, h: number) => {
     if (!wantsBeauty || !beauty?.sceneId) return null
     const url = await deps.storage.signedUrl(inputPath, MOCKUP_URL_SECONDS); if (!url) return null
-    return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, ...(generation ? { generationId: generation.id, sha256: generation.sha256! } : { favoriteId: fav.id }), ...(product.family === 'mug' ? { placement: panorama ? mugPanoramaPlacement() : mugSinglePanelPlacement(generation ? (compositionOfKey(product, generation.geometry_key) === 'landscape' ? 'landscape' : 'square') : 'square', isMugSingleLayout(mugLayout) ? mugLayout : MUG_SINGLE_PANEL_V2) } : {}) }
+    return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, ...(generation ? { generationId: generation.id, sha256: generation.sha256! } : { favoriteId: fav.id }), ...(product.family === 'mug' ? { placement: panorama ? mugPanoramaPlacement(isMugPanoramaLayout(mugLayout) ? mugLayout : MUG_PANORAMA_CENTERED) : mugSinglePanelPlacement(generation ? (compositionOfKey(product, generation.geometry_key) === 'landscape' ? 'landscape' : 'square') : 'square', isMugSingleLayout(mugLayout) ? mugLayout : MUG_SINGLE_PANEL_V2) } : {}) }
   }
   const withBeauty = async (v: ProductPreviewView, input: { w: number; h: number } | null): Promise<ProductPreviewView> => (wantsBeauty ? { ...(v as any), beauty, beautyInput: input ? await signInput(input.w, input.h) : null } : v)
   const hit = await sign()

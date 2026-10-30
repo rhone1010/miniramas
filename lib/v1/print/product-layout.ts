@@ -5,7 +5,7 @@
 // production-profiles.ts. Nothing here crops or distorts a picture: a picture whose shape is not the panel's shape is refused, never squeezed.
 
 import sharp from 'sharp'
-import { CARD, MUG, MUG_PANORAMA_SHAPE, cardLayout, isMugPanoramaLayout, isMugPanoramaShape, mugPanoramaGuides, isMugSingleLayout, mugPanelRectsFor, mugPanelShapeOf, mugSinglePanelRect, mugViewShift, MUG_SINGLE_PANEL_V2, type MugComposition, type MugLayout, type MugSingleLayout, type Rect } from './production-profiles'
+import { CARD, MUG, MUG_PANORAMA, MUG_PANORAMA_CENTERED, MUG_PANORAMA_SHAPE, cardLayout, isMugPanoramaLayout, isMugPanoramaShape, mugPanoramaGuides, isMugSingleLayout, mugPanelRectsFor, mugPanelShapeOf, mugSinglePanelRect, mugViewShift, MUG_SINGLE_PANEL_V2, type MugComposition, type MugLayout, type MugSingleLayout, type Rect } from './production-profiles'
 
 /** A picture may differ from its panel's proportions by this much (rounding of a composed file), never more. */
 export const SHAPE_TOLERANCE = 0.003
@@ -53,9 +53,10 @@ export async function buildMugSinglePanel(picture: Buffer, scale = 1, layout: Mu
  * shows. A circle, so nothing is cut: the part that would pass the right edge continues at the left edge. Nothing is repeated, mirrored, blurred, extended, cropped or stretched; a picture of another
  * shape is refused. `scale` 1 is the lab file; 0.5 is the mockup size.
  */
-export async function buildMugPanorama(picture: Buffer, scale = 1): Promise<Buffer> {
+export async function buildMugPanorama(picture: Buffer, scale = 1, layout: typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED = MUG_PANORAMA): Promise<Buffer> {
   const W = Math.round(MUG_PANORAMA_SHAPE.w * scale), H = Math.round(MUG_PANORAMA_SHAPE.h * scale), roll = Math.round(mugPanoramaGuides().rollPx * scale)
   const m = await sharp(picture).metadata()
+  if (layout === MUG_PANORAMA_CENTERED) return sharp(picture).resize(W, H, { fit: 'cover', position: 'centre', kernel: 'lanczos3' }).png().toBuffer()
   if (!isMugPanoramaShape(m.width ?? 0, m.height ?? 0)) throw new Error('mug_picture_shape_mismatch')
   const whole = await sharp(picture).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).png().toBuffer()
   if (!roll) return whole
@@ -119,6 +120,7 @@ export async function cardQaRegion(final: Buffer): Promise<Buffer> {
  */
 export async function mockupInputFor(family: 'mug' | 'card', picture: Buffer, opts: { mugLayout?: MugLayout } = {}): Promise<Buffer> {
   if (family === 'mug') {
+    if (opts.mugLayout === MUG_PANORAMA_CENTERED) return buildMugPanorama(picture, MUG.mockupScale, MUG_PANORAMA_CENTERED)
     const pm = await sharp(picture).metadata()
     const wrap = isMugPanoramaLayout(opts.mugLayout) ? await buildMugPanorama(picture, MUG.mockupScale) : isMugSingleLayout(opts.mugLayout) ? await buildMugSinglePanel(picture, MUG.mockupScale, opts.mugLayout) : isMugFullWrapShape(pm.width ?? 0, pm.height ?? 0) ? await buildMugFullWrap(picture, MUG.mockupScale) : await buildMugWrap(picture, MUG.mockupScale), W = Math.round(MUG.wrap.w * MUG.mockupScale), H = Math.round(MUG.wrap.h * MUG.mockupScale)
     const shift = mugViewShift(MUG.mockupScale)        // roll the wrap sideways (it is a circle): the right-handed face lands in the middle

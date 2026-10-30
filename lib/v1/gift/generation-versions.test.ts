@@ -262,7 +262,7 @@ describe('Approve & Add to Cart: one action, one approval, bound to the exact ve
     await addGenerationToCart(r.gift, U1, sid, a.generationId, { productId: 'mug:11oz' })
     await addGenerationToCart(r.gift, U1, sid, b.generationId, { productId: 'mug:11oz' })                                                  // a change of mind before paying
     const order = await pay(r, sid)
-    const pin = (order.items[0].frozen as any).composition; expect(pin).toMatchObject({ generationId: b.generationId, artworkSha256: b.sha256, layout: 'mug_panorama_21x9', composition: 'panorama' })
+    const pin = (order.items[0].frozen as any).composition; expect(pin).toMatchObject({ generationId: b.generationId, artworkSha256: b.sha256, layout: 'mug_panorama_21x9_centered', composition: 'panorama' })
     expect(order.items).toHaveLength(1); expect(r.gift.kick).not.toHaveBeenCalled(); expect((await getSessionView(r.gift, U1, sid)).order).toMatchObject({ manufacturing: 'not_released', releasedAt: null })
     await expect(addGenerationToCart(r.gift, U1, sid, a.generationId, { productId: 'mug:11oz' })).rejects.toMatchObject({ code: 'lines_locked' })          // once an order exists the cart is frozen
     await finalizeOrder(r.gift, U1, sid); expect(r.gift.kick).not.toHaveBeenCalled()                                                       // final approval is not release either
@@ -289,7 +289,7 @@ describe('the mug panorama in the personalized product preview: the whole pictur
     const g = (await gen(r, sid, 'mug:11oz', 1)).generation
     const v: any = await getProductPreview(r.gift, U1, sid, 'mug:11oz', { generationId: g.generationId })
     expect(v).toMatchObject({ status: 'ready', watermarked: true, productionPrintFile: false, purchaseAuthorization: false })
-    expect(v.beautyInput).toMatchObject({ kind: 'mug_full_wrap_view', generationId: g.generationId, sha256: g.sha256, width: 1335, height: 555, placement: { layout: 'mug_panorama_21x9', layoutVersion: 3, composition: 'panorama', rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, viewRectPx: { x: 0, y: 0, w: 1335, h: 555 }, pictureCenterFileX: 2069 } })
+    expect(v.beautyInput).toMatchObject({ kind: 'mug_full_wrap_view', generationId: g.generationId, sha256: g.sha256, width: 1335, height: 555, placement: { layout: 'mug_panorama_21x9_centered', layoutVersion: 4, composition: 'panorama', rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, viewRectPx: { x: 0, y: 0, w: 1335, h: 555 }, pictureCenterFileX: 1335 } })
     const input = r.files.get(v.beautyInput.url.replace('https://signed.test/', ''))!; expect(await sharp(input).metadata()).toMatchObject({ format: 'jpeg', width: 1335, height: 555 })
     // the view IS the picture: rolling the print file to put the visible face in the middle undoes the roll the file was built with
     const master = r.files.get(`gift/${sid}/masters/${g.generationId}.png`)!

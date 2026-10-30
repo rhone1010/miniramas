@@ -14,7 +14,7 @@ import { PREVIEW_MAX_PX, limitedForPreview } from './preview-limits'
 import { createHash } from 'node:crypto'
 import { allProducts, type CanonicalProduct } from '../print/catalog'
 import { generationAspectFor, supportsFavoriteReference } from './aspects'
-import { MUG_COMPOSITIONS, MUG_PANORAMA, MUG_PANORAMA_ASPECT, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_SHAPES, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugPanoramaPlacement, mugSinglePanelPlacement, type MugComposition, type MugSingleLayout } from '../print/production-profiles'
+import { MUG_COMPOSITIONS, MUG_PANORAMA, isMugPanoramaLayout, MUG_PANORAMA_CENTERED, MUG_PANORAMA_ASPECT, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_SHAPES, MUG_SINGLE_PANEL_V2, isMugSingleLayout, mugPanoramaPlacement, mugSinglePanelPlacement, type MugComposition, type MugSingleLayout } from '../print/production-profiles'
 import { MUG_PANORAMA_REQUEST } from '../shared/mug-panorama'
 import { liveEffectIds } from './effects'
 import { MAX_CONFORM_CROP, MAX_GENERATION_VERSIONS, STORAGE } from './policy'
@@ -57,10 +57,10 @@ export const MUG_GEN_COMPOSITIONS = ['panorama', ...MUG_COMPOSITIONS] as const
 export type MugGenComposition = typeof MUG_GEN_COMPOSITIONS[number]
 /** Which mug panel a stored generation (by its geometry key) is; null for any other product. */
 /** What a mug generation's composition plan records, so approval, cart, checkout and manufacturing all see the same layout, orientation and placement. */
-export function mugPlanFields(p: CanonicalProduct, key: string, layout: MugSingleLayout | typeof MUG_PANORAMA = MUG_SINGLE_PANEL_V2) {
+export function mugPlanFields(p: CanonicalProduct, key: string, layout: MugSingleLayout | typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED = MUG_SINGLE_PANEL_V2) {
   const composition = compositionOfKey(p, key) ?? 'square'
-  if (composition === 'panorama') return { layout: MUG_PANORAMA, composition, placement: mugPanoramaPlacement() }        // the 21:9 panorama is its own layout; an older single-panel layout is never combined with it
-  return { layout: layout === MUG_PANORAMA ? MUG_SINGLE_PANEL_V2 : layout, composition, placement: mugSinglePanelPlacement(composition, layout === MUG_PANORAMA ? MUG_SINGLE_PANEL_V2 : layout) }
+  if (composition === 'panorama') { const panoramaLayout = layout === MUG_PANORAMA ? MUG_PANORAMA : MUG_PANORAMA_CENTERED; return { layout: panoramaLayout, composition, placement: mugPanoramaPlacement(panoramaLayout) } }        // the 21:9 panorama is its own layout; an older single-panel layout is never combined with it
+  return { layout: isMugPanoramaLayout(layout) ? MUG_SINGLE_PANEL_V2 : layout, composition, placement: mugSinglePanelPlacement(composition, isMugPanoramaLayout(layout) ? MUG_SINGLE_PANEL_V2 : layout) }
 }
 export const compositionOfKey = (p: CanonicalProduct, key: string): MugGenComposition | null => (p.family === 'mug' ? MUG_GEN_COMPOSITIONS.find(c => geometryKeyOf(p, c) === key) ?? null : null)
 
@@ -221,7 +221,7 @@ async function renderGeneration(deps: GiftDeps, rec: SessionRec, g: GenerationRe
     const record = {
       ...(out.generation ?? {}), productId: p.productId, geometryKey: g.geometry_key, requestedAspect: g.aspect, targetAspect: generationAspectOf(p, comp), durationMs: now(deps) - t0,
       conform: { method: fit.method, trimFraction: fit.trimFraction, crop: fit.crop, ...(fit.resize ? { resampledTo: fit.resize } : {}), from: { width: md.width, height: md.height } }, referenced: !!referenceB64,
-      selectionPreviewPath: selectionPath, ...(panorama ? { mugPanorama: { aspect: MUG_PANORAMA_REQUEST.aspect, resolution: MUG_PANORAMA_REQUEST.resolution, layout: MUG_PANORAMA } } : {}),
+      selectionPreviewPath: selectionPath, ...(panorama ? { mugPanorama: { aspect: MUG_PANORAMA_REQUEST.aspect, resolution: MUG_PANORAMA_REQUEST.resolution, layout: MUG_PANORAMA_CENTERED } } : {}),
     }
     const stored = await deps.store.completeGeneration(g.id, g.user_id, { master_path: masterPath, preview_path: previewPath, width: png.info.width, height: png.info.height, sha256: sha, record })
     if (!stored) await deps.storage.remove(files).catch(() => {})                         // the project was deleted between the check and now: leave nothing behind
@@ -351,7 +351,7 @@ export async function correctGenerationLine(deps: GiftDeps, userId: string, rec:
     geometry_key: g.geometry_key, method: 'generated', source_composition_id: current.id, generation_mode: g.generation?.referenced ? 'favorite_reference' : 'photo_regeneration', generation_aspect: g.aspect,
     nb21_calls: 0, outpaint_calls: 0, cost_usd_est: null, generation_id: g.id,
     plan: { fit: 'exact', outpainted: false, method: 'generated', geometryKey: g.geometry_key, generationAspect: g.aspect, targetAspect: p.requirements.pictureAspect, generationMode: g.generation?.referenced ? 'favorite_reference' : 'photo_regeneration',
-            sourceArtworkId: current.preview_id, correction: true, source: 'generation', generationId: g.id, artworkSha256: g.sha256, productId: p.productId, sku: p.sku, ...(p.family === 'mug' ? mugPlanFields(p, g.geometry_key, isMugSingleLayout((current.plan as { layout?: unknown }).layout) ? (current.plan as { layout: MugSingleLayout }).layout : MUG_SINGLE_PANEL_V2) : {}), ...(keepFinish ? { frameColor: keepFinish } : {}) },
+            sourceArtworkId: current.preview_id, correction: true, source: 'generation', generationId: g.id, artworkSha256: g.sha256, productId: p.productId, sku: p.sku, ...(p.family === 'mug' ? mugPlanFields(p, g.geometry_key, isMugSingleLayout((current.plan as { layout?: unknown }).layout) || isMugPanoramaLayout((current.plan as { layout?: unknown }).layout) ? (current.plan as { layout: MugSingleLayout | typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED }).layout : MUG_SINGLE_PANEL_V2) : {}), ...(keepFinish ? { frameColor: keepFinish } : {}) },
     ...(priorSeq.length ? { repair_seq: Math.max(...priorSeq) + 1 } : {}),
   })
 }

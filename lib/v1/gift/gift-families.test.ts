@@ -41,7 +41,7 @@ describe('availability: exact blockers and configuration for the four families',
     expect(by('card:7x5-gloss')).toMatchObject({ blockers: ['not_a_launch_candidate'], generation: { supported: false, reason: 'not_a_launch_candidate' } })
     // the generation each can have (Portraits): the ratio asked of NB2.1 and the sliver trimmed to reach the exact shape
     expect(by('mug:11oz').generation).toMatchObject({ supported: true, requestedAspect: '21:9', geometryKey: 'a2405' }); expect((by('mug:11oz').generation as any).trimFraction).toBeLessThan(0.05)          // the mug is ONE direct 21:9 panorama, a sliver trimmed to the 2670 x 1110 file
-    expect(by('mug:11oz').configuration).toMatchObject({ layout: 'mug_panorama_21x9', generationPicturePx: { w: 2670, h: 1110 } })          // a product-first session makes the mug as the panorama: the whole 2670 x 1110 file
+    expect(by('mug:11oz').configuration).toMatchObject({ layout: 'mug_panorama_21x9_centered', generationPicturePx: { w: 2670, h: 1110 } })          // a product-first session makes the mug as the panorama: the whole 2670 x 1110 file
     expect((by('mug:11oz').generation as any).options.map((o: any) => [o.composition, o.supported, o.requestedAspect])).toEqual([['panorama', true, '21:9']])
     expect((by('mug:11oz').generation as any).options.map((o: any) => o.placement.rectPx)).toEqual([{ x: 0, y: 0, w: 2670, h: 1110 }])          // the whole print file is the picture
     expect((by('mug:11oz').generation as any).options.map((o: any) => o.placement.viewRectPx)).toEqual([{ x: 0, y: 0, w: 1335, h: 555 }])          // and the whole 1335 x 555 view

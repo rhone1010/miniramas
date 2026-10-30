@@ -227,20 +227,18 @@ describe('beauty scenes and the mug full wrap stay tied to the same composition 
     await acceptGeneration(r.gift, U1, sid, g.generationId)
     await setLines(r.gift, U1, sid, [{ lineId: 'm', productId: 'mug:11oz', copies: 1, generationId: g.generationId }])
     const comp = r.store.compositions.find(c => c.line_id === 'm')!; expect(comp).toMatchObject({ status: 'approved', generation_id: g.generationId, width: g.width, height: g.height })
-    expect(comp.plan as any).toMatchObject({ artworkSha256: g.sha256, layout: 'mug_panorama_21x9', composition: 'panorama', placement: { layoutVersion: 3, rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, face: 'front', pictureCenterFileX: 2069 } })
-    const order = await pay(r, sid); expect((order.items[0].frozen as any).composition).toMatchObject({ generationId: g.generationId, artworkSha256: g.sha256, width: g.width, height: g.height, layout: 'mug_panorama_21x9', composition: 'panorama' })          // layout is pinned with the sale
+    expect(comp.plan as any).toMatchObject({ artworkSha256: g.sha256, layout: 'mug_panorama_21x9_centered', composition: 'panorama', placement: { layoutVersion: 4, rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, face: 'front', pictureCenterFileX: 1335 } })
+    const order = await pay(r, sid); expect((order.items[0].frozen as any).composition).toMatchObject({ generationId: g.generationId, artworkSha256: g.sha256, width: g.width, height: g.height, layout: 'mug_panorama_21x9_centered', composition: 'panorama' })          // layout is pinned with the sale
     await finalizeOrder(r.gift, U1, sid); await releaseOrder(r.gift, { operator: 'test-operator', userId: U1, sessionId: sid })
     const bytes = await loadApprovedCompositionWith(r.store, r.gift.storage, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 }); expect(sha(bytes)).toBe(g.sha256)
-    const { approvedLayoutWith } = await import('./print-source'); expect(await approvedLayoutWith(r.store, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 })).toBe('mug_panorama_21x9')          // what the print job freezes
+    const { approvedLayoutWith } = await import('./print-source'); expect(await approvedLayoutWith(r.store, { id: order.id }, { render_id: `gift:${sid}:m`, item_index: 0 })).toBe('mug_panorama_21x9_centered')          // what the print job freezes
     // the lab file: the real mug profile makes the 2670 x 1110 file from exactly this picture, whole, rolled so its middle is on the face a right-handed mug shows
     const job: any = { id: 'j', finish: 'mug', size: '11oz', sku: 'GLOBAL-MUG-W', settings_snapshot: { layout: (comp.plan as any).layout } }, profile = profileFor(job), p = await profile.prepare({ job, source: bytes, ppi: 300 })
     expect(p).toMatchObject({ width: g.width, height: g.height, outpainted: false }); expect((await sharp(p.working).raw().toBuffer()).equals(await sharp(bytes).removeAlpha().raw().toBuffer())).toBe(true)          // no extension, nothing added
     const f = await profile.finish({ job: { ...job, input_w: g.width, input_h: g.height, required_front_w: p.requiredFront.w, required_front_h: p.requiredFront.h }, image: bytes, upscaled: false, targetMp: 8 } as any)
     expect(await sharp(f.jpeg).metadata()).toMatchObject({ width: 2670, height: 1110 })
     const whole = await sharp(bytes).resize(2670, 1110, { kernel: 'lanczos3' }).removeAlpha().png().toBuffer()
-    const want = await sharp({ create: { width: 2670, height: 1110, channels: 3, background: '#fff' } }).composite([
-      { input: await sharp(whole).extract({ left: 2670 - 734, top: 0, width: 734, height: 1110 }).png().toBuffer(), left: 0, top: 0 },
-      { input: await sharp(whole).extract({ left: 0, top: 0, width: 2670 - 734, height: 1110 }).png().toBuffer(), left: 734, top: 0 }]).removeAlpha().raw().toBuffer()
+    const want = await sharp(whole).removeAlpha().raw().toBuffer()
     const got = await sharp(f.jpeg).removeAlpha().raw().toBuffer(); let diff = 0, n = 0; for (let i = 0; i < got.length; i += 97) { diff += Math.abs(got[i] - want[i]); n++ }
     expect(diff / n).toBeLessThan(4)                                                                                                  // the picture, whole, unmirrored, nothing panelled or washed
     const w = await sharp(bytes).metadata(); expect(w.width! / w.height!).toBeCloseTo(2670 / 1110, 3)

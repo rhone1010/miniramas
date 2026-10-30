@@ -88,8 +88,9 @@ export const MUG_TWO_FACE = 'mug_two_face' as const
  * artwork takes 95% of its height) and no handle clearance or full 360-degree coverage is assumed. Every NEW product-first mug composition; earlier layouts stay frozen on the records made in them.
  */
 export const MUG_PANORAMA = 'mug_panorama_21x9' as const
-export type MugLayout = typeof MUG_SINGLE_PANEL | typeof MUG_SINGLE_PANEL_V2 | typeof MUG_TWO_FACE | typeof MUG_PANORAMA
-export const isMugPanoramaLayout = (l: unknown): l is typeof MUG_PANORAMA => l === MUG_PANORAMA
+export const MUG_PANORAMA_CENTERED = 'mug_panorama_21x9_centered' as const
+export type MugLayout = typeof MUG_SINGLE_PANEL | typeof MUG_SINGLE_PANEL_V2 | typeof MUG_TWO_FACE | typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED
+export const isMugPanoramaLayout = (l: unknown): l is typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED => l === MUG_PANORAMA || l === MUG_PANORAMA_CENTERED
 /** The whole lab file is the picture. */
 export const MUG_PANORAMA_SHAPE = { w: MUG.wrap.w, h: MUG.wrap.h } as const
 export const MUG_PANORAMA_ASPECT = MUG_PANORAMA_SHAPE.w / MUG_PANORAMA_SHAPE.h
@@ -113,11 +114,11 @@ export function mugPanoramaGuides() {
   return { rollPx, joinFileX, pictureMiddle, rightFace, leftFace, oppositeHandleX, joinOffsetFromLeftFacePx: Math.abs(joinFileX - leftFace), joinFace: 'left_handed' as const, joinHalfTurnFromSubjectPx: wrap.w / 2 }
 }
 /** What a panorama composition's plan records, so approval, the cart, checkout and manufacturing all see the same layout and placement. */
-export function mugPanoramaPlacement() {
+export function mugPanoramaPlacement(layout: typeof MUG_PANORAMA | typeof MUG_PANORAMA_CENTERED = MUG_PANORAMA) {
   const s = MUG.mockupScale, W = Math.round(MUG.wrap.w * s), H = Math.round(MUG.wrap.h * s), g = mugPanoramaGuides()
   return {
-    layout: MUG_PANORAMA, layoutVersion: 3, composition: 'panorama' as const, orientation: 'panorama' as const, face: 'front' as const, handle: 'right' as const,
-    pictureCenterFileX: g.rightFace, rollPx: g.rollPx, joinFileX: g.joinFileX, joinFace: g.joinFace, joinOffsetFromFaceCenterPx: g.joinOffsetFromLeftFacePx, filePx: { w: MUG.wrap.w, h: MUG.wrap.h }, viewPx: { w: W, h: H },
+    layout, layoutVersion: layout === MUG_PANORAMA_CENTERED ? 4 : 3, composition: 'panorama' as const, orientation: 'panorama' as const, face: 'front' as const, handle: 'right' as const,
+    pictureCenterFileX: layout === MUG_PANORAMA_CENTERED ? MUG.wrap.w / 2 : g.rightFace, rollPx: layout === MUG_PANORAMA_CENTERED ? 0 : g.rollPx, joinFileX: layout === MUG_PANORAMA_CENTERED ? 0 : g.joinFileX, joinFace: layout === MUG_PANORAMA_CENTERED ? 'file_edges' as const : g.joinFace, joinOffsetFromFaceCenterPx: layout === MUG_PANORAMA_CENTERED ? null : g.joinOffsetFromLeftFacePx, filePx: { w: MUG.wrap.w, h: MUG.wrap.h }, viewPx: { w: W, h: H },
     /** The picture, whole, in the lab file (every pixel) and in the 1335 x 555 view (the roll that puts the visible face in the middle cancels the picture's own, so the view IS the picture). */
     rectPx: { x: 0, y: 0, w: MUG.wrap.w, h: MUG.wrap.h }, viewRectPx: { x: 0, y: 0, w: W, h: H },
   }

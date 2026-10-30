@@ -14,7 +14,7 @@ import { planContextFor, planFor } from './composition-plan'
 import { GIFT_ENABLED_FAMILIES, GIFT_PRODUCT_HOLDS } from '../print/gift-enablement'
 import { resolveBeautyScene } from './beauty-scenes'
 import { FRAME_COLOR_DEFAULT, frameColorsFor, lineFrameColor } from './frame-colors'
-import { MUG_PANORAMA, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_V2, mugPanoramaPlacement, type MugPanoramaPlacement, type MugSinglePanelPlacement } from '../print/production-profiles'
+import { MUG_PANORAMA_CENTERED, MUG_PANORAMA_SHAPE, MUG_SINGLE_PANEL_V2, mugPanoramaPlacement, type MugPanoramaPlacement, type MugSinglePanelPlacement } from '../print/production-profiles'
 import { generationAspectOf, generationShapeOf, generationTargetFor } from './generations'
 import { GiftError, owned, type GiftDeps } from './service'
 import { approvedSceneFor, noScenePresentation, representationFields, type PreviewBasis } from './presentation'
@@ -106,7 +106,7 @@ function genOf(p: CanonicalProduct, series: Series | null, people: number | null
   if (p.family === 'mug') {
     // The mug is generated directly as the 21:9 panorama (the whole 2670 x 1110 file); the single panels are not offered for a new generation.
     const t = generationTargetFor(p, series, people, 'panorama')
-    const options = [t ? { composition: 'panorama' as const, picturePx: { ...MUG_PANORAMA_SHAPE }, placement: mugPanoramaPlacement(), supported: true, ...genOne(t) } : { composition: 'panorama' as const, picturePx: { ...MUG_PANORAMA_SHAPE }, placement: mugPanoramaPlacement(), supported: false, reason: 'no_ratio_within_bound_for_series' }]
+    const options = [t ? { composition: 'panorama' as const, picturePx: { ...MUG_PANORAMA_SHAPE }, placement: mugPanoramaPlacement(MUG_PANORAMA_CENTERED), supported: true, ...genOne(t) } : { composition: 'panorama' as const, picturePx: { ...MUG_PANORAMA_SHAPE }, placement: mugPanoramaPlacement(MUG_PANORAMA_CENTERED), supported: false, reason: 'no_ratio_within_bound_for_series' }]
     return t ? { supported: true, requestedAspect: t.aspect, trimFraction: genOne(t).trimFraction, geometryKey: t.geometryKey, options } : { supported: false, reason: 'no_ratio_within_bound_for_series', options }
   }
   const t = generationTargetFor(p, series, people)
@@ -140,7 +140,7 @@ export async function getProductAvailability(deps: GiftDeps, userId: string, ses
       beauty: resolveBeautyScene(p, selectedColor(p)),
       frameColors: frameColorsFor(p) ? { supported: [...frameColorsFor(p)!], default: FRAME_COLOR_DEFAULT, selected: selectedColor(p)! } : null,
       generation: genOf(p, rec.series, rec.analysis.peopleCount ?? null),
-      configuration: { artworkProfile: p.artworkProfile, skuOrientation: p.requirements.skuOrientation, fixedAttributes: p.attributes, unexposed: p.unexposedOptions, picturePx: p.requirements.picturePx, finalPx: p.requirements.finalPx, pictureAspect: p.requirements.pictureAspect, generationPicturePx: generationShapeOf(p, p.family === 'mug' && generationsFlow ? 'panorama' : undefined), generationAspect: generationAspectOf(p, p.family === 'mug' && generationsFlow ? 'panorama' : undefined), layout: p.family === 'mug' ? (generationsFlow ? MUG_PANORAMA : MUG_SINGLE_PANEL_V2) : p.family === 'card' ? 'card_spread' : 'flat' },
+      configuration: { artworkProfile: p.artworkProfile, skuOrientation: p.requirements.skuOrientation, fixedAttributes: p.attributes, unexposed: p.unexposedOptions, picturePx: p.requirements.picturePx, finalPx: p.requirements.finalPx, pictureAspect: p.requirements.pictureAspect, generationPicturePx: generationShapeOf(p, p.family === 'mug' && generationsFlow ? 'panorama' : undefined), generationAspect: generationAspectOf(p, p.family === 'mug' && generationsFlow ? 'panorama' : undefined), layout: p.family === 'mug' ? (generationsFlow ? MUG_PANORAMA_CENTERED : MUG_SINGLE_PANEL_V2) : p.family === 'card' ? 'card_spread' : 'flat' },
     }
   })
   const orient = (o: 'square' | 'portrait' | 'landscape') => { const ids = products.filter(x => x.purchasable && x.configuration.skuOrientation === o).map(x => x.productId); return { supported: ids.length > 0, reason: ids.length ? null : `no_${o}_sku_verified_with_prodigi`, productIds: ids } }
