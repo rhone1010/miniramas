@@ -889,13 +889,21 @@ function sharedStageLayout() {
         rail.append(start);
     }
     start.onclick = ownedStudio() ? () => location.assign('/collection?from=' + live.session.source.series) : startOverGift;
-    if (ownedStudio())
-        start.textContent = 'Change Artwork';
+    start.textContent = ownedStudio() ? 'Change Artwork' : sourceURL ? 'Change Photo' : 'Start Over';
     const nav = document.createElement('div');
     nav.className = 'stage-navigation';
     const backButton = $('studio-back') || $('back');
     if (backButton)
         nav.append(backButton);
+    if (!ownedStudio() && sourceURL && !['entry', 'photo', 'effects'].includes(view)) {
+        const changeEffect = document.createElement('button');
+        changeEffect.id = 'change-effect';
+        changeEffect.textContent = 'Change Effect';
+        changeEffect.disabled = busy;
+        changeEffect.onclick = () => { if (!busy)
+            go('effects'); };
+        nav.append(changeEffect);
+    }
     nav.append(start);
     if (ownedStudio() && session.lines.length && view === 'products') {
         nav.insertAdjacentHTML('beforeend', secondary('view-cart', 'Your gifts (' + session.lines.length + ')'));
