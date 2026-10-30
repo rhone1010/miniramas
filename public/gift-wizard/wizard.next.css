@@ -281,7 +281,7 @@ body.gift-pivot:has(#screen) #workspace{grid-template-columns:21fr minmax(0,41fr
 .gift-pivot #workspace #filters .filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
 .gift-pivot .filters button{background:var(--ivory);color:var(--forest);font-size:20px;padding:8px;min-height:48px;border:1px solid var(--line);justify-content:flex-start}
 .gift-pivot .filters button[aria-pressed=true]{background:var(--wine);color:var(--ivory);border:1px solid var(--gold)}
-.gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back{border:1px solid var(--gold);border-radius:4px;min-width:194px;margin-top:24px;background:var(--ivory);color:var(--forest);font-size:28px}
+.gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back,.gift-pivot #change-effect{border:1px solid var(--gold);border-radius:4px;min-width:194px;margin-top:24px;background:var(--ivory);color:var(--forest);font-size:28px}
 .gift-pivot #pivot-start{margin-top:auto}
 .gift-pivot .left-rail .actions button{background:var(--ivory);color:var(--forest);border-color:var(--gold)}
 .gift-pivot #back:disabled{display:none}
@@ -336,7 +336,7 @@ body.gift-pivot:has(#screen[data-view="products"]):not([data-pivot-step="product
  .gift-pivot .left-rail h1 br{display:inline-block;width:.2em}
  .gift-pivot #filters{margin:16px 0}
  .gift-pivot #filters h2{font-size:26px;margin:0 0 12px}
- .gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back{margin:8px 8px 0 0;min-width:0;font-size:22px;display:inline-block}
+ .gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back,.gift-pivot #change-effect{margin:8px 8px 0 0;min-width:0;font-size:22px;display:inline-block}
  .gift-pivot .center,.gift-pivot[data-pivot-step="product"] .center,.gift-pivot:has(#screen[data-view="products"]):not([data-pivot-step="product"]) .center{padding:16px}
  .gift-pivot:has(#screen:is([data-view="photo"],[data-view="effects"])) #screen,.gift-pivot[data-pivot-step="product"] #screen{padding:16px;border-width:2px;min-height:0}
  .gift-pivot #screen .grid,.gift-pivot:has(#screen[data-view="products"]) .studio-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
