@@ -212,7 +212,7 @@ function render() {
         renderPayment();
     if (serverMode)
         adaptServerView();
-    if (view === 'effects' && sourceURL)
+    if (view === 'effects' && sourceURL && !pivotMode)
         $('filters').insertAdjacentHTML('afterbegin', photo(sourceURL, 'Source photo', 'source-reference'));
     if (view === 'effects' && !pivotMode) {
         const filters = $('filters');
@@ -670,12 +670,23 @@ async function persistCart(lines, acceptedLineId) {
         return result;
     }, 'cart');
 }
+function cartEffectLabel(line) { return effects().find(e => e.id === live?.session?.generations?.effectId)?.label || favorite()?.label || effects().find(e => e.id === session.effectIds[0])?.label || ''; }
 let cartInspectionId = '';
 function inspectCartLine(line) {
+    const previous = $('right').querySelector('[data-cart-controls]');
+    if (previous) {
+        const row = $('screen').querySelectorAll('.cart-details')[session.lines.findIndex(l => l.id === previous.dataset.cartControls)];
+        if (row)
+            while (previous.firstChild)
+                row.append(previous.firstChild);
+    }
     cartInspectionId = line.id;
     const { product: p, option: o } = giftOption(line, products);
     const thumbnail = $('screen').querySelectorAll('.cart-thumbnail')[session.lines.findIndex(l => l.id === line.id)];
-    $('right').innerHTML = '<h2>' + esc(p.label) + '</h2><p>' + esc(o.label) + '</p><div class="cart-inspection">' + (thumbnail?.innerHTML || '') + '</div>';
+    const details = thumbnail?.closest('.cart-line')?.querySelector('.cart-details');
+    $('right').innerHTML = '<div class="cart-feature-heading"><h2>' + esc(p.label) + '</h2><span>' + esc(cartEffectLabel(line)) + '</span></div><div class="cart-inspection">' + (thumbnail?.innerHTML || '') + '</div><p>' + esc(o.label) + ' · ' + money(o.retailCents * line.copies) + '</p><div data-cart-controls="' + line.id + '"></div>';
+    const controls = $('right').querySelector('[data-cart-controls]');
+    details?.querySelectorAll(':scope > .small,:scope > .row').forEach(n => controls.append(n));
 }
 function bindCart() {
     document.querySelectorAll('[id="refresh-mockups"]').forEach(b => b.onclick = async () => { if (busy)
@@ -720,7 +731,7 @@ function bindCart() {
 }
 function renderCart() {
     rail('Choose<br>Your Gift', '<p>Bring your art to life in a format that fits your space and style.</p>');
-    $('screen').innerHTML = '<h2>Your gifts</h2>' + (session.lines.length ? session.lines.map(l => lineMarkup(l)).join('') : '<p>Choose Your Gift</p>') + secondary('add-another', 'Add Another Gift');
+    $('screen').innerHTML = '<h2>Your gifts</h2>' + (session.lines.length ? session.lines.map(l => lineMarkup(l).replace('<h3>', '<h3><span class="cart-effect">' + esc(cartEffectLabel(l)) + '</span>')).join('') : '<p>Choose Your Gift</p>') + secondary('add-another', 'Add Another Gift');
     bindCart();
     $('add-another').onclick = () => { editId = null; studioState.step = 'product'; go('products'); };
     $('right').innerHTML = (session.lines.length ? '<div data-order-summary><h2>Order summary</h2><p>Product subtotal<br>' + money(productSubtotal(session, products)) + '</p><p class="small">Shipping and tax calculated before payment.</p></div>' : '');
@@ -1296,7 +1307,7 @@ function renderPivotEffects() {
         return;
     $('filters').innerHTML = '<h2>' + esc((session.source?.series || fixtureSeries) === 'groups' ? 'Groups' : (session.source?.series || fixtureSeries) === 'pets' ? 'Pets' : 'Portraits') + '</h2><div class="filters">' + silos.map(x => '<button data-silo="' + x.id + '" aria-pressed="' + (silo === x.id) + '">' + esc(x.label) + '</button>').join('') + '</div>';
     $('screen').innerHTML = '<div class="palette effect-library">' + silos.map(x => '<section id="effect-section-' + x.id + '"><h2>' + esc(x.label) + '</h2><div class="grid">' + all.filter(e => e.category === x.id).map(e => '<button class="tile" data-effect="' + e.id + '" aria-pressed="' + (effectFocus === e.id) + '">' + effectPhoto(e.id, e.label) + '<span>' + esc(e.label) + '</span></button>').join('') + '</div></section>').join('') + '</div>';
-    $('right').innerHTML = '<h2>' + esc(focused.label) + '</h2>' + effectPhoto(focused.id, focused.label, 'context-image');
+    $('right').innerHTML = '<h2>' + esc(focused.label) + '</h2><div class="effect-feature-photo">' + effectPhoto(focused.id, focused.label, 'context-image') + (sourceURL ? photo(sourceURL, 'Source photo', 'effect-source-overlay') : '') + '</div>';
     document.querySelectorAll('[data-silo]').forEach(b => b.onclick = () => { silo = b.dataset.silo; document.querySelectorAll('[data-silo]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.silo === silo))); const section = $('effect-section-' + silo), scroller = window.matchMedia('(max-width: 760px)').matches ? document.querySelector('.effect-library') : document.querySelector('.center'); if (section && scroller)
         scroller.scrollTo({ top: scroller.scrollTop + section.getBoundingClientRect().top - scroller.getBoundingClientRect().top, behavior: 'smooth' }); });
     document.querySelectorAll('[data-effect]').forEach(b => b.onclick = () => { const scroll = $('screen').closest('.center').scrollTop, paletteScroll = $('screen').querySelector('.palette').scrollTop; effectFocus = b.dataset.effect; session.effectIds = [effectFocus]; render(); $('screen').closest('.center').scrollTop = scroll; $('screen').querySelector('.palette').scrollTop = paletteScroll; });

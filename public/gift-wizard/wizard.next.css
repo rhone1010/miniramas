@@ -520,3 +520,16 @@ body.gift-restoring #workspace{display:block;position:relative}
 body.gift-restoring #workspace>#left,body.gift-restoring #workspace>#right{display:none}
 body.gift-restoring #workspace>.center{width:100%;border:0}
 body.gift-restoring .progress,body.gift-restoring #mobile-progress{display:none}
+
+/* Owner QA: compact cart, feature controls and source-photo overlay. */
+#screen[data-view="cart"] .cart-details>.small,#screen[data-view="cart"] .cart-details>.row{display:none}
+#screen[data-view="cart"] .cart-details h3{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:16px;margin-bottom:12px;font-size:24px}
+.cart-effect{font:400 22px/1.15 Cormorant,serif}
+.cart-feature-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid var(--gold);margin-bottom:12px}
+.cart-feature-heading h2{border:0!important;margin:0 0 12px}.cart-feature-heading>span{font:400 28px/1.15 Cormorant,serif;color:var(--sage)}
+[data-cart-controls] .row{flex-wrap:wrap;justify-content:flex-start;margin-top:12px}
+.effect-feature-photo{position:relative;width:100%}
+body.gift-pivot:has(#screen[data-view="effects"]) #workspace #right .effect-feature-photo .context-image{display:block;width:100%;max-height:none!important}
+#workspace #right .effect-source-overlay{position:absolute;right:8px;top:8px;width:24%;height:auto;max-height:28%;object-fit:contain;border:2px solid var(--gold);background:var(--ivory)}
+@media(min-width:1001px){body.gift-pivot:has(#screen[data-view="cart"]) #workspace>.center,body.gift-pivot:has(#screen[data-view="cart"]) #workspace>#right{display:block;overflow-y:auto;height:var(--stage-height);min-height:0}body.gift-pivot #workspace #right .effect-feature-photo{width:min(90%,calc(var(--stage-height) - 240px));margin-inline:auto}}
+@media(max-width:1000px){#screen[data-view="cart"] .cart-details h3{font-size:22px;flex-wrap:wrap}.cart-effect{font-size:20px}}
