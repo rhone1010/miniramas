@@ -141,6 +141,7 @@ function confirmGiftExit(destination) {
     dialog.querySelector('#keep-creating').focus();
 }
 function render() {
+    document.body.classList.toggle('gift-restoring', serverMode && paymentState === 'restoring' && !restorationComplete);
     if (serverMode && paymentState === 'restoring' && !restorationComplete) {
         document.querySelector('.progress').hidden = true;
         if ($('mobile-progress'))
@@ -2066,7 +2067,8 @@ async function retryRestoration() {
         try {
             await syncCatalog();
             applyServer(state.value);
-            await loadMockups();
+            if (purchased(state.value))
+                await loadMockups();
             paymentState = purchased(state.value) ? 'payment-verified' : 'pending';
             view = state.value.order.state === 'none' ? (session.batches.length ? 'review' : 'effects') : 'payment';
             if (suggestedView)
@@ -2195,6 +2197,10 @@ function initializeLayoutReview() {
 // Keep the source object URL valid for browser Back/forward cache restoration.
 async function start() {
     try {
+        if (live) {
+            catalogWarmup = catalogInputs();
+            void catalogWarmup.catch(() => { });
+        }
         const ownedArtwork = serverMode ? params.get('ownedArtwork') : null;
         const collectionApi = new GiftBackend((url, init) => fetch(url, init));
         const collectionEntrance = ownedArtwork ? collectionApi.fromCollection(ownedArtwork).then(value => ({ value, error: null }), error => ({ value: null, error })) : null;
@@ -2229,7 +2235,6 @@ async function start() {
             pivotMode = true;
             await syncCatalog();
             applyServer(owned);
-            await loadMockups();
             params.delete('ownedArtwork');
             const destination = new URL(location.href);
             destination.searchParams.delete('ownedArtwork');
@@ -2253,15 +2258,22 @@ async function start() {
         }
     }
     catch {
+        document.body.classList.remove('gift-restoring');
         $('screen').replaceChildren();
         $('screen').removeAttribute('aria-busy');
         error('This page could not load. Please reload to try again.');
     }
 }
 let batchIntent = null;
-async function syncCatalog() {
+let catalogWarmup = null;
+function catalogInputs() {
     const api = live?.api || new GiftBackend((url, init) => fetch(url, init));
-    const [catalog, availability] = await Promise.all([api.catalog(), live ? api.availability(live.id) : Promise.resolve(null)]);
+    return Promise.all([api.catalog(), live ? api.availability(live.id) : Promise.resolve(null)]);
+}
+async function syncCatalog() {
+    const pending = catalogWarmup || catalogInputs();
+    catalogWarmup = null;
+    const [catalog, availability] = await pending;
     productAvailability.clear();
     for (const p of availability?.products || [])
         productAvailability.set(p.productId, p);
@@ -2272,14 +2284,15 @@ async function syncCatalog() {
         unavailableCatalogOptions.set(p.family, list);
     }
     productPhotography.clear();
+    const photographyOwner = live;
     if (availability) {
         const sceneIds = [...new Set(availability.products.map(p => p.preview?.sceneId).filter((id) => !!id))];
-        await Promise.all(sceneIds.map(async (id) => { try {
+        void Promise.all(sceneIds.map(async (id) => { try {
             const r = await fetch('/gift-wizard/mockup-scenes/' + encodeURIComponent(id) + '/scene.next.json');
             if (!r.ok)
                 return;
             const d = await r.json();
-            if (d.id !== id || typeof d.sourceImage !== 'string' || d.sourceImage.includes('/') || d.sourceImage.includes('\\'))
+            if (live !== photographyOwner || d.id !== id || typeof d.sourceImage !== 'string' || d.sourceImage.includes('/') || d.sourceImage.includes('\\'))
                 return;
             for (const p of availability.products.filter(p => p.preview?.sceneId === id && isApprovedScene(p.productId, id)))
                 productPhotography.set(p.productId, '/gift-wizard/mockup-scenes/' + encodeURIComponent(id) + '/' + encodeURIComponent(d.sourceImage));
@@ -2443,6 +2456,7 @@ async function loadMockups() {
         return;
     await Promise.all(live.session.compositions.filter(c => (!c.state || ['ready', 'approved'].includes(c.state)) && c.compositionId && c.sourceArtworkId === live.session.artworkPreviewId).map(c => live.mockup(c.lineId).catch(() => null)));
 }
+const mockupReads = new Map();
 function serverMockup(l) {
     const c = live?.session?.compositions.find(c => c.lineId === l.id);
     if (c?.state === 'failed')
@@ -2458,6 +2472,16 @@ function serverMockup(l) {
     if (live?.unavailableScenes.has(l.id))
         return '<p role="status">Not currently available</p>';
     const m = live?.mockups.get(l.id);
+    const owner = live, key = owner?.id + ':' + l.id + ':' + c?.compositionId;
+    if (owner && c?.compositionId && (!m || Date.parse(m.urlExpiresAt) <= Date.now())) {
+        if (!mockupReads.has(key)) {
+            mockupReads.set(key, 'pending');
+            void owner.mockup(l.id).then(() => mockupReads.set(key, 'ready'), () => mockupReads.set(key, 'failed')).finally(() => { if (live === owner)
+                render(); });
+        }
+        if (mockupReads.get(key) === 'pending')
+            return '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><p>Preparing product preview…</p></section>';
+    }
     return m && Date.parse(m.urlExpiresAt) > Date.now() ? photo(m.url, giftOption(l, products).product.label, 'gift-feature-image') + (m.renderer === 'artwork' ? '<p class="small">' + esc(m.disclosure) + '</p>' : '') : '<p role="status">This product preview could not load.</p>' + secondary('refresh-mockups', 'Try again');
 }
 function adaptServerView() {

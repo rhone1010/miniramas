@@ -514,3 +514,9 @@ body.gift-pivot #workspace .studio-media img,body.gift-pivot #workspace #screen 
  .gift-pivot:has(#screen:is([data-view="cart"],[data-view="generation"],[data-view="acceptance"])) #workspace #left .stage-navigation button{font-size:18px;padding:8px 12px;margin:0;min-width:0;min-height:44px}
  .gift-pivot #screen[data-view="cart"]>h2{display:none}
 }
+
+/* Restoration uses the existing branded loading mark, without empty stage rails. */
+body.gift-restoring #workspace{display:block;position:relative}
+body.gift-restoring #workspace>#left,body.gift-restoring #workspace>#right{display:none}
+body.gift-restoring #workspace>.center{width:100%;border:0}
+body.gift-restoring .progress,body.gift-restoring #mobile-progress{display:none}

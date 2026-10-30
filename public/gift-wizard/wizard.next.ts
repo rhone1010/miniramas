@@ -82,6 +82,7 @@ function confirmGiftExit(destination:string){
  document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();opener?.focus()},{once:true});dialog.querySelector<HTMLButtonElement>('#keep-creating')!.onclick=()=>dialog.close();dialog.querySelector<HTMLButtonElement>('#confirm-cancel-gift')!.onclick=()=>{rememberView();location.assign(destination)};dialog.showModal();dialog.querySelector<HTMLButtonElement>('#keep-creating')!.focus();
 }
 function render(){
+ document.body.classList.toggle('gift-restoring',serverMode&&paymentState==='restoring'&&!restorationComplete);
  if(serverMode&&paymentState==='restoring'&&!restorationComplete){
   document.querySelector<HTMLElement>('.progress')!.hidden=true;
   if($('mobile-progress'))$('mobile-progress').hidden=true;
@@ -882,7 +883,7 @@ async function retryRestoration(){
  const state=restoration.state;busy=false;
  if(state.status==='ready'){
   if(!state.value){paymentState='pending';pivotMode=true;live=null;session=newSession();sourceURL='';generationBatch=null;restorationComplete=false;view='photo';await syncCatalog();render();return}
-  try{await syncCatalog();applyServer(state.value);await loadMockups();paymentState=purchased(state.value)?'payment-verified':'pending';view=state.value.order.state==='none'?(session.batches.length?'review':'effects'):'payment';if(suggestedView)view=suggestedView;restoreView(state.value);if(packConfirmed){params.delete('gift_pack_session');const u=new URL(location.href);u.searchParams.delete('gift_pack_session');window.history.replaceState(null,'',u);if(state.value.nextBatch.kind==='paid'&&!generationBatch)view='effects';}if(orderConfirmed)view='payment';render();void resumeStalledBatches();if(!orderConfirmed)await resumeCompositionWork(true)}
+  try{await syncCatalog();applyServer(state.value);if(purchased(state.value))await loadMockups();paymentState=purchased(state.value)?'payment-verified':'pending';view=state.value.order.state==='none'?(session.batches.length?'review':'effects'):'payment';if(suggestedView)view=suggestedView;restoreView(state.value);if(packConfirmed){params.delete('gift_pack_session');const u=new URL(location.href);u.searchParams.delete('gift_pack_session');window.history.replaceState(null,'',u);if(state.value.nextBatch.kind==='paid'&&!generationBatch)view='effects';}if(orderConfirmed)view='payment';render();void resumeStalledBatches();if(!orderConfirmed)await resumeCompositionWork(true)}
   catch(e){live?.clear();paymentState='restore-failed';render();error(e instanceof Error?e.message:'request_failed')}
  }else{view='payment';restorationComplete=false;paymentState=state.status==='failed'&&state.httpStatus===401?'auth':state.status==='failed'&&state.code==='payment_pending'?'pending':'restore-failed';render();if(state.status==='failed')error(state.code)}
 
@@ -937,6 +938,7 @@ function initializeLayoutReview(){
 }
 // Keep the source object URL valid for browser Back/forward cache restoration.
 async function start(){try{
+ if(live){catalogWarmup=catalogInputs();void catalogWarmup.catch(()=>{});}
  const ownedArtwork=serverMode?params.get('ownedArtwork'):null;
  const collectionApi=new GiftBackend((url,init)=>fetch(url,init));
  const collectionEntrance=ownedArtwork?collectionApi.fromCollection(ownedArtwork).then(value=>({value,error:null}),error=>({value:null,error})):null;
@@ -946,7 +948,7 @@ async function start(){try{
   const result=await collectionEntrance;if(result.error)throw result.error;const owned=result.value!;
   if(owned.entrance!=='collection'||owned.collection?.previewId!==ownedArtwork)throw new GiftApiError('owned_artwork_required',409);
   live=new LiveGift(collectionApi,owned.sessionId);live.accept(owned);pivotMode=true;
-  await syncCatalog();applyServer(owned);await loadMockups();
+  await syncCatalog();applyServer(owned);
   params.delete('ownedArtwork');const destination=new URL(location.href);destination.searchParams.delete('ownedArtwork');destination.searchParams.set('sessionId',owned.sessionId);window.history.replaceState(null,'',destination);
   paymentState=purchased(owned)?'payment-verified':'pending';restoreView(owned);render();return;
  }
@@ -954,18 +956,24 @@ async function start(){try{
  if(serverMode){
   view='payment';await retryRestoration();
  }
- }catch{$('screen').replaceChildren();$('screen').removeAttribute('aria-busy');error('This page could not load. Please reload to try again.')}}
+ }catch{document.body.classList.remove('gift-restoring');$('screen').replaceChildren();$('screen').removeAttribute('aria-busy');error('This page could not load. Please reload to try again.')}}
 
 let batchIntent:{idempotencyKey:string;effectIds:string[]}|null=null;
-async function syncCatalog(){
+let catalogWarmup:ReturnType<typeof catalogInputs>|null=null;
+function catalogInputs(){
  const api=live?.api||new GiftBackend((url,init)=>fetch(url,init));
- const [catalog,availability]=await Promise.all([api.catalog(),live?api.availability(live.id):Promise.resolve(null)]);
+ return Promise.all([api.catalog(),live?api.availability(live.id):Promise.resolve(null)]);
+}
+async function syncCatalog(){
+ const pending=catalogWarmup||catalogInputs();catalogWarmup=null;
+ const [catalog,availability]=await pending;
  productAvailability.clear();for(const p of availability?.products||[])productAvailability.set(p.productId,p);
  unavailableCatalogOptions.clear();
  for(const p of catalog.products.filter(p=>p.status!=='launch'||p.retailCents===null)){const list=unavailableCatalogOptions.get(p.family)||[];list.push({label:p.label,reason:(p.disabledReason||'retail_price_pending').replace(/_/g,' ')});unavailableCatalogOptions.set(p.family,list)}
  productPhotography.clear();
+ const photographyOwner=live;
  if(availability){const sceneIds=[...new Set(availability.products.map(p=>p.preview?.sceneId).filter((id):id is string=>!!id))];
-  await Promise.all(sceneIds.map(async id=>{try{const r=await fetch('/gift-wizard/mockup-scenes/'+encodeURIComponent(id)+'/scene.next.json');if(!r.ok)return;const d=await r.json();if(d.id!==id||typeof d.sourceImage!=='string'||d.sourceImage.includes('/')||d.sourceImage.includes('\\'))return;for(const p of availability.products.filter(p=>p.preview?.sceneId===id&&isApprovedScene(p.productId,id)))productPhotography.set(p.productId,'/gift-wizard/mockup-scenes/'+encodeURIComponent(id)+'/'+encodeURIComponent(d.sourceImage))}catch{}}));
+  void Promise.all(sceneIds.map(async id=>{try{const r=await fetch('/gift-wizard/mockup-scenes/'+encodeURIComponent(id)+'/scene.next.json');if(!r.ok)return;const d=await r.json();if(live!==photographyOwner||d.id!==id||typeof d.sourceImage!=='string'||d.sourceImage.includes('/')||d.sourceImage.includes('\\'))return;for(const p of availability.products.filter(p=>p.preview?.sceneId===id&&isApprovedScene(p.productId,id)))productPhotography.set(p.productId,'/gift-wizard/mockup-scenes/'+encodeURIComponent(id)+'/'+encodeURIComponent(d.sourceImage))}catch{}}));
  }
 
  const allowed=(id:string,fallback:boolean)=>availability?availability.products.find(p=>p.productId===id)?.purchasable===true:fallback;
@@ -1033,6 +1041,7 @@ async function loadMockups(){
  if(!live?.session||!purchased(live.session)&&!ownedStudio())return;
  await Promise.all(live.session.compositions.filter(c=>(!c.state||['ready','approved'].includes(c.state))&&c.compositionId&&c.sourceArtworkId===live.session!.artworkPreviewId).map(c=>live.mockup(c.lineId).catch(()=>null)));
 }
+const mockupReads=new Map<string,'pending'|'failed'|'ready'>();
 function serverMockup(l:GiftLine){
  const c=live?.session?.compositions.find(c=>c.lineId===l.id);
  if(c?.state==='failed')return '<section role="alert"><h2>Didn’t finish</h2></section>'+secondary('retry-preparation-'+l.id,c.retryable&&c.failureCode!=='age_restricted'?'Try again':'Concierge');
@@ -1042,6 +1051,11 @@ function serverMockup(l:GiftLine){
  if(live?.compositionIssues.has(l.id))return "<section role=\"status\" data-composition-state=\"repair-required\"><h3>We're preparing your artwork for this gift</h3><p>Your artwork needs a small adjustment to fit this product correctly. We're taking care of it.</p><p>Your selected artwork and purchase are safe. No action is needed right now.</p></section>"+secondary('check-composition-'+l.id,'Check Again');
  if(live?.unavailableScenes.has(l.id))return '<p role="status">Not currently available</p>';
  const m=live?.mockups.get(l.id);
+ const owner=live,key=owner?.id+':'+l.id+':'+c?.compositionId;
+ if(owner&&c?.compositionId&&(!m||Date.parse(m.urlExpiresAt)<=Date.now())){
+  if(!mockupReads.has(key)){mockupReads.set(key,'pending');void owner.mockup(l.id).then(()=>mockupReads.set(key,'ready'),()=>mockupReads.set(key,'failed')).finally(()=>{if(live===owner)render()})}
+  if(mockupReads.get(key)==='pending')return '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><p>Preparing product preview…</p></section>';
+ }
  return m&&Date.parse(m.urlExpiresAt)>Date.now()?photo(m.url,giftOption(l,products).product.label,'gift-feature-image')+(m.renderer==='artwork'?'<p class="small">'+esc(m.disclosure)+'</p>':''):'<p role="status">This product preview could not load.</p>'+secondary('refresh-mockups','Try again');
 }
 function adaptServerView(){
