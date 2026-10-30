@@ -1,37 +1,43 @@
-/* Two-fold Gifts introduction, using the existing homepage design system. */
+/* Gift start page: existing homepage tokens and approved holiday assets. */
 html:has(.gifts-page){scroll-snap-type:none}
-.gift-hero{background:var(--vellum)}
-.gift-hero-photo picture,.gift-hero-photo img{display:block;width:100%;height:auto}
-.gift-fold-copy{display:flex;align-items:center;justify-content:space-between;gap:32px;padding-block:28px}
-.gift-fold-copy h1,.gift-fold-copy h2{font-size:clamp(36px,3.4vw,58px)}
-.gift-fold-copy p{font:24px/1.35 var(--serif);color:var(--ink-soft);margin:12px 0 0}
-.gift-fold-copy .hp-cta{flex-shrink:0;min-height:48px;font-size:24px}
-.gift-availability{font:12px/1.5 var(--sans);color:var(--ink-soft);padding-bottom:16px;margin-block:0}
-.gift-proof{padding-top:40px;padding-bottom:16px}
-.gift-proof-images{display:grid;grid-template-columns:1.66fr 1.2fr;gap:24px;align-items:center}
-.gift-proof-images img{display:block;width:100%;height:auto;object-fit:contain}
+.gift-start{display:grid;grid-template-columns:180px minmax(0,1fr) 280px;gap:24px;padding:28px 24px;align-items:start}
+.gift-start>*{min-width:0}
+.gift-navigation{display:flex;flex-direction:column;gap:14px}
+.gift-navigation a{font:italic 22px/1.3 var(--serif);padding:.5rem .8rem;border:1px solid var(--oxblood);border-radius:8px;text-decoration:none;color:var(--oxblood)}
+.gift-navigation a:hover{background:var(--oxblood);color:var(--vellum)}
+.gift-promotion{background:var(--vellum);text-align:center}
+.gift-promotion h1{font-size:clamp(36px,3.4vw,58px);padding:20px 16px 28px}
+.gift-holiday{display:block;width:100%;height:auto}
+.gift-start-button{display:block;width:min(100%,400px);margin:16px auto}
+.gift-start-button img{display:block;width:100%;height:auto}
+.gift-mobile-tags{display:none}
+.gift-products h2,.gift-sessions h2{font-size:30px;margin-bottom:16px}
+.gift-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gift-product-grid img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:8px}
+.gift-product-grid figcaption{font:20px/1.2 var(--serif);margin-top:8px}
+.gift-sessions,.gift-recovery{margin-top:24px}
+#gift-session-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.gift-session-card{padding:16px;border:1px solid var(--hairline);border-radius:8px}
+.gift-session-card img{width:100%;height:auto;max-height:220px;object-fit:contain}
+.gift-session-card h3{font-size:24px;margin-block:12px}
+.gift-session-card p{font:22px/1.3 var(--serif);margin-block:12px}
 .gift-footer{padding-block:20px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-top:1px solid var(--hairline)}
 .gift-footer p{font:22px var(--serif);color:var(--ink-soft)}
-@media(min-width:1001px){
- .gift-hero-photo img{max-height:calc(100svh - 300px);object-fit:contain}
- .gift-proof-images{height:calc(100svh - 330px);min-height:220px}
- .gift-proof-images figure{height:100%;min-height:0}
- .gift-proof-images img{height:100%;max-height:100%}
-}
-@media(max-width:1000px){
- .gift-hero-photo picture{max-width:540px;margin-inline:auto}
- .gift-fold-copy{align-items:flex-start;flex-direction:column;gap:24px;padding-block:28px}
- .gift-proof-images{gap:16px}
- .gift-proof{padding-top:32px}
+@media(max-width:1100px){
+ .gift-start{grid-template-columns:minmax(0,1fr);padding:24px}
+ .gift-navigation{flex-direction:row;flex-wrap:wrap;gap:12px}
+ .gift-products{width:100%}
+ .gift-product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:600px){
- .gift-fold-copy p{font-size:22px}
- .gift-proof-images{grid-template-columns:1fr 1fr;gap:12px;align-items:start}
- .gift-proof-images img{aspect-ratio:1;object-fit:cover}
+ .gift-start{padding:16px;gap:16px}
+ .gift-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gift-navigation a{font-size:20px}
+ .gift-promotion h1{font-size:36px;padding:16px 12px}
+ .gift-mobile-tags{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;align-items:center}
+ .gift-mobile-tags img{display:block;width:100%;height:auto;max-width:246px;justify-self:center}
+ .gift-mobile-tags img:nth-child(n+3){grid-column:1/-1;max-width:246px;justify-self:center}
+ .gift-product-grid,#gift-session-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #gift-session-list{grid-template-columns:minmax(0,1fr)}
  .gift-footer{align-items:flex-start;flex-direction:column;gap:0}
 }
-/* October 24: clearer Gift Shop entrance, retaining approved photography pending replacements. */
-.gifts-page .gift-fold-copy{padding-block:40px;border-bottom:1px solid var(--hairline)}
-.gifts-page .gift-fold-copy .hp-cta{font-size:30px;line-height:1.2;padding:16px;border-radius:8px;min-height:60px;display:inline-flex;align-items:center;gap:16px}
-.gifts-page .gift-proof-images figure{border-radius:5px;overflow:hidden}
-@media(max-width:600px){.gifts-page .gift-fold-copy .hp-cta{width:100%;justify-content:center}.gifts-page .gift-fold-copy{padding-block:28px}}
