@@ -2498,7 +2498,7 @@ async function syncCatalog() {
         }
         catch { } }));
     }
-    const allowed = (id, fallback) => availability ? availability.products.find(p => p.productId === id)?.purchasable === true : fallback;
+    const allowed = (id, fallback) => availability ? availability.products.find(p => p.productId === id)?.purchasable === true : photoDraft ? catalog.products.some(p => p.productId === id && p.status === 'launch' && p.retailCents !== null) : fallback;
     const offeredOrientation = (c) => { if (!availability?.orientations)
         return true; const configuration = productAvailability.get(c.productId)?.configuration; if (configuration?.skuOrientation === 'wrap' || configuration?.skuOrientation === 'spread')
         return allowed(c.productId, c.selectable); const px = c.requirements.picturePx; const orientation = px.w === px.h ? 'square' : px.w > px.h ? 'landscape' : 'portrait'; const entry = availability.orientations[orientation]; return entry?.supported === true && entry.productIds?.includes(c.productId) === true; };

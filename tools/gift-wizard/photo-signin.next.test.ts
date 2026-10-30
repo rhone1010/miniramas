@@ -32,3 +32,13 @@ test('failure after session creation keeps the draft and retries the same sessio
 test('existing authenticated and Print Shop paths do not use the anonymous draft store',async()=>{
  const {c,requests}=setup();c.photoDraftStore=()=>{throw Error('unexpected draft')};await c.requestProductPreview();assert.deepEqual(requests,[['generate']]);c.params.set('ownedArtwork','owned');assert.equal(await c.restorePhotoDraft(),false);
 });
+test('anonymous Gift catalog includes launched priced mugs without changing Print Shop selectability or server holds',async()=>{
+ const fn=tree.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name!.text==='syncCatalog')!;
+ const entry=(id:string,status='launch',retailCents:number|null=1900)=>({productId:id+':11oz',family:id,status,retailCents,selectable:false,size:'11oz',attributes:{},requirements:{picturePx:{w:2000,h:1000},finalPx:{w:2000,h:1000},ppi:300}});
+ const catalog={products:[entry('mug'),entry('card','disabled'),entry('matted','launch',null)]};let availability:any=null;
+ const c:any={photoDraft:{},catalogWarmup:null,catalogInputs:async()=>[catalog,availability],productAvailability:new Map(),unavailableCatalogOptions:new Map(),productPhotography:new Map(),live:null,products:[{id:'mug'},{id:'card'},{id:'matted'}]};
+ vm.createContext(c);vm.runInContext(ts.transpileModule(fn.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,c);
+ await c.syncCatalog();assert.equal(c.products[0].available,true);assert.equal(c.products[0].options[0].compatible,true);assert.equal(c.products[1].available,false);assert.equal(c.products[2].available,false);assert.equal(catalog.products[0].selectable,false);
+ c.photoDraft=null;await c.syncCatalog();assert.equal(c.products[0].available,false);
+ c.photoDraft={};availability={products:[{productId:'mug:11oz',purchasable:false}]};await c.syncCatalog();assert.equal(c.products[0].available,false);
+});
