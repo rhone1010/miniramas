@@ -17,7 +17,7 @@ var giftOrigin=/^\/gift/.test(location.pathname),returnPath=new URLSearchParams(
 function localReturn(value){if(!value)return null;try{var u=new URL(value,location.origin);return u.origin===location.origin&&u.pathname.startsWith('/')?u.pathname+u.search+u.hash:null}catch(_){return null}}
 returnPath=localReturn(returnPath||'');
 var supportPage=/^\/(information|help)\.next\.html$/.test(location.pathname);
-if(supportPage||returnPath){
+if(supportPage||returnPath&&!giftOrigin){
  var back=document.createElement('button');back.type='button';back.className='gift-return';back.textContent='← Back';
  back.onclick=function(){if(returnPath)location.assign(returnPath);else if(document.referrer&&new URL(document.referrer).origin===location.origin)history.back();else location.assign('/gifts.next.html')};
  header.after(back);

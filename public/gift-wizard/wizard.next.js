@@ -1048,6 +1048,19 @@ function sharedStageLayout() {
     Array.from(rail.childNodes).filter(n => n !== nav).forEach(n => guidance.append(n));
     rail.insertBefore(guidance, nav);
     nav.hidden = view === 'entry' || view === 'photo' && !sourceURL && !live?.session && !history.length;
+    if (nav.hidden && view === 'photo' && params.get('returnTo')) {
+        try {
+            const target = new URL(params.get('returnTo'), location.origin);
+            if (target.origin === location.origin && backButton) {
+                nav.hidden = false;
+                start.hidden = true;
+                backButton.hidden = false;
+                backButton.disabled = false;
+                backButton.onclick = () => location.assign(target.pathname + target.search + target.hash);
+            }
+        }
+        catch { }
+    }
     requestAnimationFrame(fitStage);
 }
 function pivotRail(title) {
