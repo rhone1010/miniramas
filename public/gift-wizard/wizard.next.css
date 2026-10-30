@@ -281,7 +281,7 @@ body.gift-pivot:has(#screen) #workspace{grid-template-columns:21fr minmax(0,41fr
 .gift-pivot #workspace #filters .filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
 .gift-pivot .filters button{background:var(--ivory);color:var(--forest);font-size:20px;padding:8px;min-height:48px;border:1px solid var(--line);justify-content:flex-start}
 .gift-pivot .filters button[aria-pressed=true]{background:var(--wine);color:var(--ivory);border:1px solid var(--gold)}
-.gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back,.gift-pivot #change-effect{border:1px solid var(--gold);border-radius:4px;min-width:194px;margin-top:24px;background:var(--ivory);color:var(--forest);font-size:28px}
+.gift-pivot #pivot-start,.gift-pivot #back,.gift-pivot #studio-back,.gift-pivot #change-effect{border:1px solid var(--gold);border-radius:4px;margin-top:24px;background:var(--ivory);color:var(--forest);font-size:28px}
 .gift-pivot #pivot-start{margin-top:auto}
 .gift-pivot .left-rail .actions button{background:var(--ivory);color:var(--forest);border-color:var(--gold)}
 .gift-pivot #back:disabled{display:none}
@@ -353,7 +353,7 @@ body.gift-pivot:has(#screen[data-view="products"]):not([data-pivot-step="product
  .gift-pivot .progress{display:none}
 }
 
-@media(min-width:1001px){.gift-pivot #workspace #left #pivot-start,.gift-pivot #workspace #left #back,.gift-pivot #workspace #left #studio-back{min-width:194px}}
+
 .gift-pivot .product-guidance{background:var(--sage);color:var(--ivory);padding:24px;margin:32px 0}.gift-pivot .product-guidance p{font:28px/1.4 Cormorant,serif;margin:0}
 
 @media(min-width:1001px){.gift-pivot .studio-media img{max-height:calc(100dvh - 300px);width:auto;max-width:100%;margin:auto}}
