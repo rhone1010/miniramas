@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 const source=fs.readFileSync('public/gift-wizard/wizard.next.ts','utf8');
 const tree=ts.createSourceFile('wizard.ts',source,ts.ScriptTarget.Latest,true);
-const names=['upload','requestProductPreview','restorePhotoDraft'];
+const names=['upload','requestProductPreview','restorePhotoDraft','retryRestoration','openPack'];
 const code=ts.transpileModule(tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name!.text)).map(n=>n.getText(tree)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 function setup(){
  const requests:any[]=[],saved=new Map<string,any>();let signedIn=false;
@@ -43,23 +43,33 @@ test('anonymous Gift catalog includes launched priced mugs without changing Prin
  c.photoDraft={};availability={products:[{productId:'mug:11oz',purchasable:false}]};await c.syncCatalog();assert.equal(c.products[0].available,false);
 });
 
-test('matching rate-limited photo continues straight to the requested preview without navigation',async()=>{
- const {c,requests,api}=setup();await c.upload(new File(['photo'],'photo.jpg',{type:'image/jpeg'}));c.session.effectIds=['jade'];
- api.create=async()=>{const e=new c.GiftApiError('rate_limited',429);e.details={resumeSessionId:'existing-gift',samePhoto:true};throw e};
- api.restore=async()=>({sessionId:'existing-gift',flow:'generations',generations:{effectId:'jade'},order:{state:'none'}} as any);
- await c.requestProductPreview();assert.equal(c.studioState.productId,'mug');assert.equal(requests.filter(r=>r[0]==='generate').length,1);assert.equal(requests.filter(r=>r[0]==='error'||r[0]==='navigate').length,0);
-});
-
 test('an exhausted allowance leaves the configured product ready for the existing purchase action',async()=>{
  const {c,requests,signIn}=setup();await c.upload(new File(['photo'],'photo.jpg',{type:'image/jpeg'}));c.session.effectIds=['jade'];signIn();c.generationPackRequired=()=>true;
  await c.requestProductPreview();assert.equal(requests.filter(r=>r[0]==='generate').length,0);assert.equal(c.live.id,'server-project');assert.equal(c.studioState.productId,'mug');
 });
 
-test('rate limits with no valid recovery session keep the draft and do not invent a resume destination',async()=>{
- for(const details of [undefined,{}, {resumeSessionId:'https://invalid.example'}]){
-  const {c,requests,saved,api}=setup();c.$=()=>{throw Error('Unexpected recovery control')};
-  await c.upload(new File(['photo'],'photo.jpg',{type:'image/jpeg'}));c.session.effectIds=['jade'];
-  api.create=async()=>{const e=new c.GiftApiError('rate_limited',429);e.details=details;throw e};await c.requestProductPreview();
-  assert.equal(saved.get('draft-id').b64,'real-photo-bytes');assert.deepEqual(requests.at(-1),['error','rate_limited']);assert.equal(requests.filter(r=>r[0]==='generate').length,0);
+test('analysis limit offers the pack purchase on the configured product without any recovery destination',async()=>{
+ const {c,requests,saved,api}=setup();await c.upload(new File(['photo'],'photo.jpg',{type:'image/jpeg'}));c.session.effectIds=['jade'];
+ api.create=async()=>{throw new c.GiftApiError('rate_limited',429)};await c.requestProductPreview();
+ assert.equal(c.photoDraft.packRequired,true);assert.equal(saved.get('draft-id').packRequired,true);assert.equal(c.view,'products');assert.equal(c.studioState.productId,'mug');assert.equal(requests.filter(r=>['generate','error','navigate'].includes(r[0])).length,0);
+});
+
+test('verified pack payment restores the pending photo and product and advances once; pending payment does not generate',async()=>{
+ for(const confirmed of [false,true]){
+  const {c,requests,saved,api,signIn}=setup();await c.upload(new File(['photo'],'photo.jpg',{type:'image/jpeg'}));c.session.effectIds=['jade'];await c.requestProductPreview();signIn();
+  const draft=saved.get('draft-id');draft.packRequired=true;saved.set('draft-id',draft);
+  c.params.set('gift_pack_session','cs_pack');c.sessionStorage={getItem:(key:string)=>key==='liten-gift-pack-draft:cs_pack'?'draft-id':null};
+  (api as any).confirmPack=async()=>{requests.push(['confirm-pack']);return {confirmed}};
+  await c.retryRestoration();assert.equal(requests.filter(r=>r[0]==='generate').length,confirmed?1:0);
+  if(confirmed){assert.equal(c.studioState.productId,'mug');assert.equal(c.params.has('gift_pack_session'),false)}else{assert.equal(c.paymentState,'restore-failed');assert.equal(saved.get('draft-id').packRequired,true)}
  }
+});
+
+test('analysis-limited draft opens the existing six-preview checkout without requiring a Gift session',async()=>{
+ const {c,requests,api}=setup();c.photoDraft={packRequired:true};c.photoDraftId='draft-id';c.live=null;c.embeddedPack=null;
+ const storage=new Map();c.sessionStorage={setItem:(key:string,value:string)=>storage.set(key,value)};
+ (api as any).packCheckout=async()=>{requests.push(['pack-checkout']);return {stripeSessionId:'cs_pack',publishableKey:'test',clientSecret:'test'}};
+ let complete:any;const mount={};c.document={createElement:()=>mount};c.$=()=>({replaceChildren:()=>{},append:()=>{}});
+ c.window.Stripe=()=>({initEmbeddedCheckout:async(opts:any)=>{complete=opts.onComplete;return {mount:()=>requests.push(['checkout-mounted']),destroy:()=>{}}}});
+ await c.openPack();assert.equal(storage.get('liten-gift-pack-draft:cs_pack'),'draft-id');assert.equal(typeof complete,'function');assert.deepEqual(requests,[['pack-checkout'],['checkout-mounted']]);
 });

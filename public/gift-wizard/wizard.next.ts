@@ -193,7 +193,7 @@ function renderPhoto(){
  primary('Choose Effects',()=>go('effects'),session.source?.status!=='supported');if(pivotMode&&!sourceURL)$('primary').hidden=true;
 }
 
-type PhotoDraft={file:File;b64:string;series:Series;gender:'female'|'male'|'unknown';effectId?:string;studio?:StudioState;finishes?:Record<string,string>;sessionId?:string};
+type PhotoDraft={file:File;b64:string;series:Series;gender:'female'|'male'|'unknown';effectId?:string;studio?:StudioState;finishes?:Record<string,string>;sessionId?:string;packRequired?:boolean};
 let photoDraft:PhotoDraft|null=null;
 let photoDraftId='';
 // IndexedDB holds the file across the existing full-page sign-in redirect without
@@ -220,14 +220,7 @@ async function requestProductPreview(){
   photoDraftId ||= crypto.randomUUID();
   await photoDraftStore('put',photoDraftId,draft);
   const api=live?.api||new GiftBackend((url,init)=>fetch(url,init));
-  let created;
-  try{created=draft.sessionId?await api.restore(draft.sessionId):await api.create(draft.b64)}catch(e){
-   const match=e instanceof GiftApiError&&e.code==='rate_limited'?e.details as {resumeSessionId?:string;samePhoto?:boolean}:null;
-   if(!match?.samePhoto||!match.resumeSessionId||!/^[\w-]{1,80}$/.test(match.resumeSessionId))throw e;
-   const existing=await api.restore(match.resumeSessionId);
-   if(existing.flow!=='generations'||existing.generations?.effectId&&existing.generations.effectId!==effectId||existing.order.state!=='none')throw e;
-   created=existing;
-  }
+  const created=draft.sessionId?await api.restore(draft.sessionId):await api.create(draft.b64);
   draft.sessionId=created.sessionId;await photoDraftStore('put',photoDraftId,draft);
   live=new LiveGift(api,created.sessionId);live.accept(created);
   await syncCatalog();applyServer(created);restorationComplete=true;
@@ -242,6 +235,7 @@ async function requestProductPreview(){
  }catch(e){
   busy=false;session.effectIds=[effectId];studioState=draft.studio!;Object.assign(frameDrafts,draft.finishes);view='products';render();
   if(e instanceof GiftApiError&&e.status===401){window.LitenAuth.open('/gift-wizard.next.html?newGift=1&photoDraft='+encodeURIComponent(photoDraftId));return}
+  if(e instanceof GiftApiError&&e.code==='rate_limited'){draft.packRequired=true;await photoDraftStore('put',photoDraftId,draft);render();return}
   error(e instanceof Error?e.message:'request_failed');
  }finally{busy=false}
 }
@@ -691,7 +685,7 @@ function detailPhotograph(p:Product,o:CatalogOption|undefined){
  if(finishFailures.has(key))return '<p role="status">Product photography unavailable.</p>';
  return finishPictures.has(key)?photo(finishPictures.get(key)!,p.label+' · '+(frameFinishes[color]?.label||color)):'<p role="status">Preparing product preview…</p>';
 }
-function generationPackRequired(){return live?.session?.flow==='generations'&&live.session.generations?.allowance.next==='payment_required'&&!live.session.generations.items.some(g=>g.status==='ready'&&g.url&&g.sha256&&g.productId===studioState.productId+':'+studioState.size&&matchesMugComposition(g))}
+function generationPackRequired(){return !!photoDraft?.packRequired||live?.session?.flow==='generations'&&live.session.generations?.allowance.next==='payment_required'&&!live.session.generations.items.some(g=>g.status==='ready'&&g.url&&g.sha256&&g.productId===studioState.productId+':'+studioState.size&&matchesMugComposition(g))}
 function packRequired(){return generationPackRequired()||live?.session?.nextBatch.kind==='payment_required'}
 function renderPivotProducts(){
  pivotRail(studioState.step==='product'?'Choose<br>your Gift':'Choose<br>your Size');$('right').innerHTML='';$('back').hidden=true;
@@ -951,6 +945,21 @@ async function loadGiftEntry(){
  finally{busy=false;view='entry';render();}
 }
 async function retryRestoration(){
+ const draftPack=params.get('gift_pack_session');
+ const paidDraft=draftPack?sessionStorage.getItem('liten-gift-pack-draft:'+draftPack):null;
+ if(draftPack&&paidDraft){
+  busy=true;render();
+  try{
+   const api=new GiftBackend((url,init)=>fetch(url,init));
+   if(!(await api.confirmPack({stripeSessionId:draftPack})).confirmed)throw new GiftApiError('payment_pending',409);
+   const draft=await photoDraftStore('get',paidDraft);if(!draft)throw new GiftApiError('gift_project_reference_required',0);
+   draft.packRequired=false;await photoDraftStore('put',paidDraft,draft);
+   params.set('photoDraft',paidDraft);params.set('newGift','1');params.delete('sessionId');params.delete('gift_pack_session');
+   const u=new URL(location.href);u.search=params.toString();window.history.replaceState(null,'',u);
+   busy=false;await restorePhotoDraft();return;
+  }catch(e){busy=false;paymentState='restore-failed';view='payment';render();error(e instanceof Error?e.message:'request_failed');return}
+ }
+
  if(!params.get('sessionId')&&params.get('newGift')!=='1'&&!params.has('gift_order_session')&&!params.has('gift_pack_session')){await loadGiftEntry();return}
  restorationComplete=false;clearTimeout(generationTimer);
  paymentState='restoring';view='payment';busy=true;render();
@@ -1278,11 +1287,13 @@ async function openCheckout(){
 }
 let embeddedPack:{destroy():void}|null=null;
 async function openPack(){
- if(!live?.session||!['none','checkout_open','awaiting_artwork'].includes(live.session.order.state)||!packRequired()||busy)return;
+ if(busy||!(photoDraft?.packRequired||live?.session&&['none','checkout_open','awaiting_artwork'].includes(live.session.order.state)&&packRequired()))return;
  busy=true;render();
  try{
-  const r=await live.api.packCheckout({returnPath:'/gift-wizard.next.html'});
-  sessionStorage.setItem('liten-gift-pack:'+r.stripeSessionId,live.id);
+  const api=live?.api||new GiftBackend((url,init)=>fetch(url,init));
+  const r=await api.packCheckout({returnPath:'/gift-wizard.next.html'});
+  if(photoDraft?.packRequired)sessionStorage.setItem('liten-gift-pack-draft:'+r.stripeSessionId,photoDraftId);
+  else if(live)sessionStorage.setItem('liten-gift-pack:'+r.stripeSessionId,live.id);
   if(!(window as any).Stripe)await new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.src='https://js.stripe.com/v3/';script.onload=()=>resolve();script.onerror=()=>reject(new GiftApiError('checkout_unavailable',0));document.head.append(script)});
   embeddedPack?.destroy();
   const checkout=await (window as any).Stripe(r.publishableKey).initEmbeddedCheckout({clientSecret:r.clientSecret,onComplete:async()=>{

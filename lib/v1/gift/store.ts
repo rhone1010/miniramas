@@ -6,6 +6,7 @@
 // The memory implementation mirrors those rules for the service tests.
 
 import { randomUUID } from 'node:crypto'
+import { analysisAttemptKey } from './analysis-limit'
 import { BATCH_SIZE, FREE_PREVIEWS, SESSION_ATTEMPTS, type FreeBlockReason } from './policy'
 import type { BatchKind, GenerationRecord, GiftLine, PreviewStatus, Series } from './types'
 import { memoryGenerationStore, supabaseGenerationStore, type GenerationStore } from './generation-store'
@@ -197,7 +198,9 @@ export function supabaseGiftStore(db: any): GiftStore {
       return { batch, reused: !!row.o_reused }
     },
     async recordSessionAttempt(userId, sha) {
-      await rpc('gift_record_session_attempt', { p_user: userId, p_sha: sha, p_hour_cap: SESSION_ATTEMPTS.perAccountHour, p_day_cap: SESSION_ATTEMPTS.perAccountDay, p_photo_cap: SESSION_ATTEMPTS.perPhotoDay })
+      const key = await analysisAttemptKey(db, userId, sha)
+      if (key === null) return
+      await rpc('gift_record_session_attempt', { p_user: userId, p_sha: key, p_hour_cap: SESSION_ATTEMPTS.perAccountHour, p_day_cap: SESSION_ATTEMPTS.perAccountDay, p_photo_cap: SESSION_ATTEMPTS.perPhotoDay })
     },
     async allowance(sessionId, userId) {
       const { data, error } = await db.rpc('gift_allowance', { p_session: sessionId, p_user: userId, ...FREE_ARGS })

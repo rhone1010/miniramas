@@ -26,9 +26,10 @@ export const MIN_BATCH_SIZE = 1
 export const FREE_PREVIEWS = { perSession: FREE_BATCHES * BATCH_SIZE, perAccountPhoto: 2 * BATCH_SIZE, perAccount24h: 6 * BATCH_SIZE, perAccountLifetime: 20 * BATCH_SIZE } as const
 /**
  * Photo analysis (session creation) is paid work, so every attempt is counted BEFORE the analysis runs, in a ledger that deletion cannot reset
- * (migration 051). Per account: 10 per hour and 30 per 24 hours; per account and photograph: 5 per 24 hours.
+ * (migration 051). Twenty attempts per photograph per rolling 24 hours; each completed purchase starts a new count.
+ * Account-wide caps are disabled through the existing RPC integer parameters.
  */
-export const SESSION_ATTEMPTS = { perAccountHour: 10, perAccountDay: 30, perPhotoDay: 5 } as const
+export const SESSION_ATTEMPTS = { perAccountHour: 2147483647, perAccountDay: 2147483647, perPhotoDay: 20 } as const
 export type FreeBlockReason = 'session_limit' | 'photo_limit' | 'daily_limit' | 'lifetime_limit'
 export const PACK_PRICE_CENTS = 299
 export const PACK_CURRENCY = 'usd'
