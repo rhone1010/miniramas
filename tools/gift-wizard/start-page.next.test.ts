@@ -35,3 +35,13 @@ test('approved holiday files retain their supplied SHA-256 hashes',()=>{
  for(const [file,hash] of approved)assert.equal(createHash('sha256').update(fs.readFileSync('public/gifts/holiday/'+file)).digest('hex'),hash);
 });
 test('selected product remains labelled while its generation is pending',()=>{const d=details();d.lines=[];d.generations.items=[{productId:'mug:11oz',status:'pending'}] as any;const rows=c.sessionCards({current:d,recent:[]},new Map([[undefined,d]]),products,registry,{portraits:'Portraits'});assert.equal(rows[0].product,products.find((p:any)=>p.id==='mug').label);assert.equal(rows[0].thumbnail,d.source.photoUrl)});
+
+test('responsive artwork retains supplied bytes and every CTA uses the existing new-gift action',()=>{
+ const approved=[["hero-mobile.png","ed6a8e125c9103323e37dbf6f9bb661fabc49dcaeaf599bee1781ff2a8e1d9d2"],["hero-tablet.png","9f0b403e006e822f767aa18df08db6e51b17148fea5ffabd2fc561375356f51c"],["hero-desktop.png","2eb651f062c393ed47b1693af3fc2013e546a18ceb716f1f75d9a26b0b266dc0"]];
+ for(const [file,hash] of approved)assert.equal(createHash('sha256').update(fs.readFileSync('public/gifts/holiday/'+file)).digest('hex'),hash);
+ const picture=dom.window.document.querySelector('.gift-artwork picture')!;
+ assert.equal(picture.querySelectorAll('source').length,3);
+ assert.equal(picture.querySelector('source[media="(max-width: 1100px)"]')!.getAttribute('srcset'),'/gifts/holiday/hero.png');
+ assert.equal(dom.window.document.querySelector('.gift-artwork-cta')!.getAttribute('href'),'/gift-wizard.next.html?newGift=1');
+ assert.equal(dom.window.document.querySelector('.gift-mobile-tags'),null);
+});

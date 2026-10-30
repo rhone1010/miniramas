@@ -26,15 +26,17 @@
   </nav>
   <div class="gift-center">
     <section class="gift-promotion" aria-labelledby="gift-title">
-      <h1 id="gift-title">Their Favorite People. Their New Favorite Gift.</h1>
-      <img class="gift-holiday" src="/gifts/holiday/hero.png" width="1157" height="649" alt="Christmas gifts: Gallery Wrapped Canvas starting at $47, 20% OFF; Framed Matted Print starting at $94, 20% OFF; Greeting Card $7.99; Mug $16.99, 15% OFF" fetchpriority="high">
-      <a class="gift-start-button" href="/gift-wizard.next.html?newGift=1"><img src="/gifts/holiday/start.png" width="400" height="133" alt="Start a Gift"></a>
-      <div class="gift-mobile-tags" aria-label="Pricing &amp; Products">
-        <img src="/gifts/holiday/canvas.png" width="240" height="245" alt="Gallery Wrapped Canvas — Starting at $47, 20% OFF">
-        <img src="/gifts/holiday/matted.png" width="207" height="211" alt="Framed Matted Print — Starting at $94, 20% OFF">
-        <img src="/gifts/holiday/card.png" width="245" height="74" alt="Greeting Card $7.99">
-        <img src="/gifts/holiday/mug.png" width="246" height="63" alt="Mug $16.99, 15% OFF">
+      <h1 id="gift-title" class="hp-sr-only">Their Favorite People. Their New Favorite Gift.</h1>
+      <div class="gift-artwork">
+        <picture>
+          <source media="(max-width: 600px)" srcset="/gifts/holiday/hero-mobile.png" width="940" height="1672">
+          <source media="(max-width: 900px)" srcset="/gifts/holiday/hero-tablet.png" width="1086" height="1448">
+          <source media="(max-width: 1100px)" srcset="/gifts/holiday/hero.png" width="1157" height="649">
+          <img class="gift-holiday" src="/gifts/holiday/hero-desktop.png" width="1161" height="652" alt="Christmas gifts: Gallery Wrapped Canvas starting at $47, 20% OFF; Framed Matted Print starting at $94, 20% OFF; Greeting Card $7.99; Mug $16.99, 15% OFF" fetchpriority="high">
+        </picture>
+        <a class="gift-artwork-cta" href="/gift-wizard.next.html?newGift=1" aria-label="Start a Gift"></a>
       </div>
+      <a class="gift-start-button" href="/gift-wizard.next.html?newGift=1"><img src="/gifts/holiday/start.png" width="400" height="133" alt="Start a Gift"></a>
     </section>
     <section id="gift-sessions" class="gift-sessions" aria-labelledby="continue-title" hidden>
       <h2 id="continue-title">Continue a Gift</h2>

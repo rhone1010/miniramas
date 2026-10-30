@@ -6,11 +6,21 @@ html:has(.gifts-page){scroll-snap-type:none}
 .gift-navigation a{font:italic 22px/1.3 var(--serif);padding:.5rem .8rem;border:1px solid var(--oxblood);border-radius:8px;text-decoration:none;color:var(--oxblood)}
 .gift-navigation a:hover{background:var(--oxblood);color:var(--vellum)}
 .gift-promotion{background:var(--vellum);text-align:center}
-.gift-promotion h1{font-size:clamp(36px,3.4vw,58px);padding:20px 16px 28px}
+.gift-promotion h1{font-size:clamp(36px,3.4vw,58px);padding:0}
 .gift-holiday{display:block;width:100%;height:auto}
-.gift-start-button{display:block;width:min(100%,400px);margin:16px auto}
+.gift-start-button{display:none;width:min(100%,400px);margin:16px auto}
 .gift-start-button img{display:block;width:100%;height:auto}
-.gift-mobile-tags{display:none}
+.gift-artwork{position:relative}
+.gift-artwork picture{display:block}
+.gift-artwork-cta{position:absolute;left:31%;top:74%;width:38%;height:17%;border-radius:8px}
+.gift-artwork-cta:focus-visible{outline:3px solid var(--vellum);outline-offset:5px}
+@media(min-width:901px) and (max-width:1100px){
+ .gift-promotion h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;padding:20px 16px 28px}
+ .gift-artwork-cta{display:none}
+ .gift-start-button{display:block}
+}
+@media(max-width:900px){.gift-artwork-cta{left:13%;top:71%;width:76%;height:15%}}
+@media(max-width:600px){.gift-artwork-cta{left:6%;top:72%;width:89%;height:17%}}
 .gift-products h2,.gift-sessions h2{font-size:30px;margin-bottom:16px}
 .gift-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .gift-product-grid img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:8px}
@@ -33,10 +43,6 @@ html:has(.gifts-page){scroll-snap-type:none}
  .gift-start{padding:16px;gap:16px}
  .gift-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .gift-navigation a{font-size:20px}
- .gift-promotion h1{font-size:36px;padding:16px 12px}
- .gift-mobile-tags{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;align-items:center}
- .gift-mobile-tags img{display:block;width:100%;height:auto;max-width:246px;justify-self:center}
- .gift-mobile-tags img:nth-child(n+3){grid-column:1/-1;max-width:246px;justify-self:center}
  .gift-product-grid,#gift-session-list{grid-template-columns:repeat(2,minmax(0,1fr))}
  #gift-session-list{grid-template-columns:minmax(0,1fr)}
  .gift-footer{align-items:flex-start;flex-direction:column;gap:0}
