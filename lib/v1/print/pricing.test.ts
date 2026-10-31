@@ -1,6 +1,9 @@
 // Holiday 2026 pricing: the approved schedule over all 50 SKUs, the regular prices preserved, one price at a time (nothing stacks), the margin floor, and the catalog / Print Shop reading the same number.
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
 import fs from 'node:fs'
 import { HOLIDAY_2026, HOLIDAY_2026_CENTS, CARD_SKU, CARD_ADD_ON_CENTS, pricePoint, promotionActive, addOnCardLines } from './pricing'
 import { allProducts, catalogResponse, catalogVersion, sellableSku, printShopCatalog } from './catalog'
@@ -8,7 +11,7 @@ import { SKU_MAP, allSkus, type PrintFinish, type PrintSize } from './sku-map'
 
 /** The regular prices as approved before the promotion (sku-map.ts at 4634084e and the 2026-10-23 owner decision). */
 const REGULAR: Record<string, number> = {
-  'GLOBAL-FAP-8X8': 2900, 'GLOBAL-FAP-12X12': 4400, 'GLOBAL-FAP-16X16': 5400, 'GLOBAL-FAP-20X20': 6400, 'GLOBAL-FAP-8X12': 2900, 'GLOBAL-FAP-12X18': 4400, 'GLOBAL-FAP-16X24': 5900, 'GLOBAL-FAP-20X30': 7900,
+  'GLOBAL-FAP-8X8': 2900, 'GLOBAL-FAP-12X12': 4400, 'GLOBAL-FAP-16X16': 5400, 'GLOBAL-FAP-20X20': 6400, 'GLOBAL-FAP-8X12': 2950, 'GLOBAL-FAP-12X18': 4400, 'GLOBAL-FAP-16X24': 5900, 'GLOBAL-FAP-20X30': 7900,
   'GLOBAL-HPR-8X8': 3900, 'GLOBAL-HPR-12X12': 5400, 'GLOBAL-HPR-16X16': 6900, 'GLOBAL-HPR-20X20': 8400, 'GLOBAL-HPR-8X12': 3900, 'GLOBAL-HPR-12X18': 5400, 'GLOBAL-HPR-16X24': 7400, 'GLOBAL-HPR-20X30': 9900,
   'GLOBAL-CAN-8X8': 5900, 'GLOBAL-CAN-12X12': 6900, 'GLOBAL-CAN-16X16': 8900, 'GLOBAL-CAN-20X20': 11900, 'GLOBAL-CAN-8X12': 5900, 'GLOBAL-CAN-12X18': 7900, 'GLOBAL-CAN-16X24': 10900, 'GLOBAL-CAN-20X30': 13900,
   'GLOBAL-FRA-CAN-8X8': 7900, 'GLOBAL-FRA-CAN-12X12': 9900, 'GLOBAL-FRA-CAN-16X16': 12900, 'GLOBAL-FRA-CAN-20X20': 16900, 'GLOBAL-FRA-CAN-8X12': 8900, 'GLOBAL-FRA-CAN-12X18': 11900, 'GLOBAL-FRA-CAN-16X24': 15900, 'GLOBAL-FRA-CAN-20X30': 21900,
@@ -27,7 +30,7 @@ const COST: Record<string, number> = {
   'GLOBAL-MUG-W': 5.65, 'GLOBAL-GRE-MOH-7X5-BLA': 2.25,
 }
 /** The one SKU that misses the 45% floor at its approved holiday price (reported, never silently changed). */
-const BELOW_FLOOR = ['GLOBAL-FAP-8X12']
+const BELOW_FLOOR: string[] = []          // Fine Art 8x12 at $29.50 is 45.2%: no SKU is below the floor
 
 const skus = Object.keys(REGULAR)
 const sellable = () => allProducts().filter(p => p.status === 'launch')
@@ -83,21 +86,28 @@ describe('one price at a time (no stacking)', () => {
     expect(pricePoint('GLOBAL-NOPE', 5000, NOW)).toMatchObject({ priceCents: 5000, promotion: null, savingsPercent: 0 })
     expect(pricePoint('GLOBAL-FAP-8X8', 2000, NOW)).toMatchObject({ priceCents: 2000, promotion: null })
   })
-  it('outside the window every SKU is at its regular price and the card has no add-on; the window is read per call, so the catalog follows it', () => {
-    const w = { ...HOLIDAY_2026 }
-    try {
-      HOLIDAY_2026.startsAt = '2026-11-20T00:00:00Z'; HOLIDAY_2026.endsAt = '2026-12-31T00:00:00Z'
-      expect(promotionActive(Date.parse('2026-11-19T23:59:59Z'))).toBe(false); expect(promotionActive(Date.parse('2026-11-20T00:00:00Z'))).toBe(true); expect(promotionActive(Date.parse('2026-12-31T00:00:00Z'))).toBe(false)
-      for (const p of allProducts(Date.parse('2027-01-02T00:00:00Z')).filter(x => x.status === 'launch')) { expect(p.retailCents, p.sku).toBe(REGULAR[p.sku]); expect(p.pricing!.promotion, p.sku).toBeNull(); expect(p.pricing!.addOn, p.sku).toBeNull() }
-      expect(allProducts(Date.parse('2026-11-01T00:00:00Z')).find(p => p.sku === 'GLOBAL-MUG-W')!.retailCents).toBe(1999)
-      expect(allProducts(Date.parse('2026-12-01T00:00:00Z')).find(p => p.sku === 'GLOBAL-MUG-W')!.retailCents).toBe(1699)
-    } finally { Object.assign(HOLIDAY_2026, w) }
+  it('the approved window: Nov 1 2026 00:00 through Dec 25 2026 23:59:59 America/Los_Angeles, December 26 exclusive; the window is read per call', () => {
+    expect([HOLIDAY_2026.startsAt, HOLIDAY_2026.endsAt]).toEqual(['2026-11-01T07:00:00.000Z', '2026-12-26T08:00:00.000Z'])
+    const pt = (iso: string, tz: string) => new Date(iso).toLocaleString('en-US', { timeZone: tz, hour12: false })
+    expect(pt(HOLIDAY_2026.startsAt!, 'America/Los_Angeles')).toBe('11/1/2026, 00:00:00'); expect(pt(HOLIDAY_2026.endsAt!, 'America/Los_Angeles')).toBe('12/26/2026, 00:00:00')
+    const at = (iso: string) => Date.parse(iso)
+    expect(promotionActive(at('2026-11-01T06:59:59.999Z'))).toBe(false)            // 11:59:59.999 PM on Oct 31 Pacific
+    expect(promotionActive(at('2026-11-01T07:00:00.000Z'))).toBe(true)             // Nov 1 12:00 AM Pacific
+    expect(promotionActive(at('2026-12-26T07:59:59.999Z'))).toBe(true)             // Dec 25 11:59:59.999 PM Pacific
+    expect(promotionActive(at('2026-12-26T08:00:00.000Z'))).toBe(false)            // Dec 26 12:00 AM Pacific: regular prices resume
+    const mug = (iso: string) => allProducts(at(iso)).find(p => p.sku === 'GLOBAL-MUG-W')!
+    expect(mug('2026-11-01T06:59:59.999Z').retailCents).toBe(1999); expect(mug('2026-11-01T07:00:00.000Z').retailCents).toBe(1699)
+    expect(mug('2026-12-26T07:59:59.999Z').retailCents).toBe(1699); expect(mug('2026-12-26T08:00:00.000Z').retailCents).toBe(1999)
+    for (const iso of ['2026-10-31T00:00:00Z', '2026-12-26T08:00:00Z', '2027-01-02T00:00:00Z'])
+      for (const p of allProducts(at(iso)).filter(x => x.status === 'launch')) { expect(p.retailCents, p.sku).toBe(REGULAR[p.sku]); expect(p.pricing!.promotion, p.sku).toBeNull(); expect(p.pricing!.addOn, p.sku).toBeNull() }
+    expect(addOnCardLines([{ sku: CARD_SKU, artworkId: 'A' }, { sku: 'GLOBAL-MUG-W', artworkId: 'A' }], at('2026-12-26T08:00:00Z')).size).toBe(0)       // no add-on once the window closes
+    expect(addOnCardLines([{ sku: CARD_SKU, artworkId: 'A' }, { sku: 'GLOBAL-MUG-W', artworkId: 'A' }], at('2026-10-31T00:00:00Z')).size).toBe(0)       // nor before it opens
   })
   it('the catalog version changes with the price, so a stale cart line is rejected rather than charged a different amount', () => {
     const inside = catalogVersion(allProducts(NOW)), before = catalogVersion(allProducts(Date.parse('2026-01-01T00:00:00Z')))
     expect(inside).toBe(catalogVersion(allProducts(NOW)))
-    try { HOLIDAY_2026.endsAt = '2026-06-01T00:00:00Z'; expect(catalogVersion(allProducts(NOW))).not.toBe(inside) } finally { HOLIDAY_2026.endsAt = null }
-    expect(before).toBe(inside)
+    try { HOLIDAY_2026.endsAt = '2026-06-01T00:00:00Z'; expect(catalogVersion(allProducts(NOW))).not.toBe(inside) } finally { HOLIDAY_2026.endsAt = '2026-12-26T08:00:00.000Z' }
+    expect(before).not.toBe(inside)
   })
 })
 
@@ -121,11 +131,11 @@ describe('unit economics at the holiday price', () => {
     const price = HOLIDAY_2026_CENTS[sku] / 100, cost = COST[sku], fee = stripe(HOLIDAY_2026_CENTS[sku]), contribution = price - cost - fee - 4
     return { sku, price, cost, fee, contribution, margin: contribution / price }
   })
-  it('every paper, canvas and framed SKU keeps at least 45% contribution after Prodigi cost, Stripe (2.9% + $0.30) and the $4 acquisition cost, except the one reported exception', () => {
+  it('every paper, canvas and framed SKU keeps at least 45% contribution after Prodigi cost, Stripe (2.9% + $0.30) and the $4 acquisition cost', () => {
     const exempt = ['GLOBAL-MUG-W', 'GLOBAL-GRE-MOH-7X5-BLA']
     const low = rows.filter(r => !exempt.includes(r.sku) && r.margin < 0.45).map(r => r.sku)
     expect(low).toEqual(BELOW_FLOOR)
-    const exception = rows.find(r => r.sku === BELOW_FLOOR[0])!; expect(exception.margin).toBeGreaterThan(0.44); expect(exception.margin).toBeLessThan(0.45)
+    expect(rows.find(r => r.sku === 'GLOBAL-FAP-8X12')!.margin).toBeGreaterThanOrEqual(0.45)
   })
   it('the mug and the card (exempt from the floor) are still above zero contribution at every price they are sold at, including the card add-on', () => {
     for (const sku of ['GLOBAL-MUG-W', 'GLOBAL-GRE-MOH-7X5-BLA']) expect(rows.find(r => r.sku === sku)!.contribution, sku).toBeGreaterThan(0)
@@ -145,7 +155,7 @@ describe('the card add-on rule', () => {
     expect([...addOnCardLines([card, { ...print, artworkId: 'B' }], NOW)]).toEqual([])                  // another artwork
     expect([...addOnCardLines([{ ...card, artworkId: null }, { ...print, artworkId: null }], NOW)]).toEqual([])          // unknown identity never matches
   })
-  it('outside the window there is no add-on', () => { try { HOLIDAY_2026.endsAt = '2026-06-01T00:00:00Z'; expect([...addOnCardLines([print, card], NOW)]).toEqual([]) } finally { HOLIDAY_2026.endsAt = null } })
+  it('outside the window there is no add-on', () => { try { HOLIDAY_2026.endsAt = '2026-06-01T00:00:00Z'; expect([...addOnCardLines([print, card], NOW)]).toEqual([]) } finally { HOLIDAY_2026.endsAt = '2026-12-26T08:00:00.000Z' } })
 })
 
 describe('shipping and Prodigi cost are outside this module', () => {

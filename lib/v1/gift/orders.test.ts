@@ -1,4 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
+
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import { allProducts, catalogVersion } from '../print/catalog'
@@ -608,7 +611,7 @@ describe('Holiday 2026 pricing at checkout', () => {
       const order = [...r.store.orders.values()][0]; expect(order.items[0].retailCents).toBe(1699); expect(order.retail_total_cents).toBe(1699 + 685)
       await expect(checkout(r, sid)).rejects.toMatchObject({ code: 'order_already_paid' })
       expect(order.items[0].retailCents).toBe(1699)
-    } finally { HOLIDAY_2026.endsAt = null }
+    } finally { HOLIDAY_2026.endsAt = '2026-12-26T08:00:00.000Z' }
   })
   it('an UNPAID order is re-priced when the customer checks out again after the promotion changed, under a new session and with the matching Stripe amount', async () => {
     const r = rig(); const sid = await sessionWithLines(r, [{ lineId: 'a', productId: 'mug:11oz', copies: 1 }])
@@ -618,6 +621,6 @@ describe('Holiday 2026 pricing at checkout', () => {
       HOLIDAY_2026.endsAt = '2026-01-01T00:00:00Z'
       const second = await checkout(r, sid); expect(second.totals.itemsCents).toBe(1999); expect(second.stripeSessionId).not.toBe(first.stripeSessionId)
       expect(unit(r)).toEqual([[1999, 1]]); expect([...r.store.orders.values()][0].retail_total_cents).toBe(1999 + 685)
-    } finally { HOLIDAY_2026.endsAt = null }
+    } finally { HOLIDAY_2026.endsAt = '2026-12-26T08:00:00.000Z' }
   })
 })

@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
 import fs from 'node:fs'
 import { allProducts, catalogResponse, catalogVersion, fitFor, getProduct, getProductBySku, FIT_RULES } from './catalog'
 import { pricePoint } from './pricing'

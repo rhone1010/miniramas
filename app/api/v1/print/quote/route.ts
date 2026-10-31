@@ -43,6 +43,7 @@ import { NextResponse } from 'next/server'
 import { getQuote, type ShippingMethod } from '@/lib/v1/print/prodigi-client'
 import type { PrintSize, PrintFinish } from '@/lib/v1/print/sku-map'
 import { sellableSku } from '@/lib/v1/print/catalog'
+import { printLineUnitCents } from '@/lib/v1/print/pricing'
 
 export const runtime = 'nodejs'
 
@@ -62,7 +63,7 @@ const METHOD_LABEL: Record<string, string> = {
 const METHOD_ORDER = ['Budget', 'Standard', 'StandardPlus', 'Express', 'Overnight']
 
 interface QuoteBody {
-  items: Array<{ size: PrintSize; finish: PrintFinish; copies: number }>
+  items: Array<{ size: PrintSize; finish: PrintFinish; copies: number; renderId?: string }>   // renderId (optional) lets the card add-on be priced exactly as checkout will
   destination: {
     countryCode: string
     postcode?:   string
@@ -87,6 +88,7 @@ export async function POST(req: Request) {
 
   // ── Resolve SKUs + compute retail subtotal from our locked map ────────────
   let retailSubtotalCents = 0
+  const entries: ReturnType<typeof sellableSku>[] = []
   const prodigiItems: Array<{ sku: string; copies: number; attributes?: Record<string,string>; assets: Array<{ printArea: string }> }> = []
 
   for (const item of body.items) {
@@ -102,7 +104,7 @@ export async function POST(req: Request) {
     if (!item.copies || item.copies < 1) {
       return NextResponse.json({ error: 'copies must be >= 1' }, { status: 400 })
     }
-    retailSubtotalCents += entry.retailCents * item.copies
+    entries.push(entry)
     prodigiItems.push({
       sku:    entry.sku,
       copies: item.copies,
@@ -110,6 +112,9 @@ export async function POST(req: Request) {
       assets: [{ printArea: 'default' }],
     })
   }
+
+  const units = printLineUnitCents(body.items.map((i, n) => ({ sku: entries[n].sku, priceCents: entries[n].retailCents, artworkId: i.renderId || null })))
+  body.items.forEach((i, n) => { retailSubtotalCents += units[n] * i.copies })
 
   // ── Ask for everything ────────────────────────────────────────────────────
   // No shippingMethod means "what can you do", which is the question worth

@@ -1,6 +1,9 @@
 // The four Gift Shop products against the Prodigi sandbox verification record (docs/GOVERNANCE/prodigi-four-products-verified-2026-10-18.json): every SKU, the attributes
 // Prodigi requires, the lab-file pixels per variant, and what the fulfilment path sends for each. The record is committed, so these run offline.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
 import fs from 'node:fs'
 import { memoryJobStore, memoryStorage } from './upscale/store'
 import { allProducts, catalogResponse, getProductBySku, sellableSku } from './catalog'

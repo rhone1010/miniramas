@@ -15,14 +15,17 @@ export const HOLIDAY_2026 = {
   id: 'holiday-2026',
   label: 'Holiday 2026',
   headline: 'Up to 35% Off Personalized Art & Gifts',
-  /** ISO instants (UTC). null = no limit. NO DATES WERE SUPPLIED with the approval, so the promotion is open-ended until the owner sets endsAt. */
-  startsAt: null as string | null,
-  endsAt: null as string | null,
+  /**
+   * Approved window: November 1, 2026 12:00 AM through December 25, 2026 11:59:59 PM, America/Los_Angeles. Stored as UTC instants; `endsAt` is EXCLUSIVE, so regular prices resume at December 26 00:00 Pacific.
+   * Nov 1 00:00 is still PDT (UTC-7; clocks fall back at 02:00 that morning) = 07:00Z. Dec 26 00:00 is PST (UTC-8) = 08:00Z. null = no limit.
+   */
+  startsAt: '2026-11-01T07:00:00.000Z' as string | null,
+  endsAt: '2026-12-26T08:00:00.000Z' as string | null,
 }
 
 /** Approved Holiday 2026 unit prices, USD cents, by Prodigi SKU: the 48 paper, canvas and frame SKUs, the mug and the card. */
 export const HOLIDAY_2026_CENTS: Readonly<Record<string, number>> = {
-  'GLOBAL-FAP-8X8': 2465, 'GLOBAL-FAP-12X12': 3520, 'GLOBAL-FAP-16X16': 3780, 'GLOBAL-FAP-20X20': 4160, 'GLOBAL-FAP-8X12': 2900, 'GLOBAL-FAP-12X18': 3520, 'GLOBAL-FAP-16X24': 3835, 'GLOBAL-FAP-20X30': 5135,
+  'GLOBAL-FAP-8X8': 2465, 'GLOBAL-FAP-12X12': 3520, 'GLOBAL-FAP-16X16': 3780, 'GLOBAL-FAP-20X20': 4160, 'GLOBAL-FAP-8X12': 2950, 'GLOBAL-FAP-12X18': 3520, 'GLOBAL-FAP-16X24': 3835, 'GLOBAL-FAP-20X30': 5135,
   'GLOBAL-HPR-8X8': 2730, 'GLOBAL-HPR-12X12': 3510, 'GLOBAL-HPR-16X16': 4485, 'GLOBAL-HPR-20X20': 5460, 'GLOBAL-HPR-8X12': 3120, 'GLOBAL-HPR-12X18': 4320, 'GLOBAL-HPR-16X24': 4810, 'GLOBAL-HPR-20X30': 7425,
   'GLOBAL-CAN-8X8': 4720, 'GLOBAL-CAN-12X12': 5520, 'GLOBAL-CAN-16X16': 7120, 'GLOBAL-CAN-20X20': 8925, 'GLOBAL-CAN-8X12': 4720, 'GLOBAL-CAN-12X18': 6715, 'GLOBAL-CAN-16X24': 8720, 'GLOBAL-CAN-20X30': 10425,
   'GLOBAL-FRA-CAN-8X8': 6715, 'GLOBAL-FRA-CAN-12X12': 9900, 'GLOBAL-FRA-CAN-16X16': 10965, 'GLOBAL-FRA-CAN-20X20': 14365, 'GLOBAL-FRA-CAN-8X12': 7565, 'GLOBAL-FRA-CAN-12X18': 10115, 'GLOBAL-FRA-CAN-16X24': 13515, 'GLOBAL-FRA-CAN-20X30': 18615,
@@ -71,4 +74,13 @@ export function addOnCardLines(lines: ReadonlyArray<{ sku: string; artworkId: st
     if (lines.some((o, j) => j !== i && o.sku !== CARD_SKU && o.artworkId === l.artworkId)) out.add(i)
   })
   return out
+}
+
+/**
+ * Unit prices for the lines of ONE Print Shop order (quote and checkout both call this, so they cannot differ). `regularCents` is each line's charged catalog price; a card line that qualifies for the
+ * add-on (same owned artwork `artworkId` on another non-card line) is priced at the add-on for every copy. Same rule and same function as the Gift Shop checkout.
+ */
+export function printLineUnitCents(lines: ReadonlyArray<{ sku: string; priceCents: number; artworkId: string | null }>, now: number = Date.now()): number[] {
+  const eligible = addOnCardLines(lines.map(l => ({ sku: l.sku, artworkId: l.artworkId })), now)
+  return lines.map((l, i) => eligible.has(i) ? Math.min(CARD_ADD_ON_CENTS, l.priceCents) : l.priceCents)
 }

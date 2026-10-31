@@ -1,6 +1,9 @@
 // The four Gift Shop products (matted frame, framed canvas, 11 oz mug, 7 x 5 card) end to end on the in-memory store, with the owner's launch gates opened for the
 // test only: select -> composition -> clean mockup input -> approval -> the print file the lab would receive. Nothing here is paid or sent anywhere.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import { effectsFor } from './test-effects'

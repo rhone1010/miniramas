@@ -2,6 +2,9 @@
 // that record how they were called; no model, no Stripe and no real compositor runs here.
 
 import { describe, it, expect, vi } from 'vitest'
+
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import { createSession, setLines, startBatch, getSessionView, purgeExpired, type GiftDeps } from './service'

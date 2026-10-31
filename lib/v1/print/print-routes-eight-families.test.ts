@@ -4,6 +4,9 @@
 // from docs/GOVERNANCE/GIFT-FOUR-PRODUCTS-2026-10-18.md for the tests that need a sellable one, and the last test checks the real, unpriced state.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+// Holiday 2026 prices apply only inside the promotion window (2026-11-01 .. 2026-12-26 Pacific), so these tests pin the clock to a day inside it.
+vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T20:00:00Z'))
+
 const h = vi.hoisted(() => ({
   piece: { width: 1024, height: 1024, art: 'https://signed.test/owned.png' },
   create: vi.fn(), orders: [] as any[], quote: vi.fn(), webhookUrl: 'https://x.test/api/v1/print/webhook',
@@ -86,5 +89,36 @@ describe('/api/v1/print/quote and /checkout sell all eight families', () => {
     }
     expect((await post(W.quote, { items: [{ size: '11oz', finish: 'matted', copies: 1 }], destination: { countryCode: 'US' } })).status).toBe(400)
     expect(h.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('the $5.99 same-artwork card add-on on the Print Shop routes', () => {
+  const card = { renderId: 'r1', renderUrl: 'x', size: '7x5', finish: 'card', copies: 3 }, print = { renderId: 'r1', renderUrl: 'x', size: '12x18', finish: 'fine_art', copies: 1 }
+  beforeEach(() => { h.piece = { width: 1024, height: 1536, art: 'https://signed.test/owned.png' } })
+  it('checkout prices every copy of the card at 599 beside another product of the same owned artwork: Stripe, the stored order and the subtotal agree', async () => {
+    const W = await world(true)
+    const res = await post(W.checkout, CHECKOUT([print, card])); expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+    const lines = h.create.mock.calls[0][0].line_items
+    expect(lines.slice(0, 2).map((l: any) => [l.price_data.unit_amount, l.quantity])).toEqual([[3520, 1], [599, 3]])
+    expect(h.orders[0].items.map((i: any) => [i.sku, i.retailCents, i.copies])).toEqual([['GLOBAL-FAP-12X18', 3520, 1], ['GLOBAL-GRE-MOH-7X5-BLA', 599, 3]])
+    expect(h.orders[0].retailSubtotalCents).toBe(3520 + 599 * 3); expect((await res.json()).totalCents).toBe(3520 + 599 * 3 + 685)
+    expect(lines.at(-1).price_data.unit_amount).toBe(685)                       // shipping is the Prodigi quote, unchanged
+  })
+  it('the card stays 799 alone, beside only cards, or beside a product of a different artwork', async () => {
+    const W = await world(true)
+    for (const items of [[card], [card, { ...card, size: '7x5' }], [card, { ...print, renderId: 'r2' }]]) {
+      h.create.mockClear(); h.orders.length = 0
+      expect((await post(W.checkout, CHECKOUT(items))).status).toBe(200)
+      expect(h.orders[0].items.find((i: any) => i.finish === 'card').retailCents).toBe(799)
+    }
+  })
+  it('the quote prices the add-on the same way when it is told which artwork each line is, and at 799 when it is not', async () => {
+    const W = await world(true), q = (items: any[]) => post(W.quote, { items, destination: { countryCode: 'US' } }).then(r => r.json())
+    expect((await q([print, card])).retailSubtotalCents).toBe(3520 + 599 * 3)
+    expect((await q([{ ...print, renderId: undefined }, { ...card, renderId: undefined }])).retailSubtotalCents).toBe(3520 + 799 * 3)
+  })
+  it('outside the promotion window the card is 799 beside a companion too', async () => {
+    const W = await world(true); vi.setSystemTime(new Date('2026-12-26T08:00:00Z'))
+    try { expect((await post(W.checkout, CHECKOUT([print, card]))).status).toBe(200); expect(h.orders[0].items.map((i: any) => i.retailCents)).toEqual([4400, 799]) } finally { vi.setSystemTime(new Date('2026-12-01T20:00:00Z')) }
   })
 })

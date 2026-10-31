@@ -50,6 +50,7 @@ import { getStripe } from '@/lib/v1/print/stripe-client'
 import { getQuote, type ShippingMethod } from '@/lib/v1/print/prodigi-client'
 import { LAUNCH_FAMILIES, type PrintSize, type PrintFinish } from '@/lib/v1/print/sku-map'
 import { assertPrintable, sellableSku } from '@/lib/v1/print/catalog'
+import { printLineUnitCents } from '@/lib/v1/print/pricing'
 import { ownedPrintPreview, requireSandboxPrint } from '@/lib/v1/print/owned-source'
 import { createPrintOrder, canFulfil, type ShippingAddress } from '@/lib/v1/print/db'
 import { getUser } from '@/lib/store/auth'
@@ -123,6 +124,7 @@ export async function POST(req: Request) {
   // Resolve SKUs + compute retail subtotal
   const dbItems = []
   let retailSubtotalCents = 0
+  const sold = new Map<typeof body.items[number], ReturnType<typeof sellableSku>>()
   for (const item of body.items) {
     if (!item.renderId || !item.renderUrl) {
       return NextResponse.json({ error: 'item.renderId and item.renderUrl required' }, { status: 400 })
@@ -135,6 +137,12 @@ export async function POST(req: Request) {
     catch (err) {
       return NextResponse.json({ error: err instanceof Error ? err.message : 'Bad SKU' }, { status: 400 })
     }
+    sold.set(item, entry)
+  }
+  // The card add-on is priced here, once, by the same function the quote uses; the Stripe lines and the stored order read the result.
+  const units = printLineUnitCents(body.items.map(i => ({ sku: sold.get(i)!.sku, priceCents: sold.get(i)!.retailCents, artworkId: i.renderId || null })))
+  for (const [n, item] of body.items.entries()) {
+    const entry = { ...sold.get(item)!, retailCents: units[n] }
     retailSubtotalCents += entry.retailCents * item.copies
     dbItems.push({
       ...labels.get(item.renderId+':'+item.size+':'+item.finish),
@@ -181,7 +189,7 @@ export async function POST(req: Request) {
 
   // ── Build Stripe line items ─────────────────────────────────
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = dbItems.map(i => {
-    const entry = sellableSku(i.size, i.finish)
+    const entry = { ...sellableSku(i.size, i.finish), retailCents: i.retailCents }
     return {
       price_data: {
         currency: 'usd',
