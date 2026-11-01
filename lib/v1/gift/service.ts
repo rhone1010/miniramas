@@ -462,7 +462,7 @@ export async function generationViewOf(deps: GiftDeps, g: GenerationRec, clock: 
   const conform = (g.generation as { conform?: { method?: string; trimFraction?: number } } | null)?.conform
   const q = g.generation as { quality?: 'passed' | 'below_bar' | 'unscored'; attempts?: number } | null
   return {
-    generationId: g.id, status: g.status === 'generating' && (!g.lease_until || Date.parse(g.lease_until) < clock) ? 'pending' : g.status, productId: g.product_id, geometryKey: g.geometry_key,
+    generationId: g.id, effectId: g.effect_id, status: g.status === 'generating' && (!g.lease_until || Date.parse(g.lease_until) < clock) ? 'pending' : g.status, productId: g.product_id, geometryKey: g.geometry_key,
     width: ready ? g.width : null, height: ready ? g.height : null, url: ready && g.preview_path ? await deps.storage.signedUrl(g.preview_path, 3600) : null,
     kind: g.kind, accepted: !!g.accepted_at, acceptedAt: g.accepted_at, sha256: ready ? g.sha256 : null,
     quality: ready && q?.quality ? { status: q.quality, attempts: q.attempts ?? 1 } : null,

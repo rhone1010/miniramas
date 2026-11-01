@@ -46,10 +46,10 @@ test('receipt uses verified order totals and address, escapes data, and does not
 
 
 test('switching product never paints the previous product while the new request is pending',()=>{
- const old={generationId:'print',productId:'fine_art:12x18',status:'ready',url:'print'};
- const mug={generationId:'mug',productId:'mug:11oz',status:'generating'};
- const c:any={journeyDemo:false,view:'generation',productGenerationPending:false,selectedGenerationId:'print',studioState:{productId:'mug',size:'11oz'},matchesMugComposition:()=>true,live:{session:{generations:{items:[old]}}}};
- vm.createContext(c);vm.runInContext(functions(['selectedGeneration','craftingImage']),c);
+ const old={effectId:'same',generationId:'print',productId:'fine_art:12x18',status:'ready',url:'print'};
+ const mug={effectId:'same',generationId:'mug',productId:'mug:11oz',status:'generating'};
+ const c:any={journeyDemo:false,view:'generation',productGenerationPending:false,selectedGenerationId:'print',studioState:{productId:'mug',size:'11oz'},matchesMugComposition:()=>true,live:{session:{generations:{effectId:'same',items:[old]}}}};
+ vm.createContext(c);vm.runInContext(functions(['matchesSelectedEffect','selectedGeneration','craftingImage']),c);
  assert.equal(c.selectedGeneration(),undefined);
  c.productGenerationPending=true;assert.equal(c.craftingImage(),true);assert.equal(c.selectedGeneration(),undefined);
  c.live.session.generations.items.push(mug);c.productGenerationPending=false;
@@ -85,4 +85,14 @@ test('centered mockup stops at artwork edges without repeating; legacy sampling 
  assert.notDeepEqual(pixel({centerX:1,repeatWrap:false}),pixel({centerX:0,repeatWrap:false}));
  assert.deepEqual(pixel({centerX:1}),pixel({centerX:0}));
  assert.deepEqual(Array.from(wrap),original);
+});
+
+test('a different effect cannot reuse an earlier product generation',()=>{
+ const old={generationId:'old',effectId:'old-effect',productId:'mug:11oz',status:'ready'};
+ const current={...old,generationId:'current',effectId:'new-effect'};
+ const c:any={live:{session:{generations:{effectId:'new-effect',items:[old]}}},journeyDemo:false,productGenerationPending:false,studioState:{productId:'mug',size:'11oz'},selectedGenerationId:'old',matchesMugComposition:()=>true};
+ vm.createContext(c);vm.runInContext(functions(['matchesSelectedEffect','selectedGeneration']),c);
+ assert.equal(c.selectedGeneration(),undefined);
+ c.live.session.generations.items.push(current);assert.equal(c.selectedGeneration().generationId,'current');
+ assert.equal(c.matchesSelectedEffect(old),false);assert.equal(c.matchesSelectedEffect(current),true);
 });

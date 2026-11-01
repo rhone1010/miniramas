@@ -196,6 +196,7 @@ describe('beauty scenes and the mug full wrap stay tied to the same composition 
     await chooseEffect(r.gift, U1, sid, liveEffectIds('portraits')[0])
     const fa = (await startGeneration(r.gift, U1, sid, { productId: 'fine_art:12x18', idempotencyKey: key(1) })).generation
     const pr = await startGeneration(r.gift, U1, sid, { productId: 'premium:12x18', idempotencyKey: key(2) })
+    expect(fa.effectId).toBe(liveEffectIds('portraits')[0]);
     expect(pr.generation.generationId).toBe(fa.generationId); expect(pr.reused).toBe(true); expect(r.calls).toHaveLength(1)          // separate SKU and price, one composition
     // A selected-effect anchor may have no image metadata; the completed generation is authoritative.
     const anchor = r.store.previews.find(p => p.id === r.store.sessions.get(sid)!.artwork_preview_id)!

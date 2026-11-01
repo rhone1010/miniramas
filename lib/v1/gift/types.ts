@@ -151,6 +151,8 @@ export type NextBatch =
  * (1:1, 2:3, ...), looks at it large, and accepts it or tries again. A composition is a whole picture: nothing is extended, mirrored or reframed after the customer accepts it.
  */
 export interface GenerationView {
+  /** Effect identity for selecting reusable artwork; older responses may omit it. */
+  effectId?: string
   generationId: string
   status: 'pending' | 'generating' | 'ready' | 'failed'
   /** The product the generation was made for, and the picture shape it satisfies (every product with the same geometryKey can use it). */

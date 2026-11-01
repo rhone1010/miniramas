@@ -1181,9 +1181,10 @@ function pivotRail(title) {
 }
 let selectedGenerationId = '';
 let productGenerationPending = false, productGenerationTimer;
+function matchesSelectedEffect(g) { return !!g.effectId && g.effectId === live?.session?.generations?.effectId; }
 function selectedGeneration() { if (journeyDemo)
     return demoItems.find(g => g.generationId === selectedGenerationId) || demoItems.at(-1); if (productGenerationPending)
-    return undefined; const items = live?.session?.generations?.items.filter(g => g.productId === studioState.productId + ':' + studioState.size && matchesMugComposition(g)); return items?.find(g => g.generationId === selectedGenerationId) || items?.at(-1); }
+    return undefined; const items = live?.session?.generations?.items.filter(g => matchesSelectedEffect(g) && g.productId === studioState.productId + ':' + studioState.size && matchesMugComposition(g)); return items?.find(g => g.generationId === selectedGenerationId) || items?.at(-1); }
 function craftingImage() { return view === 'generation' && (productGenerationPending || ['pending', 'generating'].includes(selectedGeneration()?.status || '')); }
 function generationLineImage(l) { const g = (journeyDemo ? demoItems : live?.session?.generations?.items)?.find(g => g.generationId === l.generationId); return g?.url ? generationPicture(g, l.productId, l.size, l.frameColor) : '<p role="status">This product preview could not load.</p>'; }
 function mugOptions() { return productAvailability.get('mug:11oz')?.generation.options || []; }
@@ -1210,7 +1211,7 @@ async function craftProduct(retry = false) {
     if (studioState.productId === 'mug' && !selectedMugOption())
         return;
     if (!retry) {
-        const ready = live.session.generations?.items.find(g => g.productId === studioState.productId + ':' + studioState.size && g.status === 'ready' && g.url && g.sha256 && matchesMugComposition(g));
+        const ready = live.session.generations?.items.find(g => matchesSelectedEffect(g) && g.productId === studioState.productId + ':' + studioState.size && g.status === 'ready' && g.url && g.sha256 && matchesMugComposition(g));
         if (ready) {
             selectedGenerationId = ready.generationId;
             go('generation');
@@ -1515,6 +1516,12 @@ function renderOwnedProductReview(approval) {
     } };
 }
 function renderProductGeneration() {
+    if (!ownedStudio() && !journeyDemo && !productGenerationPending && !selectedGeneration()) {
+        studioState.step = 'size';
+        view = 'products';
+        renderPivotProducts();
+        return;
+    }
     if (ownedStudio()) {
         renderOwnedProductReview(false);
         return;
@@ -1527,7 +1534,7 @@ function renderProductGeneration() {
     $('right').insertAdjacentHTML('beforeend', '<div class="actions">' + secondary('change-generation', 'Change Effect or Product') + '</div>');
     $('change-generation').disabled = busy || craftingImage();
     $('change-generation').onclick = changeGenerationSelection;
-    const items = journeyDemo ? demoItems : live?.session?.generations?.items.filter(x => x.status === 'ready' && x.geometryKey === g?.geometryKey) || [];
+    const items = journeyDemo ? demoItems : live?.session?.generations?.items.filter(x => matchesSelectedEffect(x) && x.status === 'ready' && x.geometryKey === g?.geometryKey) || [];
     const versions = versionGroup(g);
     if (versions && versions.remaining > 0) {
         $('right').insertAdjacentHTML('beforeend', secondary('explore-versions', 'Explore Two More Versions'));
@@ -1674,7 +1681,7 @@ function detailPhotograph(p, o) {
         return '<p role="status">Product photography unavailable.</p>';
     return finishPictures.has(key) ? photo(finishPictures.get(key), p.label + ' · ' + (frameFinishes[color]?.label || color)) : '<p role="status">Preparing product preview…</p>';
 }
-function generationPackRequired() { return !!photoDraft?.packRequired || live?.session?.flow === 'generations' && live.session.generations?.allowance.next === 'payment_required' && !live.session.generations.items.some(g => g.status === 'ready' && g.url && g.sha256 && g.productId === studioState.productId + ':' + studioState.size && matchesMugComposition(g)); }
+function generationPackRequired() { return !!photoDraft?.packRequired || live?.session?.flow === 'generations' && live.session.generations?.allowance.next === 'payment_required' && !live.session.generations.items.some(g => matchesSelectedEffect(g) && g.status === 'ready' && g.url && g.sha256 && g.productId === studioState.productId + ':' + studioState.size && matchesMugComposition(g)); }
 function packRequired() { return generationPackRequired() || live?.session?.nextBatch.kind === 'payment_required'; }
 function renderPivotProducts() {
     pivotRail(studioState.step === 'product' ? 'Choose<br>your Gift' : 'Choose<br>your Size');
@@ -1705,7 +1712,7 @@ function renderPivotProducts() {
         else {
             frameDrafts[p.id + ':' + o.size] = color;
             rememberView();
-        } o.attributes = { ...o.attributes, color }; }, previewHtml: p => photo(p.image, p.label), canAdd: (p, o) => p.available && o.compatible !== false && (ownedStudio() || journeyDemo || !!photoDraft && session.effectIds.length === 1 || !!live?.session?.generations?.effectId && (['free', 'paid', 'payment_required'].includes(live.session.generations.allowance.next) || live.session.generations.items.some(g => g.status === 'ready' && g.productId === p.id + ':' + o.size && matchesMugComposition(g)))), onAdd: () => ownedStudio() ? void prepareOwnedProduct() : journeyDemo ? demoCraft() : generationPackRequired() ? void openPack() : void requestProductPreview(), busy, addLabel: generationPackRequired() ? 'Six More · $2.99' : mobileGift() ? 'Craft My Preview' : 'Show me a Preview of My Art',
+        } o.attributes = { ...o.attributes, color }; }, previewHtml: p => photo(p.image, p.label), canAdd: (p, o) => p.available && o.compatible !== false && (ownedStudio() || journeyDemo || !!photoDraft && session.effectIds.length === 1 || !!live?.session?.generations?.effectId && (['free', 'paid', 'payment_required'].includes(live.session.generations.allowance.next) || live.session.generations.items.some(g => matchesSelectedEffect(g) && g.status === 'ready' && g.productId === p.id + ':' + o.size && matchesMugComposition(g)))), onAdd: () => ownedStudio() ? void prepareOwnedProduct() : journeyDemo ? demoCraft() : generationPackRequired() ? void openPack() : void requestProductPreview(), busy, addLabel: generationPackRequired() ? 'Six More · $2.99' : mobileGift() ? 'Craft My Preview' : 'Show me a Preview of My Art',
         onChange: s => { studioState = s; const { p, o } = selectedProduct(); if (p && o) {
             const color = selectedFinish(p, o);
             if (color)
@@ -2144,7 +2151,7 @@ function restoreView(s) {
     if (s.entrance === 'collection' && !purchased(s))
         view = 'products';
     if (s.flow === 'generations' && !purchased(s)) {
-        const latest = s.generations?.items.at(-1);
+        const latest = s.generations?.items.filter(g => g.effectId === s.generations?.effectId).at(-1);
         if (latest) {
             selectedGenerationId = latest.generationId;
             const split = latest.productId.lastIndexOf(':');
