@@ -65,7 +65,7 @@ export async function loadPrintStudioData(id, transport = fetch) {
             const r = c.requirements;
             if (!r || ![r.ppi, r.picturePx?.w, r.picturePx?.h].every(n => Number.isFinite(n) && n > 0))
                 throw Error('invalid_product_geometry');
-            return { size: c.size, label: c.label, retailCents: c.retailCents, attributes: c.attributes, compatible: c.selectable === true, imageWidthIn: r.picturePx.w / r.ppi, imageHeightIn: r.picturePx.h / r.ppi, sku: c.sku };
+            return { size: c.size, label: c.label, retailCents: c.retailCents, pricing: c.pricing, attributes: c.attributes, compatible: c.selectable === true, imageWidthIn: r.picturePx.w / r.ppi, imageHeightIn: r.picturePx.h / r.ppi, sku: c.sku };
         });
         return { id: p.id, label: p.label, image: familyPhoto({ id: p.id, image: '/gift-wizard/' + p.image.slice(2) }), available: options.some(o => o.compatible), options };
     });

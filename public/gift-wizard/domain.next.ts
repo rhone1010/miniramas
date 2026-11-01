@@ -1,5 +1,6 @@
+import type {PricePoint} from './backend-contracts/print/catalog-types.js';
 export interface Preview {id:string;url:string;label:string;width:number;height:number;watermark:'baked';fixture:boolean}
-export interface Option {sku:string;size:string;family:string;label:string;retailCents:number;attributes?:Record<string,string>;compatible:boolean}
+export interface Option {sku:string;size:string;family:string;label:string;retailCents:number;pricing?:PricePoint|null;attributes?:Record<string,string>;compatible:boolean}
 export interface Product {id:string;label:string;image:string;available:boolean;options:Option[]}
 export interface Crop {zoom:number;x:number;y:number}
 export interface Line {id:string;artworkId:string;productId:string;size:string;copies:number;crop:Crop;orientation:'square';customization:Record<string,string>}

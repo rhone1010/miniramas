@@ -1,0 +1,34 @@
+CC FINAL BACKEND INTEGRATION — 2026-10-31
+
+Authoritative checkout: D:/lanes/canonical-2026-09-24/.temp/global-navigation-finish
+Branch: codex/pets-square-previews
+Frontend baseline retained: f242d023 (mobile journey), including centered mug and approval fixes.
+CC earlier commits were already patch-equivalent. Only c957d77e and b2bb6c7a were cherry-picked, as d0c6eac3 and 972b5c7d. No branch/worktree created.
+
+Integration
+- Shared Product Studio and Gift review/cart display backend PricePoint fields. No client price table or promotion calendar.
+- Product adapters retain pricing; checkout replaces line amounts with backend-returned authoritative unit prices, including eligible same-artwork cards.
+- Existing portraits.next Print Shop quote includes renderId in its request and both stale-response identity keys. The active shared owned-artwork entrance remains unchanged. Unreferenced React PrintSheet is not an active entry path and was not changed.
+- Card offer uses the contract's exact conditional sentence. Eight families retain existing assets and configuration.
+- No generation, approval, cart, Stripe or manufacturing path was duplicated. Groups gate and centered panorama code retained.
+
+Verification
+- Focused backend: 170 passed, 1 skipped (opt-in real Stripe test). Covers holiday window, catalog families, quote/checkout handlers with mocked services, same-artwork eligibility, generation/version/idempotency, Groups gate, owned artwork and centered mug.
+- Local PGlite migration 060/061 tests passed in that run; additional 059 migration test passed. These run isolated in-memory Postgres, not deployed databases.
+- Frontend: 22 passed (mobile, optional versions, approval, shared studio and owned artwork adapter).
+- Additional pricing integration: 3 passed (server catalog presentation, expiration/card terms, Print quote identity).
+- Type check: 35 diagnostics identical to pre-integration HEAD after normalizing file/positions. No new diagnostics; the baseline is not type-clean.
+- Browser: current local mobile entry and shared pricing presentation checked. Presentation fixture uses actual backend catalog at December 1: mug $19.99 / $16.99; quantity 2 $39.98 / $33.98. This is UI verification only, not an authenticated customer journey.
+- Screenshot: .temp/holiday-pricing-mobile.png. Browser-only fixture removed afterward.
+- Existing Preview opened: https://miniramas-1gdyui3ar-litenco.vercel.app/gift-wizard.next.html . It is an older deployment, not this integration. Existing tester login remains unavailable; no new authentication work was performed under the user's restriction.
+
+Migration readiness / release blockers
+- Follow docs/GOVERNANCE/GIFT-MIGRATION-ORDER-059-061-2026-10-29.md: readonly 059 preflight, approved 059 if missing, verify; readonly 060 preflight, approved 060 if missing, verify before new reserve-previews callers; Preview code; readonly 061 preflight, approved 061 if missing, verify permissions/version limit. 061 can precede code because the RPC signature is unchanged.
+- Live installation of 059/060/061 not verified in this turn. Do not infer it from local migration tests.
+- Pending: authorized authenticated Preview session restoration, NB2.1 generation, approval, Stripe checkout; deployment/database preflights.
+- No migration applied remotely. No deployment, purchase or manufacturing order submitted.
+
+Verbatim contract ports (2026-10-31)
+- lib/v1/print/catalog-types.ts lines 1–128 -> public/gift-wizard/backend-contracts/print/catalog-types.ts lines 1–128; 128 in / 128 out; byte-identical, no deviations.
+- lib/v1/gift/types.ts lines 1–572 -> public/gift-wizard/backend-contracts/gift/types.ts lines 1–572; 572 in / 572 out; byte-identical, no deviations.
+- availability browser extract gained PricePoint import and pricing field from server contract; it remains a type-only extract, not a full-file port. Frontend adapters and price markup adaptations are expressly requested by requirements 3–5 of the Final CC Backend Handoff.

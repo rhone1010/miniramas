@@ -1,5 +1,7 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n / 100);
+export function priceHtml(o, copies = 1) { const p = o.pricing; return p?.promotion ? '<del>' + money(p.regularCents * copies) + '</del> ' + money(p.priceCents * copies) + ' · ' + esc(p.promotion.label) + ' · ' + p.savingsPercent + '%' : money(o.retailCents * copies); }
+export function addOnHtml(o) { return o.pricing?.addOn ? '<p>' + money(o.pricing.addOn.priceCents) + ' when bought with another product made from the same artwork</p>' : ''; }
 export const aspect = (o) => o.imageWidthIn === o.imageHeightIn ? 'Square' : o.imageWidthIn > o.imageHeightIn ? 'Landscape' : 'Portrait';
 const dimensions = (o) => o.imageWidthIn + ':' + o.imageHeightIn;
 export function optionChoices(p, o) { return p.options.filter(x => dimensions(x) === dimensions(o)); }
@@ -50,7 +52,7 @@ export function mountStudio(host, a) {
         media.innerHTML = a.detailsHtml && s.step !== 'product' ? a.detailsHtml(p, o) : s.step === 'review' && p.available && o ? a.previewHtml(p, o) : photo(p.image, p.label);
         let body = '';
         if (s.step === 'product') {
-            body = '<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">' + a.products.map(x => '<article class="studio-product-choice"><button type="button" data-feature="' + esc(x.id) + '" aria-pressed="' + (x.id === s.productId) + '">' + photo(x.image, x.label) + '<span>' + esc(x.label) + '</span><small>' + (x.available && x.options.length ? (a.singleDetails ? 'Starting at ' : 'From ') + money(Math.min(...x.options.map(o => o.retailCents))) : 'Not currently available') + '</small></button>' + (a.productContinue && !a.singleDetails && x.id === s.productId ? '<button type="button" class="primary product-accept" data-product-continue ' + (!x.available || !x.options.length ? 'disabled' : '') + '>Accept</button>' : '') + '</article>').join('') + '</div>';
+            body = '<h2 tabindex="-1">Choose a Product</h2><div class="studio-products">' + a.products.map(x => '<article class="studio-product-choice"><button type="button" data-feature="' + esc(x.id) + '" aria-pressed="' + (x.id === s.productId) + '">' + photo(x.image, x.label) + '<span>' + esc(x.label) + '</span><small>' + (x.available && x.options.length ? (a.singleDetails ? 'Starting at ' : 'From ') + priceHtml(x.options.reduce((a, b) => a.retailCents <= b.retailCents ? a : b)) : 'Not currently available') + '</small></button>' + (a.productContinue && !a.singleDetails && x.id === s.productId ? '<button type="button" class="primary product-accept" data-product-continue ' + (!x.available || !x.options.length ? 'disabled' : '') + '>Accept</button>' : '') + '</article>').join('') + '</div>';
             if (a.singleDetails)
                 body += '<button type="button" class="primary" data-product-continue ' + (!p.available || !p.options.length ? 'disabled' : '') + '>Choose This Gift</button>';
         }
@@ -72,7 +74,7 @@ export function mountStudio(host, a) {
             body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p>' + esc(o.label) + '</p>' + keys.map(k => '<h3>' + esc(k === 'color' ? 'Finish' : k === 'wrap' ? 'Wrap' : k === 'mat' ? 'Matting' : k) + '</h3><div class="sizes">' + [...new Set(choices.map(x => x.attributes?.[k]).filter(Boolean))].map(v => '<button data-option-key="' + esc(k) + '" data-option-value="' + esc(v) + '" aria-pressed="' + (o.attributes?.[k] === v) + '" ' + (!choices.some(x => x.attributes?.[k] === v && x.compatible !== false) ? 'disabled' : '') + '>' + esc(v) + '</button>').join('') + '</div>').join('') + '<button class="primary" data-review>Personalized Review →</button>';
         }
         else {
-            body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p>' + esc(o.label) + ' · ' + money(o.retailCents) + '</p><p>' + esc(Object.entries(o.attributes || {}).map(([k, v]) => k + ': ' + v).join(' · ')) + '</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="' + s.copies + '"></label><button id="primary" class="primary" ' + (a.busy || !a.canAdd(p, o) ? 'disabled' : '') + '>' + esc(a.addLabel || 'Add to Cart') + ' →</button>';
+            body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p>' + esc(o.label) + ' · ' + priceHtml(o) + '</p><p>' + esc(Object.entries(o.attributes || {}).map(([k, v]) => k + ': ' + v).join(' · ')) + '</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="' + s.copies + '"></label><button id="primary" class="primary" ' + (a.busy || !a.canAdd(p, o) ? 'disabled' : '') + '>' + esc(a.addLabel || 'Add to Cart') + ' →</button>';
         }
         if (o && s.step !== 'product' && a.configurationHtml) {
             const extra = a.configurationHtml(p, o);
@@ -83,7 +85,9 @@ export function mountStudio(host, a) {
         if (s.step === 'size' && a.productContinue && !a.singleDetails && p.available && o)
             body += '<button type="button" class="primary" data-size-continue ' + (!sizeConfirmed || o.compatible === false ? 'disabled' : '') + '>Continue</button>';
         if (a.singleDetails && s.step === 'size' && p.available && o)
-            body += '<p class="configured-price">' + esc(o.label) + ' · ' + money(o.retailCents * s.copies) + '</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="' + s.copies + '"></label><p>Create your personalized product artwork.</p><button id="primary" class="primary" ' + (a.busy || !a.canAdd(p, o) ? 'disabled' : '') + '>' + esc(a.addLabel || 'Add to Cart') + '</button>';
+            body += '<p class="configured-price">' + esc(o.label) + ' · ' + priceHtml(o, s.copies) + '</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="' + s.copies + '"></label><p>Create your personalized product artwork.</p><button id="primary" class="primary" ' + (a.busy || !a.canAdd(p, o) ? 'disabled' : '') + '>' + esc(a.addLabel || 'Add to Cart') + '</button>';
+        if (o && s.step !== 'product')
+            body += addOnHtml(o);
         a.navigationHost?.querySelector('#studio-back')?.remove();
         panel.innerHTML = '<div class="actions"><button type="button" id="studio-back">← Back</button></div>' + body + (a.utilityHtml || '');
         const backButton = panel.querySelector('#studio-back');
@@ -135,7 +139,7 @@ export function mountStudio(host, a) {
         const qty = panel.querySelector('#copies');
         if (qty)
             qty.oninput = () => { s.copies = Number(qty.value); commit(); const add = (panel.querySelector('#primary') || host.ownerDocument.getElementById('primary')); const price = panel.querySelector('.configured-price'); if (price && o && Number.isInteger(s.copies) && s.copies > 0)
-                price.textContent = o.label + ' · ' + money(o.retailCents * s.copies); add.disabled = !!a.busy || !Number.isInteger(s.copies) || s.copies < 1 || s.copies > 20 || !a.canAdd(p, o); };
+                price.innerHTML = esc(o.label) + ' · ' + priceHtml(o, s.copies); add.disabled = !!a.busy || !Number.isInteger(s.copies) || s.copies < 1 || s.copies > 20 || !a.canAdd(p, o); };
         const add = panel.querySelector('#primary');
         if (add)
             add.onclick = () => { if (!a.busy && o && Number.isInteger(s.copies) && s.copies >= 1 && s.copies <= 20 && a.canAdd(p, o))

@@ -10699,14 +10699,14 @@ window.EFFECT_PREVIEWS = {
     var a = addrValues();
     if (!ORDER.length || !a.countryCode || !a.postcode){ PS_SHIP = null; return; }
     var want = JSON.stringify([ORDER.map(function(l){
-      return [l.size, l.finish, l.copies]; }), a.countryCode, a.postcode]);
+      return [l.renderId, l.size, l.finish, l.copies]; }), a.countryCode, a.postcode]);
     fetch(QUOTE_URL, {
       method:'POST',
       headers:{ 'Content-Type':'application/json' },
       credentials:'same-origin',
       body: JSON.stringify({
         items: ORDER.map(function(l){
-          return { size:l.size, finish:l.finish, copies:l.copies }; }),
+          return { renderId:l.renderId, size:l.size, finish:l.finish, copies:l.copies }; }),
         destination: { countryCode:a.countryCode, postcode:a.postcode }
         /* No method named. Prodigi answers with every one available for
            this basket to this country, and the customer chooses. */
@@ -10718,7 +10718,7 @@ window.EFFECT_PREVIEWS = {
       }
       /* The order may have moved while the quote was in the air. */
       var now = JSON.stringify([ORDER.map(function(l){
-        return [l.size, l.finish, l.copies]; }),
+        return [l.renderId, l.size, l.finish, l.copies]; }),
         addrValues().countryCode, addrValues().postcode]);
       if (now !== want) return;
       PS_SHIP_OPTS = d.shipping;

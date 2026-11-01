@@ -1,3 +1,4 @@
+import type {PricePoint} from '../print/catalog-types';
 import type {PreviewRepresentation} from './types';
 import {GIFT_CONTRACT_VERSION} from './types';
 import type {MugSinglePanelPlacement,MugPanoramaPlacement} from '../print/production-profiles';
@@ -11,6 +12,7 @@ export interface ProductAvailability {
   label: string
   orientation: string
   retailCents: number | null
+  pricing: PricePoint | null
   /** The only thing that decides whether the customer may add it to a cart and pay. */
   purchasable: boolean
   disabledReason: string | null

@@ -43,7 +43,7 @@ export async function loadPrintStudioData(id:string,transport:typeof fetch=fetch
   if(!/^\.\/(mockup-scenes|assets)\//.test(p.image)||p.image.includes('..'))throw Error('invalid_product_image');
   const options=catalog.products.filter(c=>c.family===p.id&&c.status==='launch'&&Number.isInteger(c.retailCents)&&Number(c.retailCents)>=0).map(c=>{
    const r=c.requirements;if(!r||![r.ppi,r.picturePx?.w,r.picturePx?.h].every(n=>Number.isFinite(n)&&n>0))throw Error('invalid_product_geometry');
-   return {size:c.size,label:c.label,retailCents:c.retailCents!,attributes:c.attributes,compatible:c.selectable===true,imageWidthIn:r.picturePx.w/r.ppi,imageHeightIn:r.picturePx.h/r.ppi,sku:c.sku};
+   return {size:c.size,label:c.label,retailCents:c.retailCents!,pricing:c.pricing,attributes:c.attributes,compatible:c.selectable===true,imageWidthIn:r.picturePx.w/r.ppi,imageHeightIn:r.picturePx.h/r.ppi,sku:c.sku};
   });
   return {id:p.id,label:p.label,image:familyPhoto({id:p.id,image:'/gift-wizard/'+p.image.slice(2)}),available:options.some(o=>o.compatible),options};
  });

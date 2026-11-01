@@ -59,6 +59,21 @@ export interface ProductionSpec {
   unverified: string[]
 }
 
+export interface PricePoint {
+  /** The approved regular unit price, USD cents. */
+  regularCents: number
+  /** What is charged per unit right now: the holiday price while the promotion applies, otherwise the regular price. */
+  priceCents: number
+  /** regularCents - priceCents; 0 when no discount applies. */
+  savingsCents: number
+  /** Whole-number percentage off the regular price (rounded down so a headline never overstates); 0 when no discount applies. */
+  savingsPercent: number
+  /** Set only while an ACTUAL discount applies. A promotion price that equals the regular price shows no promotion. */
+  promotion: { id: string; label: string; headline: string } | null
+  /** The card's same-artwork add-on terms; present on the card SKU only. Applied at checkout, never here. */
+  addOn: { priceCents: number; savingsCents: number; savingsPercent: number; requires: 'same_artwork_companion' } | null
+}
+
 export interface CanonicalProduct {
   /** Stable id, e.g. 'fine_art:12x18'. Never a Prodigi SKU; the wizard and orders use this. */
   productId: string
@@ -73,8 +88,10 @@ export interface CanonicalProduct {
   attributes: Record<string, string>
   /** Options Prodigi offers that we deliberately do not expose. Informational only. */
   unexposedOptions: Record<string, string[]>
-  /** Locked retail price in USD cents, or null when none is approved. Shipping is never part of this: use a Prodigi quote. */
+  /** The unit price CHARGED right now, USD cents, or null when none is approved: the holiday price while a promotion applies, otherwise the regular price. Same number the cart, Stripe and the order use. Shipping is never part of this: use a Prodigi quote. */
   retailCents: number | null
+  /** Regular price, holiday price, savings and the promotion, from lib/v1/print/pricing.ts. null when no price is approved. Show a regular price only when `pricing.promotion` is set. */
+  pricing: PricePoint | null
   status: ProductStatus
   disabledReason: DisabledReason | null
   /** How the lab file is produced: flat prints (incl. matted frame and framed canvas), the mug wrap, the card spread. null for products with no profile. */
