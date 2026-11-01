@@ -151,7 +151,7 @@ let mobileActionObserver:ResizeObserver|undefined;
 const mobileLayout=matchMedia('(max-width:1000px)');
 mobileLayout.addEventListener('change',()=>{if(products.length)render()});
 function mobileGift(){return mobileLayout.matches&&pivotMode&&!ownedStudio()&&!(live?.session&&purchased(live.session))&&!['entry','payment','complete','compositions'].includes(view)}
-function giftSeriesLabel(series:string){return document.querySelector('.liten-masthead a[href="/'+series+'"]')?.textContent?.trim()||''}
+function giftSeriesLabel(series:string){if(series==='portraits')return 'Person';return document.querySelector('.liten-masthead a[href="/'+series+'"]')?.textContent?.trim()||''}
 function renderGiftContext(){
  const applicable=!ownedStudio()&&!['entry','photo','effects','payment','complete'].includes(view)&&(pivotMode||!!live?.session);
  const effectId=session.effectIds[0]||live?.session?.generations?.effectId||live?.session?.batches.flatMap(b=>b.previews).find(p=>p.previewId===live?.session?.artworkPreviewId)?.effectId;
