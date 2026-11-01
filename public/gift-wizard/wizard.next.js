@@ -1292,13 +1292,13 @@ finally {
 } }
 function versionGroup(g) {
     const versions = live?.session?.generations?.versions;
-    return !ownedStudio() && live?.session?.flow === 'generations' && versions?.enabled && g ? versions.groups.find(group => group.geometryKey === g.geometryKey) : undefined;
+    return !ownedStudio() && live?.session?.flow === 'generations' && versions?.enabled && g ? versions.groups.find(group => group.geometryKey === g.geometryKey && group.productId === g.productId && group.effectId === g.effectId) : undefined;
 }
 async function exploreVersions() {
     const owner = live, g = selectedGeneration(), group = versionGroup(g), { p, o } = selectedProduct();
     if (!owner || busy || productGenerationPending || !g || g.status !== 'ready' || !group || group.remaining < 1 || !p || !o)
         return;
-    const productId = p.id + ':' + o.size, key = productIntentKey() + ':versions:' + g.geometryKey;
+    const productId = p.id + ':' + o.size, key = productIntentKey() + ':single-version:' + g.geometryKey;
     productGenerationPending = true;
     busy = true;
     render();
@@ -1306,37 +1306,33 @@ async function exploreVersions() {
     try {
         // Persist each request key BEFORE sending. A retry (including a lost response) replays
         // that same key. A fresh visit never starts work without this explicit button click.
-        const raw = localStorage.getItem(key);
-        const job = raw ? JSON.parse(raw) : { keys: Array.from({ length: Math.min(2, group.remaining) }, () => crypto.randomUUID()), done: 0 };
-        localStorage.setItem(key, JSON.stringify(job));
-        while (job.done < job.keys.length) {
-            const result = await owner.api.generateProduct(owner.id, { productId, idempotencyKey: job.keys[job.done], mode: 'new', ...(p.id === 'mug' ? { composition: 'panorama' } : {}) });
+        const requestKey = localStorage.getItem(key) || crypto.randomUUID();
+        localStorage.setItem(key, requestKey);
+        const result = await owner.api.generateProduct(owner.id, { productId, idempotencyKey: requestKey, mode: 'new', ...(p.id === 'mug' ? { composition: 'panorama' } : {}) });
+        if (live !== owner)
+            return;
+        owner.accept(result.session);
+        applyServer(result.session);
+        let current = result.session.generations?.items.find(item => item.generationId === result.generation.generationId) || result.generation;
+        let polls = 0;
+        while (['pending', 'generating'].includes(current.status)) {
+            if (++polls > 60)
+                throw new GiftApiError('generation_in_progress', 0);
+            render();
+            await new Promise(resolve => setTimeout(resolve, 3000));
             if (live !== owner)
                 return;
-            owner.accept(result.session);
-            applyServer(result.session);
-            let current = result.session.generations?.items.find(item => item.generationId === result.generation.generationId) || result.generation;
-            let polls = 0;
-            while (['pending', 'generating'].includes(current.status)) {
-                if (++polls > 60)
-                    throw new GiftApiError('generation_in_progress', 0);
-                render();
-                await new Promise(resolve => setTimeout(resolve, 3000));
-                if (live !== owner)
-                    return;
-                const restored = await owner.api.restore(owner.id);
-                if (live !== owner)
-                    return;
-                owner.accept(restored);
-                applyServer(restored);
-                current = restored.generations?.items.find(item => item.generationId === current.generationId) || current;
-            }
-            if (current.status !== 'ready')
-                throw new GiftApiError('generation_not_ready', 0);
-            job.done++;
-            localStorage.setItem(key, JSON.stringify(job));
-            render();
+            const restored = await owner.api.restore(owner.id);
+            if (live !== owner)
+                return;
+            owner.accept(restored);
+            applyServer(restored);
+            current = restored.generations?.items.find(item => item.generationId === current.generationId) || current;
         }
+        if (current.status !== 'ready')
+            throw new GiftApiError('generation_not_ready', 0);
+        selectedGenerationId = current.generationId;
+        localStorage.removeItem(key);
     }
     catch (e) {
         failure = e instanceof Error ? e.message : 'request_failed';
@@ -1355,13 +1351,17 @@ async function exploreVersions() {
 function selectedProduct() { const p = products.find(p => p.id === studioState.productId); return { p, o: p?.options.find(o => o.size === studioState.size) }; }
 function generationPreviewKey(g, p, o, color) { return live.id + ':generation:' + g.generationId + ':' + g.sha256 + ':' + p.id + ':' + o.size + ':' + (color || ''); }
 function beautyCacheKey(key, v) { return key + ':beauty:' + v.beauty?.sceneId + ':' + v.beautyInput?.url + ':' + JSON.stringify(v.beautyInput?.placement || null); }
+const completedGenerationPictures = new Map();
 function generationPreviewReady(g) {
     if (journeyDemo || live && purchased(live.session))
         return true;
     const { p, o } = selectedProduct();
     if (!live || !p || !o)
         return false;
-    const key = generationPreviewKey(g, p, o, selectedFinish(p, o)), v = productPreviews.get(key)?.value;
+    const key = generationPreviewKey(g, p, o, selectedFinish(p, o));
+    if (completedGenerationPictures.has(key))
+        return true;
+    const v = productPreviews.get(key)?.value;
     if (v?.status !== 'ready' || Date.parse(v.urlExpiresAt) <= Date.now() + 30000)
         return false;
     return !v.beauty?.sceneId || !!v.beautyInput && Date.parse(v.beautyInput.urlExpiresAt) > Date.now() + 30000 && scenePictures.has(beautyCacheKey(key, v));
@@ -1371,6 +1371,10 @@ function serverGenerationPicture(g, p, o, color = selectedFinish(p, o)) {
     if (!favoriteId)
         return '<p role="status">This product preview could not load.</p>';
     const productId = p.id + ':' + o.size, key = generationPreviewKey(g, p, o, color);
+    if (['generation', 'acceptance'].includes(view) && completedGenerationPictures.has(key))
+        return completedGenerationPictures.get(key);
+    const completed = (markup) => { if (['generation', 'acceptance'].includes(view))
+        completedGenerationPictures.set(key, markup); return markup; };
     let entry = productPreviews.get(key);
     if (entry?.value?.status === 'ready' && (Date.parse(entry.value.urlExpiresAt) <= Date.now() + 30000 || entry.value.beautyInput && Date.parse(entry.value.beautyInput.urlExpiresAt) <= Date.now() + 30000)) {
         productPreviews.delete(key);
@@ -1403,8 +1407,8 @@ function serverGenerationPicture(g, p, o, color = selectedFinish(p, o)) {
         if (scenePictures.has(cacheKey)) {
             const mug = mugPictures.get(cacheKey);
             if (mug && ['generation', 'acceptance'].includes(view))
-                return mugReview(mug);
-            return photo(scenePictures.get(cacheKey), p.label + ' · ' + o.label + ' · ' + (color || '') + ' · personalized composition', 'gift-feature-image');
+                return completed(mugReview(mug));
+            return completed(photo(scenePictures.get(cacheKey), p.label + ' · ' + o.label + ' · ' + (color || '') + ' · personalized composition', 'gift-feature-image'));
         }
         if (sceneFailures.has(cacheKey))
             return failed();
@@ -1416,7 +1420,7 @@ function serverGenerationPicture(g, p, o, color = selectedFinish(p, o)) {
         }
         return '<p role="status">Preparing product preview…</p>';
     }
-    return photo(v.url, p.label + ' · ' + o.label + ' · personalized composition', 'gift-feature-image') + (v.renderer === 'artwork' ? '<p class="small">' + esc(v.disclosure) + '</p>' : '');
+    return completed(photo(v.url, p.label + ' · ' + o.label + ' · personalized composition', 'gift-feature-image') + (v.renderer === 'artwork' ? '<p class="small">' + esc(v.disclosure) + '</p>' : ''));
 }
 function generationPicture(g, productId = studioState.productId, size = studioState.size, frameColor) {
     const p = products.find(p => p.id === productId), o = p?.options.find(o => o.size === size);
@@ -1550,19 +1554,25 @@ function renderProductGeneration() {
     $('screen').innerHTML = g?.url ? generationPicture(g) : '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><h2>' + (g?.status === 'failed' ? 'Crafting did not finish' : 'Crafting Your Image') + '</h2><p>' + (journeyDemo ? 'Development demonstration · no generation request.' : g?.status === 'failed' ? 'Your selections are here. Change Effect or Product to try again.' : 'Your selected effect is being prepared for your gift. This may take a little time.') + '</p></section>';
     $('right').innerHTML = generationDetails();
     primary('Approve &amp; Add to Cart', () => void acceptProductGeneration(), !g || g.status !== 'ready' || !g.url || !g.sha256 || !generationPreviewReady(g));
-    $('right').insertAdjacentHTML('beforeend', '<div class="actions">' + secondary('change-generation', 'Change Effect or Product') + '</div>');
+    $('right').insertAdjacentHTML('beforeend', '<div class="actions">' + secondary('change-generation', 'Choose a Different Effect') + '</div>');
     $('change-generation').disabled = busy || craftingImage();
     $('change-generation').onclick = changeGenerationSelection;
-    const items = journeyDemo ? demoItems : live?.session?.generations?.items.filter(x => matchesSelectedEffect(x) && x.status === 'ready' && x.geometryKey === g?.geometryKey) || [];
+    const items = journeyDemo ? demoItems : live?.session?.generations?.items.filter(x => matchesSelectedEffect(x) && x.status === 'ready' && x.productId === g?.productId && x.geometryKey === g?.geometryKey) || [];
+    // Prepare restored versions on entry; selecting a prepared version is entirely local.
+    if (!journeyDemo)
+        for (const item of items)
+            generationPicture(item);
     const versions = versionGroup(g);
-    if (versions && versions.remaining > 0) {
-        $('right').insertAdjacentHTML('beforeend', secondary('explore-versions', 'Explore Two More Versions'));
+    if (versions) {
+        $('right').insertAdjacentHTML('beforeend', secondary('explore-versions', 'Create Another Version'));
         const button = $('explore-versions');
-        button.disabled = busy || productGenerationPending || !g || g.status !== 'ready' || !['free', 'paid'].includes(a?.next || '');
+        button.disabled = versions.remaining < 1 || busy || productGenerationPending || !g || g.status !== 'ready' || !['free', 'paid'].includes(a?.next || '');
         button.onclick = () => void exploreVersions();
+        if (versions.remaining < 1)
+            $('right').insertAdjacentHTML('beforeend', '<p class="small">Six-version limit reached.</p>');
     }
     if (items.length)
-        $('right').insertAdjacentHTML('beforeend', '<section class="saved-compositions"><h3>Saved compositions</h3><div class="composition-history">' + items.filter(x => x.url).map((x, i) => '<button ' + (busy || craftingImage() ? 'disabled ' : '') + 'data-generation="' + esc(x.generationId) + '" aria-label="View composition ' + (i + 1) + '" aria-pressed="' + (g?.generationId === x.generationId) + '">' + photo(x.selectionUrl || x.url, 'Composition ' + (i + 1)) + '</button>').join('') + '</div></section>');
+        $('right').insertAdjacentHTML('beforeend', '<section class="saved-compositions"><h3>Saved compositions</h3><div class="composition-history">' + items.filter(x => x.url).map((x, i) => '<button ' + (busy || craftingImage() || !generationPreviewReady(x) ? 'disabled ' : '') + 'data-generation="' + esc(x.generationId) + '" aria-label="View composition ' + (i + 1) + '" aria-pressed="' + (g?.generationId === x.generationId) + '">' + photo(x.selectionUrl || x.url, 'Composition ' + (i + 1)) + '</button>').join('') + '</div></section>');
     document.querySelectorAll('[data-generation]').forEach(b => b.onclick = () => { if (busy || craftingImage())
         return; selectedGenerationId = b.dataset.generation; render(); });
     $('right').insertAdjacentHTML('beforeend', a ? '<p class="small">' + a.freeRemaining + ' / ' + a.freeTotal + ' free generations remaining</p>' : journeyDemo ? '<p class="small">Development demonstration · no generation allowance consumed.</p>' : '');

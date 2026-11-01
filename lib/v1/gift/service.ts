@@ -441,10 +441,10 @@ async function generationsViewOf(deps: GiftDeps, rec: SessionRec, allRaw: Array<
   const next: GenerationsView['allowance']['next'] = blockedReason ? 'blocked' : allowance.freeAvailable ? 'free' : allowance.paidUnits > 0 ? 'paid' : 'payment_required'
   const views: GenerationView[] = []
   for (const g of items) views.push(await generationViewOf(deps, g, clock, { all: items, lines: rec.lines }))
-  const keys = [...new Set(items.filter(g => g.kind !== 'correction' && g.status !== 'failed').map(g => g.geometry_key))]
+  const keys = [...new Set(items.filter(g => g.kind !== 'correction' && g.status !== 'failed').map(g => JSON.stringify([g.geometry_key, g.product_id, g.effect_id])))]
   const versions: GenerationsView['versions'] = {
     enabled: !rec.collection_preview_id, max: MAX_GENERATION_VERSIONS,
-    groups: keys.map(k => { const v = items.filter(g => g.geometry_key === k && g.status !== 'failed' && g.kind !== 'correction'); return { geometryKey: k, used: v.length, remaining: rec.collection_preview_id ? 0 : Math.max(0, MAX_GENERATION_VERSIONS - v.length), generationIds: v.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)).map(g => g.id) } }),
+    groups: keys.map(k => { const [geometryKey, productId, effectId] = JSON.parse(k); const v = items.filter(g => g.geometry_key === geometryKey && g.product_id === productId && g.effect_id === effectId && g.status !== 'failed' && g.kind !== 'correction'); return { geometryKey, productId, effectId, used: v.length, remaining: rec.collection_preview_id ? 0 : Math.max(0, MAX_GENERATION_VERSIONS - v.length), generationIds: v.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)).map(g => g.id) } }),
   }
   return {
     effectId: anchor?.effect_id ?? null, anchorPreviewId: anchor?.id ?? null, items: views,

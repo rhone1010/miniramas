@@ -512,49 +512,49 @@ function scheduleProductGenerationRead(){clearTimeout(productGenerationTimer);if
 async function readProductGeneration(){const owner=live;if(!owner||productGenerationPending)return;try{const s=await owner.api.restore(owner.id);if(live!==owner)return;owner.accept(s);applyServer(s);render()}catch(e){error(e instanceof Error?e.message:'request_failed')}finally{scheduleProductGenerationRead()}}
 function versionGroup(g:GenerationView|undefined){
  const versions=live?.session?.generations?.versions;
- return !ownedStudio()&&live?.session?.flow==='generations'&&versions?.enabled&&g?versions.groups.find(group=>group.geometryKey===g.geometryKey):undefined;
+ return !ownedStudio()&&live?.session?.flow==='generations'&&versions?.enabled&&g?versions.groups.find(group=>group.geometryKey===g.geometryKey&&group.productId===g.productId&&group.effectId===g.effectId):undefined;
 }
 async function exploreVersions(){
  const owner=live,g=selectedGeneration(),group=versionGroup(g),{p,o}=selectedProduct();
  if(!owner||busy||productGenerationPending||!g||g.status!=='ready'||!group||group.remaining<1||!p||!o)return;
- const productId=p.id+':'+o.size,key=productIntentKey()+':versions:'+g.geometryKey;
+ const productId=p.id+':'+o.size,key=productIntentKey()+':single-version:'+g.geometryKey;
  productGenerationPending=true;busy=true;render();let failure='';
  try{
   // Persist each request key BEFORE sending. A retry (including a lost response) replays
   // that same key. A fresh visit never starts work without this explicit button click.
-  const raw=localStorage.getItem(key);
-  const job:{keys:string[];done:number}=raw?JSON.parse(raw):{keys:Array.from({length:Math.min(2,group.remaining)},()=>crypto.randomUUID()),done:0};
-  localStorage.setItem(key,JSON.stringify(job));
-  while(job.done<job.keys.length){
-   const result=await owner.api.generateProduct(owner.id,{productId,idempotencyKey:job.keys[job.done],mode:'new',...(p.id==='mug'?{composition:'panorama' as const}:{})});
-   if(live!==owner)return;owner.accept(result.session);applyServer(result.session);
-   let current=result.session.generations?.items.find(item=>item.generationId===result.generation.generationId)||result.generation;
-   let polls=0;
-   while(['pending','generating'].includes(current.status)){
-    if(++polls>60)throw new GiftApiError('generation_in_progress',0);
-    render();await new Promise(resolve=>setTimeout(resolve,3000));if(live!==owner)return;
-    const restored=await owner.api.restore(owner.id);if(live!==owner)return;owner.accept(restored);applyServer(restored);
-    current=restored.generations?.items.find(item=>item.generationId===current.generationId)||current;
-   }
-   if(current.status!=='ready')throw new GiftApiError('generation_not_ready',0);
-   job.done++;localStorage.setItem(key,JSON.stringify(job));render();
+  const requestKey=localStorage.getItem(key)||crypto.randomUUID();
+  localStorage.setItem(key,requestKey);
+  const result=await owner.api.generateProduct(owner.id,{productId,idempotencyKey:requestKey,mode:'new',...(p.id==='mug'?{composition:'panorama' as const}:{})});
+  if(live!==owner)return;owner.accept(result.session);applyServer(result.session);
+  let current=result.session.generations?.items.find(item=>item.generationId===result.generation.generationId)||result.generation;
+  let polls=0;
+  while(['pending','generating'].includes(current.status)){
+   if(++polls>60)throw new GiftApiError('generation_in_progress',0);
+   render();await new Promise(resolve=>setTimeout(resolve,3000));if(live!==owner)return;
+   const restored=await owner.api.restore(owner.id);if(live!==owner)return;owner.accept(restored);applyServer(restored);
+   current=restored.generations?.items.find(item=>item.generationId===current.generationId)||current;
   }
+  if(current.status!=='ready')throw new GiftApiError('generation_not_ready',0);
+  selectedGenerationId=current.generationId;localStorage.removeItem(key);
  }catch(e){failure=e instanceof Error?e.message:'request_failed'}
  finally{if(live===owner){busy=false;productGenerationPending=false;render();scheduleProductGenerationRead();if(failure)error(failure)}}
 }
 function selectedProduct(){const p=products.find(p=>p.id===studioState.productId);return {p,o:p?.options.find(o=>o.size===studioState.size)}}
 function generationPreviewKey(g:GenerationView,p:Product,o:CatalogOption,color?:string){return live!.id+':generation:'+g.generationId+':'+g.sha256+':'+p.id+':'+o.size+':'+(color||'')}
 function beautyCacheKey(key:string,v:Extract<ProductPreviewView,{status:'ready'}>){return key+':beauty:'+v.beauty?.sceneId+':'+v.beautyInput?.url+':'+JSON.stringify(v.beautyInput?.placement||null)}
+const completedGenerationPictures=new Map<string,string>();
 function generationPreviewReady(g:GenerationView){
  if(journeyDemo||live&&purchased(live.session))return true;
  const {p,o}=selectedProduct();if(!live||!p||!o)return false;
- const key=generationPreviewKey(g,p,o,selectedFinish(p,o)),v=productPreviews.get(key)?.value;
+ const key=generationPreviewKey(g,p,o,selectedFinish(p,o));if(completedGenerationPictures.has(key))return true;const v=productPreviews.get(key)?.value;
  if(v?.status!=='ready'||Date.parse(v.urlExpiresAt)<=Date.now()+30000)return false;
  return !v.beauty?.sceneId||!!v.beautyInput&&Date.parse(v.beautyInput.urlExpiresAt)>Date.now()+30000&&scenePictures.has(beautyCacheKey(key,v));
 }
 function serverGenerationPicture(g:GenerationView,p:Product,o:CatalogOption,color=selectedFinish(p,o)){
  const owner=live!,favoriteId=owner.session?.artworkPreviewId;if(!favoriteId)return '<p role="status">This product preview could not load.</p>';
  const productId=p.id+':'+o.size,key=generationPreviewKey(g,p,o,color);
+ if(['generation','acceptance'].includes(view)&&completedGenerationPictures.has(key))return completedGenerationPictures.get(key)!;
+ const completed=(markup:string)=>{if(['generation','acceptance'].includes(view))completedGenerationPictures.set(key,markup);return markup};
  let entry=productPreviews.get(key);
  if(entry?.value?.status==='ready'&&(Date.parse(entry.value.urlExpiresAt)<=Date.now()+30000||entry.value.beautyInput&&Date.parse(entry.value.beautyInput.urlExpiresAt)<=Date.now()+30000)){productPreviews.delete(key);entry=undefined}
  if(!entry){entry={};productPreviews.set(key,entry);void owner.api.productPreview(owner.id,productId,favoriteId,undefined,g.generationId,color).then(value=>{
@@ -571,8 +571,8 @@ function serverGenerationPicture(g:GenerationView,p:Product,o:CatalogOption,colo
   if(!source||!input||input.kind!==v.beauty.input.kind||Math.abs(input.aspect/(input.width/input.height)-1)>.005||frame&&(frame.selected!==color||frame.recolor.toColor!==color||frame.recolor.mask!=='frame-mask.svg'||frame.recolor.folder!==v.beauty.folder||!frame.supported.includes(color!)))return failed();
   if(scenePictures.has(cacheKey)){
    const mug=mugPictures.get(cacheKey);
-   if(mug&&['generation','acceptance'].includes(view))return mugReview(mug);
-   return photo(scenePictures.get(cacheKey)!,p.label+' · '+o.label+' · '+(color||'')+' · personalized composition','gift-feature-image');
+   if(mug&&['generation','acceptance'].includes(view))return completed(mugReview(mug));
+   return completed(photo(scenePictures.get(cacheKey)!,p.label+' · '+o.label+' · '+(color||'')+' · personalized composition','gift-feature-image'));
   }
   if(sceneFailures.has(cacheKey))return failed();
   if(!scenePending.has(cacheKey)){
@@ -581,7 +581,7 @@ function serverGenerationPicture(g:GenerationView,p:Product,o:CatalogOption,colo
   }
   return '<p role="status">Preparing product preview…</p>';
  }
- return photo(v.url,p.label+' · '+o.label+' · personalized composition','gift-feature-image')+(v.renderer==='artwork'?'<p class="small">'+esc(v.disclosure)+'</p>':'');
+ return completed(photo(v.url,p.label+' · '+o.label+' · personalized composition','gift-feature-image')+(v.renderer==='artwork'?'<p class="small">'+esc(v.disclosure)+'</p>':''));
 }
 function generationPicture(g:GenerationView,productId=studioState.productId,size=studioState.size,frameColor?:string){
  const p=products.find(p=>p.id===productId),o=p?.options.find(o=>o.size===size);if(!p||!o||!g.url)return '';
@@ -656,12 +656,14 @@ function renderProductGeneration(){
  $('screen').innerHTML=g?.url?generationPicture(g):'<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><h2>'+(g?.status==='failed'?'Crafting did not finish':'Crafting Your Image')+'</h2><p>'+(journeyDemo?'Development demonstration · no generation request.':g?.status==='failed'?'Your selections are here. Change Effect or Product to try again.':'Your selected effect is being prepared for your gift. This may take a little time.')+'</p></section>';
  $('right').innerHTML=generationDetails();
  primary('Approve &amp; Add to Cart',()=>void acceptProductGeneration(),!g||g.status!=='ready'||!g.url||!g.sha256||!generationPreviewReady(g));
- $('right').insertAdjacentHTML('beforeend','<div class="actions">'+secondary('change-generation','Change Effect or Product')+'</div>');
+ $('right').insertAdjacentHTML('beforeend','<div class="actions">'+secondary('change-generation','Choose a Different Effect')+'</div>');
  ($('change-generation') as HTMLButtonElement).disabled=busy||craftingImage();$('change-generation').onclick=changeGenerationSelection;
- const items=journeyDemo?demoItems:live?.session?.generations?.items.filter(x=>matchesSelectedEffect(x)&&x.status==='ready'&&x.geometryKey===g?.geometryKey)||[];
+ const items=journeyDemo?demoItems:live?.session?.generations?.items.filter(x=>matchesSelectedEffect(x)&&x.status==='ready'&&x.productId===g?.productId&&x.geometryKey===g?.geometryKey)||[];
+ // Prepare restored versions on entry; selecting a prepared version is entirely local.
+ if(!journeyDemo)for(const item of items)generationPicture(item);
  const versions=versionGroup(g);
- if(versions&&versions.remaining>0){$('right').insertAdjacentHTML('beforeend',secondary('explore-versions','Explore Two More Versions'));const button=$('explore-versions') as HTMLButtonElement;button.disabled=busy||productGenerationPending||!g||g.status!=='ready'||!['free','paid'].includes(a?.next||'');button.onclick=()=>void exploreVersions()}
- if(items.length)$('right').insertAdjacentHTML('beforeend','<section class="saved-compositions"><h3>Saved compositions</h3><div class="composition-history">'+items.filter(x=>x.url).map((x,i)=>'<button '+(busy||craftingImage()?'disabled ':'')+'data-generation="'+esc(x.generationId)+'" aria-label="View composition '+(i+1)+'" aria-pressed="'+(g?.generationId===x.generationId)+'">'+photo(x.selectionUrl||x.url!,'Composition '+(i+1))+'</button>').join('')+'</div></section>');
+ if(versions){$('right').insertAdjacentHTML('beforeend',secondary('explore-versions','Create Another Version'));const button=$('explore-versions') as HTMLButtonElement;button.disabled=versions.remaining<1||busy||productGenerationPending||!g||g.status!=='ready'||!['free','paid'].includes(a?.next||'');button.onclick=()=>void exploreVersions();if(versions.remaining<1)$('right').insertAdjacentHTML('beforeend','<p class="small">Six-version limit reached.</p>')}
+ if(items.length)$('right').insertAdjacentHTML('beforeend','<section class="saved-compositions"><h3>Saved compositions</h3><div class="composition-history">'+items.filter(x=>x.url).map((x,i)=>'<button '+(busy||craftingImage()||!generationPreviewReady(x)?'disabled ':'')+'data-generation="'+esc(x.generationId)+'" aria-label="View composition '+(i+1)+'" aria-pressed="'+(g?.generationId===x.generationId)+'">'+photo(x.selectionUrl||x.url!,'Composition '+(i+1))+'</button>').join('')+'</div></section>');
  document.querySelectorAll<HTMLButtonElement>('[data-generation]').forEach(b=>b.onclick=()=>{if(busy||craftingImage())return;selectedGenerationId=b.dataset.generation!;render()});
  $('right').insertAdjacentHTML('beforeend',a?'<p class="small">'+a.freeRemaining+' / '+a.freeTotal+' free generations remaining</p>':journeyDemo?'<p class="small">Development demonstration · no generation allowance consumed.</p>':'');
  ($('back') as HTMLButtonElement).disabled=busy||craftingImage();$('back').onclick=()=>{if(busy||craftingImage())return;studioState.step='size';go('products')};

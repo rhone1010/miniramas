@@ -1,0 +1,24 @@
+Gift Shop six versions — 2026-11-01
+
+Scope: existing photo-session generation workflow, one additional request per explicit action.
+Secondary actions: Create Another Version; Choose a Different Effect.
+Primary approval/cart action is unchanged.
+
+Limit identity uses existing session + effect_id + product_id (family and size) + geometry_key (composition).
+Finish/quantity remain existing preview/approval settings; generation records and schema are not expanded.
+Historical shape-based version numbering and all generation/approval rows are retained.
+Failed rows do not occupy slots; pending work does. Existing free/paid allowance accounting is unchanged.
+Saved product previews are prepared on review entry and retained locally for API-free selection.
+
+Migration: supabase/migrations/062_gift_six_versions.sql replaces the existing reserve function with its same signature and role permissions. 061 is unchanged. No remote migration was applied.
+Rollout prerequisite: deploy coordinated code and apply 062 to the intended Preview database with explicit approval before six-version acceptance testing. An old database still enforces three; do not claim six live until both layers are updated.
+
+Verification:
+- 27 passing Vitest tests: generation service/HTTP/approval/cart, Print Shop owned artwork regression, and real local PGlite PostgreSQL migration from populated 061 schema.
+- Migration test covers unchanged existing rows, six slots, seventh refusal, failed-key replay guard, separate product/effect groups, idempotency, browser role denial, single function definition, and reapplication.
+- 28 passing Node frontend tests: four single-version/cache tests, eleven existing mug/version tests updated for the new rule, five mobile styling tests, eight review regression tests.
+- One optional real Stripe test skipped (not configured). Model/Stripe/Prodigi in service tests are scripted; no AI generation, payment or manufacturing order was made.
+- Browser: local existing layout demonstration only; effect selection -> product selection -> configuration at 390 x 844. No horizontal overflow. Screenshot .temp/six-versions-mobile-smoke.png.
+- Authenticated six-version browser journey remains unverified pending Preview code/migration rollout. No Production deployment.
+
+No markup/CSS source port was performed. Existing review components and styling retained; only the requested controls, version filtering and preview cache behavior changed.

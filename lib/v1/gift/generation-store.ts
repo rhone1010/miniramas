@@ -151,7 +151,7 @@ export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore &
       if (same) {
         if (same.status === 'failed') {
           // a replay of a failed key is a new attempt: it needs a version slot too (a post-purchase correction is not a version)
-          if (same.kind !== 'correction' && generations.filter(g => g.session_id === i.sessionId && g.geometry_key === same.geometry_key && g.status !== 'failed' && g.kind !== 'correction' && g.id !== same.id).length >= MAX_GENERATION_VERSIONS) throw new StoreError('version_limit')
+          if (same.kind !== 'correction' && generations.filter(g => g.session_id === i.sessionId && g.geometry_key === same.geometry_key && g.product_id === same.product_id && g.effect_id === same.effect_id && g.status !== 'failed' && g.kind !== 'correction' && g.id !== same.id).length >= MAX_GENERATION_VERSIONS) throw new StoreError('version_limit')
           const k = slot(s, same.id)
           Object.assign(same, { status: 'pending', kind: k.kind, pack_id: k.pack?.id ?? null, error: null, lease_until: null, updated_at: iso() })
           if (k.kind === 'free') c.freeGrants.push({ user_id: i.userId, source_sha256: s.source_sha256, session_id: i.sessionId, generation_id: same.id, at: c.clock() })
@@ -162,7 +162,7 @@ export function memoryGenerationStore(c: MemoryGenerationCtx): GenerationStore &
       }
       const inflight = generations.filter(g => g.session_id === i.sessionId && (g.status === 'pending' || (g.status === 'generating' && Date.parse(g.lease_until ?? '') > c.clock()))).length
       if (inflight >= MAX_INFLIGHT_GENERATIONS) throw new StoreError('generation_in_progress')
-      if (generations.filter(g => g.session_id === i.sessionId && g.geometry_key === i.geometryKey && g.status !== 'failed' && g.kind !== 'correction').length >= MAX_GENERATION_VERSIONS) throw new StoreError('version_limit')      // the same rule the database holds under the session lock (migration 061)
+      if (generations.filter(g => g.session_id === i.sessionId && g.geometry_key === i.geometryKey && g.product_id === i.productId && g.effect_id === anchor.effect_id && g.status !== 'failed' && g.kind !== 'correction').length >= MAX_GENERATION_VERSIONS) throw new StoreError('version_limit')      // the same rule the database holds under the session lock (migration 061)
       const k = slot(s)
       const g: GenerationRec = {
         id: randomUUID(), session_id: i.sessionId, user_id: i.userId, anchor_id: anchor.id, effect_id: anchor.effect_id, product_id: i.productId, geometry_key: i.geometryKey, aspect: i.aspect,

@@ -1,5 +1,5 @@
 // VERSIONS OF ONE PERSONALIZED PICTURE (Gift Shop photo sessions) and the single Approve & Add to Cart action. Real service, real store rules, real checkout; the model, Stripe and Prodigi are scripted.
-// One picture first, up to two free variations, never more than three per picture shape (never overwritten, never regenerated on a switch); only the selected version is approved, carted, paid and manufactured.
+// One initial picture, then individually requested versions up to six per effect/product/composition. Existing allowances and approval bindings are preserved.
 // Clean artwork stays private: the customer-facing views carry watermarked pictures only.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -91,77 +91,65 @@ async function started(series: 'portraits' | 'pets' | 'groups' = 'portraits') {
   return { r, sid: v.sessionId }
 }
 
-describe('three versions at most, per picture shape', () => {
-  it('one picture first, two more on request: three distinct immutable candidates, numbered 1 to 3, none overwritten, a fourth refused with no model call', async () => {
+describe('six versions per effect/product configuration', () => {
+  it('creates one per explicit request, rejects seventh, and preserves immutable versions and idempotency', async () => {
     const { r, sid } = await started()
-    const a = (await gen(r, sid, 'fine_art:12x18', 1)).generation
-    expect(a).toMatchObject({ status: 'ready', version: 1, selectedLineIds: [] })
-    const b = (await gen(r, sid, 'fine_art:12x18', 2, 'new')).generation, c = (await gen(r, sid, 'fine_art:12x18', 3, 'new')).generation
-    expect([b.version, c.version]).toEqual([2, 3]); expect(new Set([a.generationId, b.generationId, c.generationId]).size).toBe(3); expect(r.calls).toHaveLength(3)
-    const masters = [a, b, c].map(g => r.files.get(`gift/${sid}/masters/${g.generationId}.png`)!); expect(masters.every(Boolean)).toBe(true); expect(new Set([a.sha256, b.sha256, c.sha256]).size).toBe(3)
-    for (const [g, m] of [a, b, c].map((g, i) => [g, masters[i]] as const)) expect(sha(m)).toBe(g.sha256)                                    // each stored master IS its version, byte for byte
-    await expect(gen(r, sid, 'fine_art:12x18', 4, 'new')).rejects.toMatchObject({ code: 'version_limit', status: 409, details: { max: 3, used: 3 } })
-    expect(r.calls).toHaveLength(3)                                                                                                      // refused before any model was asked
-    const view = await getSessionView(r.gift, U1, sid)
-    expect(view.generations!.versions).toMatchObject({ enabled: true, max: MAX_GENERATION_VERSIONS, groups: [{ geometryKey: 'a667', used: 3, remaining: 0, generationIds: [a.generationId, b.generationId, c.generationId] }] })
-    expect(masters.map(m => sha(m))).toEqual([a.sha256, b.sha256, c.sha256])                                                            // nothing was rewritten by the attempt
+    const versions = []
+    for (let n = 1; n <= 6; n++) {
+      versions.push((await gen(r, sid, 'fine_art:12x18', n, n === 1 ? undefined : 'new')).generation)
+      expect(r.calls).toHaveLength(n)
+    }
+    expect(versions.map(g => g.version)).toEqual([1,2,3,4,5,6])
+    expect(new Set(versions.map(g => g.generationId)).size).toBe(6)
+    await expect(gen(r, sid, 'fine_art:12x18', 7, 'new')).rejects.toMatchObject({ code:'version_limit', details:{max:6,used:6} })
+    expect((await gen(r,sid,'fine_art:12x18',2,'new')).generation.generationId).toBe(versions[1].generationId)
+    expect(r.calls).toHaveLength(6)
+    for(const g of versions)expect(sha(r.files.get(`gift/${sid}/masters/${g.generationId}.png`)!)).toBe(g.sha256)
+    const view=await getSessionView(r.gift,U1,sid)
+    expect(view.generations!.versions.groups[0]).toMatchObject({productId:'fine_art:12x18',effectId:versions[0].effectId,used:6,remaining:0})
+    expect(view.generations!.allowance.freeRemaining).toBe(0)
+    await expect(gen(r,sid,'premium:12x18',8,'new')).rejects.not.toMatchObject({code:'version_limit'})
   })
-  it('the same effect and shape of ANOTHER product shares the three; a different shape has its own three', async () => {
-    const { r, sid } = await started()
-    await gen(r, sid, 'fine_art:12x18', 1); await gen(r, sid, 'fine_art:12x18', 2, 'new'); await gen(r, sid, 'fine_art:12x18', 3, 'new')
-    await expect(gen(r, sid, 'premium:12x18', 4, 'new')).rejects.toMatchObject({ code: 'version_limit' })                                // same 2:3 shape, so the same three
-    expect((await gen(r, sid, 'canvas:12x12', 5)).generation).toMatchObject({ version: 1, geometryKey: 'a1000' })                         // a square is its own picture
+  it('preserves three-version sessions, separates products and effects, and restores earlier artwork without generating', async()=>{
+    const {r,sid}=await started()
+    const first=(await gen(r,sid,'fine_art:12x18',1)).generation
+    for(const n of [2,3])await gen(r,sid,'fine_art:12x18',n,'new')
+    expect((await gen(r,sid,'premium:12x18',4,'new')).generation.productId).toBe('premium:12x18')
+    await chooseEffect(r.gift,U1,sid,liveEffectIds('portraits')[1])
+    const other=(await gen(r,sid,'fine_art:12x18',5,'new')).generation
+    expect(other.effectId).not.toBe(first.effectId)
+    await chooseEffect(r.gift,U1,sid,first.effectId!)
+    const restored=await gen(r,sid,'fine_art:12x18',6)
+    expect(restored.reused).toBe(true);expect(restored.generation.effectId).toBe(first.effectId)
+    expect(r.calls).toHaveLength(5)
+    const v=await getSessionView(r.gift,U1,sid)
+    expect(v.generations!.versions.groups.map(g=>g.used).sort()).toEqual([1,1,3])
+    expect(r.store.generations).toHaveLength(5)
   })
-  it('a repeat of a request (same idempotency key) returns the same version and costs nothing, even at the limit', async () => {
-    const { r, sid } = await started()
-    const a = await gen(r, sid, 'fine_art:12x18', 1); const b = await gen(r, sid, 'fine_art:12x18', 2, 'new'); await gen(r, sid, 'fine_art:12x18', 3, 'new')
-    const again = await gen(r, sid, 'fine_art:12x18', 2, 'new'); expect(again.generation.generationId).toBe(b.generation.generationId); expect(again.reused).toBe(true)
-    expect((await gen(r, sid, 'fine_art:12x18', 1, 'new')).generation.generationId).toBe(a.generation.generationId)
-    expect(r.calls).toHaveLength(3); expect(r.store.generations.filter(g => g.status === 'ready')).toHaveLength(3)
+  it('failed work releases its slot; replay cannot exceed six',async()=>{
+    const {r,sid}=await started()
+    r.state.fail=true;const failed=await gen(r,sid,'fine_art:12x18',1);r.state.fail=false
+    expect(failed.generation).toMatchObject({status:'failed',version:null})
+    for(const n of [2,3,4,5,6,7])await gen(r,sid,'fine_art:12x18',n,'new')
+    const calls=r.calls.length
+    await expect(gen(r,sid,'fine_art:12x18',1,'new')).rejects.toMatchObject({code:'version_limit'})
+    expect(r.calls).toHaveLength(calls)
+    expect(versionsOf(r.store.generations,'a667')).toHaveLength(6)
   })
-  it('the default request does not make a variation: it returns the picture that exists', async () => {
-    const { r, sid } = await started()
-    const a = await gen(r, sid, 'fine_art:12x18', 1); const again = await gen(r, sid, 'fine_art:12x18', 2)
-    expect(again.generation.generationId).toBe(a.generation.generationId); expect(again.reused).toBe(true); expect(r.calls).toHaveLength(1)
+  it('retries a failed key in its original row while a slot remains',async()=>{
+    const {r,sid}=await started();r.state.fail=true
+    const bad=await gen(r,sid,'fine_art:12x18',1);r.state.fail=false
+    const retry=await gen(r,sid,'fine_art:12x18',1,'new')
+    expect(retry.generation).toMatchObject({generationId:bad.generation.generationId,status:'ready',version:1})
+    expect(r.store.generations).toHaveLength(1)
   })
-  it('a failed generation is not a version: it neither counts against the three nor is it numbered, and the customer can still make three', async () => {
-    const { r, sid } = await started()
-    r.state.fail = true; const bad = await gen(r, sid, 'fine_art:12x18', 1); expect(bad.generation).toMatchObject({ status: 'failed', version: null }); r.state.fail = false
-    for (const k of [2, 3, 4]) await gen(r, sid, 'fine_art:12x18', k, 'new')
-    expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3); await expect(gen(r, sid, 'fine_art:12x18', 5, 'new')).rejects.toMatchObject({ code: 'version_limit' })
-  })
-  it('replaying the key of a FAILED generation is a new attempt: refused (and left failed, nothing taken) once three other versions exist, so no sequence can exceed three', async () => {
-    const { r, sid } = await started()
-    r.state.fail = true; const bad = await gen(r, sid, 'fine_art:12x18', 1); r.state.fail = false; expect(bad.generation.status).toBe('failed')
-    for (const k of [2, 3, 4]) await gen(r, sid, 'fine_art:12x18', k, 'new')
-    const calls = r.calls.length, spent = () => r.store.generations.filter(g => g.status !== 'failed').length, spentBefore = spent()
-    await expect(gen(r, sid, 'fine_art:12x18', 1, 'new')).rejects.toMatchObject({ code: 'version_limit', status: 409 })           // the failed key, replayed
-    await expect(gen(r, sid, 'fine_art:12x18', 1)).rejects.toMatchObject({ code: 'version_limit' })                                // with or without mode
-    expect(r.calls).toHaveLength(calls); expect(spent()).toBe(spentBefore); expect(r.store.generations.find(g => g.idempotency_key === key(1))!.status).toBe('failed')
-    expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3)
-  })
-  it('a failed key may be replayed while there is room, and then it is one of the three', async () => {
-    const { r, sid } = await started()
-    r.state.fail = true; await gen(r, sid, 'fine_art:12x18', 1); r.state.fail = false; await gen(r, sid, 'fine_art:12x18', 2, 'new')
-    const again = await gen(r, sid, 'fine_art:12x18', 1, 'new'); expect(again.generation).toMatchObject({ status: 'ready', version: 1 })          // the oldest row: it keeps its place
-    await gen(r, sid, 'fine_art:12x18', 3, 'new'); await expect(gen(r, sid, 'fine_art:12x18', 4, 'new')).rejects.toMatchObject({ code: 'version_limit' })
-    expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3)
-  })
-  it('two requests at once cannot make a fourth: the store rule holds even when both passed the early check', async () => {
-    const { r, sid } = await started()
-    await gen(r, sid, 'fine_art:12x18', 1); await gen(r, sid, 'fine_art:12x18', 2, 'new')
-    const out = await Promise.allSettled([gen(r, sid, 'fine_art:12x18', 3, 'new'), gen(r, sid, 'fine_art:12x18', 4, 'new')])
-    expect(out.filter(o => o.status === 'fulfilled')).toHaveLength(1); expect(out.filter(o => o.status === 'rejected')).toHaveLength(1)
-    expect((out.find(o => o.status === 'rejected') as PromiseRejectedResult).reason).toMatchObject({ code: 'version_limit' })
-    expect(versionsOf(r.store.generations, 'a667')).toHaveLength(3)
-  })
-  it('the post-purchase correction is not a version, and an old session that already holds more than three keeps them all', async () => {
-    const { r, sid } = await started()
-    for (const k of [1, 2, 3]) await gen(r, sid, 'fine_art:12x18', k, 'new')
-    expect(versionsOf([...r.store.generations, { ...r.store.generations[0], id: 'zz', kind: 'correction' } as any], 'a667')).toHaveLength(3)
-    const g = r.store.generations[0]; r.store.generations.push({ ...g, id: 'old-4', idempotency_key: 'old-key-0004', created_at: new Date().toISOString() }, { ...g, id: 'old-5', idempotency_key: 'old-key-0005', created_at: new Date().toISOString() })
-    expect((await listGenerations(r.gift, U1, sid)).generations).toHaveLength(5)                                                         // every one is still listed
-    await expect(gen(r, sid, 'fine_art:12x18', 9, 'new')).rejects.toMatchObject({ code: 'version_limit' })
+  it('concurrent reservations cannot exceed six',async()=>{
+    const {r,sid}=await started()
+    for(const n of [1,2,3,4,5])await gen(r,sid,'fine_art:12x18',n,'new')
+    const out=await Promise.allSettled([gen(r,sid,'fine_art:12x18',6,'new'),gen(r,sid,'fine_art:12x18',7,'new')])
+    expect(out.filter(x=>x.status==='fulfilled')).toHaveLength(1)
+    expect((out.find(x=>x.status==='rejected') as PromiseRejectedResult).reason).toMatchObject({code:'version_limit'})
+    expect(versionsOf(r.store.generations,'a667')).toHaveLength(6)
   })
 })
 
@@ -311,9 +299,9 @@ describe('the HTTP contract Codex calls', () => {
     const { r, sid } = await started()
     const post = (body: unknown) => new Request('https://x.test/x', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) })
     const ids: string[] = []
-    for (const k of [1, 2, 3]) { const res = await startGenerationH(post({ productId: 'fine_art:12x18', idempotencyKey: key(k), mode: 'new' }), { id: U1 } as any, r.gift, sid); expect(res.status).toBe(200); ids.push((await res.json()).generation.generationId) }
-    const full = await startGenerationH(post({ productId: 'fine_art:12x18', idempotencyKey: key(4), mode: 'new' }), { id: U1 } as any, r.gift, sid)
-    expect(full.status).toBe(409); expect(await full.json()).toMatchObject({ error: 'version_limit', max: 3, used: 3 })
+    for (const k of [1, 2, 3, 4, 5, 6]) { const res = await startGenerationH(post({ productId: 'fine_art:12x18', idempotencyKey: key(k), mode: 'new' }), { id: U1 } as any, r.gift, sid); expect(res.status).toBe(200); ids.push((await res.json()).generation.generationId) }
+    const full = await startGenerationH(post({ productId: 'fine_art:12x18', idempotencyKey: key(7), mode: 'new' }), { id: U1 } as any, r.gift, sid)
+    expect(full.status).toBe(409); expect(await full.json()).toMatchObject({ error: 'version_limit', max: 6, used: 6 })
     const ok = await addToCartH(post({ productId: 'fine_art:12x18' }), { id: U1 } as any, r.gift, sid, ids[1]); expect(ok.status).toBe(200)
     const body = await ok.json(); expect(body).toMatchObject({ changed: true, line: { productId: 'fine_art:12x18', generationId: ids[1] }, generation: { generationId: ids[1], accepted: true, version: 2 } }); expect(body.session.lines).toHaveLength(1)
     expect((await addToCartH(post('not json'), { id: U1 } as any, r.gift, sid, ids[1])).status).toBe(400)

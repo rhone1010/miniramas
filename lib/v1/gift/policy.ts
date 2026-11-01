@@ -100,11 +100,11 @@ export const GENERATION_MAX_ATTEMPTS = 3
 /** The most a generated picture may be trimmed (per axis, fraction of its size) to reach the product's EXACT aspect. This happens when it is generated, BEFORE the customer sees and accepts it; nothing is extended or invented, and nothing changes after acceptance. Today's launch shapes need 0 to 1%; mount openings and the card front need up to about 8% because the model offers no closer ratio. Anything further off is refused. */
 export const MAX_CONFORM_CROP = 0.10
 /**
- * VERSIONS OF ONE PERSONALIZED PICTURE (Gift Shop photo sessions only). The customer gets one picture first and may ask for up to two more of the same effect, product shape and photograph, free
- * (they draw on the same free allowance as any generation; no second credit system). At most this many generations of one session and one picture shape may exist that are not failed; the database
- * enforces it under the session lock, so two requests at once cannot make a fourth. A Collection (owned artwork) session has no versions.
+ * Versions are requested individually. Six non-failed candidates per session/effect/product-size/composition;
+ * pending work reserves a slot. All requests use the existing session-wide allowance and paid packs.
+ * Collection sessions have no variations. Migration 062 enforces the same rule under the session lock.
  */
-export const MAX_GENERATION_VERSIONS = 3
+export const MAX_GENERATION_VERSIONS = 6
 /** Which flow NEW sessions start in. 'previews' (default) is the six-preview journey, unchanged; 'generations' is the product-first journey. Existing sessions keep their own flow. */
 export const newSessionFlow = (env: Record<string, string | undefined> = process.env): 'previews' | 'generations' => env.GIFT_NEW_SESSION_FLOW === 'generations' ? 'generations' : 'previews'
 

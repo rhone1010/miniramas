@@ -143,14 +143,16 @@ export async function startGeneration(deps: GiftDeps, userId: string, sessionId:
   const existing = await deps.store.listGenerations(rec.id).catch(e => fromStoreError(e))
   const repeat = existing.find(g => g.idempotency_key === req.idempotencyKey)
   if (!repeat && finalizedAt(rec)) throw new GiftError('order_not_awaiting_artwork')
-  // VARIATIONS (Gift Shop photo sessions only): another version of the same picture. An owned (Collection) artwork has none; and at most MAX_GENERATION_VERSIONS exist per picture shape (the database enforces the same
+  // VARIATIONS (Gift Shop photo sessions only): another version of the same picture. An owned (Collection) artwork has none; and at most MAX_GENERATION_VERSIONS exist per effect/product/composition (the database enforces the same
   // limit under the session lock, so two requests at once cannot make another).
   if (!repeat && mode === 'new' && rec.collection_preview_id) throw new GiftError('variations_not_available')
-  if (!repeat && mode === 'new' && versionsOf(existing, t.geometryKey).length >= MAX_GENERATION_VERSIONS) throw new GiftError('version_limit', { max: MAX_GENERATION_VERSIONS, used: versionsOf(existing, t.geometryKey).length })
+  const anchor = rec.artwork_preview_id ? (await deps.store.listBatches(rec.id)).flatMap(b => b.previews).find(x => x.id === rec.artwork_preview_id) : null
+  const candidates = existing.filter(g => g.product_id === p.productId && g.effect_id === anchor?.effect_id)
+  if (!repeat && mode === 'new' && versionsOf(candidates, t.geometryKey).length >= MAX_GENERATION_VERSIONS) throw new GiftError('version_limit', { max: MAX_GENERATION_VERSIONS, used: versionsOf(candidates, t.geometryKey).length })
   if (!repeat && mode === 'reuse_or_generate') {
     // The same effect at the same picture shape is the same composition need: hand back what already exists (delivered, or in progress) and spend nothing.
     const anchor = rec.artwork_preview_id ? (await deps.store.listBatches(rec.id)).flatMap(b => b.previews).find(x => x.id === rec.artwork_preview_id) : null
-    const same = anchor ? existing.filter(g => g.geometry_key === t.geometryKey && g.effect_id === anchor.effect_id && g.status !== 'failed').sort((a, b) => Number(b.status === 'ready') - Number(a.status === 'ready') || b.created_at.localeCompare(a.created_at))[0] : null
+    const same = anchor ? existing.filter(g => g.geometry_key === t.geometryKey && (rec.collection_preview_id || g.product_id === p.productId) && g.effect_id === anchor.effect_id && g.status !== 'failed').sort((a, b) => Number(b.status === 'ready') - Number(a.status === 'ready') || b.created_at.localeCompare(a.created_at))[0] : null
     if (same) return outcome(deps, userId, rec, same, true)
   }
   let r

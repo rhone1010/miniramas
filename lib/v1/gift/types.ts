@@ -180,7 +180,7 @@ export interface GenerationView {
    * use `url`). `url` is the large watermarked view. The clean production picture is never returned by any field.
    */
   selectionUrl: string | null
-  /** 1-based position among the versions of this picture shape (1 = the first picture, 2 and 3 = the free variations). null for a failed generation and for a post-purchase correction. */
+  /** 1-based position among the versions of this picture shape (retained for compatibility; not an allowance). null for a failed generation and for a post-purchase correction. */
   version: number | null
   /** The cart lines currently built on this version (empty = it is not the customer's pick). Choosing another version for a line replaces it and drops the line's approval. */
   selectedLineIds: string[]
@@ -203,11 +203,11 @@ export interface GenerationsView {
   inFlight: number
   maxInFlight: number
   /**
-   * VARIATIONS (Gift Shop photo sessions). One entry per picture shape (geometryKey) that has any generation: how many versions exist (not failed), the most there may be, and what is left. `enabled` is false for a Collection
+   * VARIATIONS (Gift Shop photo sessions). One entry per effect, product/size and picture shape (geometryKey): how many versions exist (not failed), the most there may be, and what is left. `enabled` is false for a Collection
    * (owned artwork) session: it has no variations. A request for another version (POST .../generations with mode 'new') answers 409 version_limit once `remaining` is 0; switching between versions that exist
    * (POST .../generations/{gid}/add-to-cart) never generates.
    */
-  versions: { enabled: boolean; max: number; groups: Array<{ geometryKey: string; used: number; remaining: number; generationIds: string[] }> }
+  versions: { enabled: boolean; max: number; groups: Array<{ geometryKey: string; productId: string; effectId: string; used: number; remaining: number; generationIds: string[] }> }
 }
 
 export interface SessionView {
