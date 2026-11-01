@@ -287,6 +287,10 @@ describe('the mug panorama in the personalized product preview: the whole pictur
     const sceneRender = vi.fn(async () => ({ png: await sharp({ create: { width: 2000, height: 1600, channels: 3, background: '#789' } }).png().toBuffer(), width: 2000, height: 1600, templateRevision: 'rev-1', visualizationKey: 'k', metadata: {} }))
     ;(r.gift as any).mockup = { revision: async () => 'cal', render: vi.fn(), scenes: { describe: (id: string) => realSceneRenderer.describe(id), revision: async () => 'rev-1', render: sceneRender } }
     const g = (await gen(r, sid, 'mug:11oz', 1)).generation
+    // A selected-effect anchor may have no image metadata; the completed generation is authoritative.
+    const anchor = r.store.previews.find(p => p.id === r.store.sessions.get(sid)!.artwork_preview_id)!
+    Object.assign(anchor, { master_path: null, width: null, height: null })
+    await expect(getProductPreview(r.gift, U1, sid, 'mug:11oz')).rejects.toMatchObject({ code: 'artwork_not_selected' })
     const v: any = await getProductPreview(r.gift, U1, sid, 'mug:11oz', { generationId: g.generationId })
     expect(v).toMatchObject({ status: 'ready', watermarked: true, productionPrintFile: false, purchaseAuthorization: false })
     expect(v.beautyInput).toMatchObject({ kind: 'mug_full_wrap_view', generationId: g.generationId, sha256: g.sha256, width: 1335, height: 555, placement: { layout: 'mug_panorama_21x9_centered', layoutVersion: 4, composition: 'panorama', rectPx: { x: 0, y: 0, w: 2670, h: 1110 }, viewRectPx: { x: 0, y: 0, w: 1335, h: 555 }, pictureCenterFileX: 1335 } })

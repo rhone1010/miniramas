@@ -197,6 +197,10 @@ describe('beauty scenes and the mug full wrap stay tied to the same composition 
     const fa = (await startGeneration(r.gift, U1, sid, { productId: 'fine_art:12x18', idempotencyKey: key(1) })).generation
     const pr = await startGeneration(r.gift, U1, sid, { productId: 'premium:12x18', idempotencyKey: key(2) })
     expect(pr.generation.generationId).toBe(fa.generationId); expect(pr.reused).toBe(true); expect(r.calls).toHaveLength(1)          // separate SKU and price, one composition
+    // A selected-effect anchor may have no image metadata; the completed generation is authoritative.
+    const anchor = r.store.previews.find(p => p.id === r.store.sessions.get(sid)!.artwork_preview_id)!
+    Object.assign(anchor, { master_path: null, width: null, height: null })
+    await expect(getProductPreview(r.gift, U1, sid, 'premium:12x18')).rejects.toMatchObject({ code: 'artwork_not_selected' })
     const view = await getProductPreview(r.gift, U1, sid, 'premium:12x18', { generationId: fa.generationId })
     expect(view).toMatchObject({ status: 'ready', renderer: 'scene', sceneId: 'fine-art-portrait' })
     // the display-only beauty scene for this configuration, and the exact artwork the browser composites into it (the generation itself, watermarked)

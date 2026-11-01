@@ -101,7 +101,8 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
 
   const batches = await deps.store.listBatches(rec.id)
   const found = batches.flatMap(b => b.previews).find(p => p.id === rec.artwork_preview_id)
-  if (!found || found.status !== 'ready' || !found.master_path || !found.width || !found.height) throw new GiftError('artwork_not_selected')
+  // Product-first requests use the delivered generation below; the selected-effect anchor is not their image.
+  if (!found || (!opts.generationId && (found.status !== 'ready' || !found.master_path || !found.width || !found.height))) throw new GiftError('artwork_not_selected')
   let fav = found as typeof found & { master_path: string; width: number; height: number }
   // PRODUCT-FIRST: the customer's personalized composition for THIS product (a delivered generation of the current effect and of the product's shape) IS the picture shown. It is already the exact
   // shape, so nothing is adapted, extended or regenerated; the scene (or the exact product-shaped picture) is built from it, and the same generation id, size and sha256 are what is accepted and bought.
