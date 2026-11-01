@@ -13,11 +13,16 @@ test('centered panorama full-wrap retains every pixel; legacy view unrolling rem
  const ast=ts.createSourceFile('mug.js',text,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
  const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='mugBeautyViews')!.getText(ast).replace('export ','').replace('import.meta.url',"'https://test.invalid/mug.js'");
  const w=267,h=111,data=new Uint8ClampedArray(w*h*4);for(let i=0;i<data.length;i++)data[i]=(i*13+Math.floor(i/4))%251;
- const c:any={URL,JSON,Math,Uint8ClampedArray,cache:new Map(),MUG:{wrap:{w:2670,h:1110},faceCentersX:[734],mockupFaceCenterX:2069},pixels:async(url:any)=>String(url)==='art'?{width:w,height:h,data}:{width:1,height:1,data:new Uint8ClampedArray(4)},fetch:async()=>({ok:true,json:async()=>({})}),mugSurface:()=>new Uint8ClampedArray(4),output:async(d:any)=>Array.from(d)};
+ const surfaces:any[]=[];
+ const c:any={URL,JSON,Math,Uint8ClampedArray,cache:new Map(),MUG:{wrap:{w:2670,h:1110},faceCentersX:[598,2069],mockupFaceCenterX:2069},pixels:async(url:any)=>String(url)==='art'?{width:w,height:h,data}:{width:1,height:1,data:new Uint8ClampedArray(4)},fetch:async()=>({ok:true,json:async()=>({})}),mugSurface:(params:any)=>{surfaces.push(params);return new Uint8ClampedArray(4)},output:async(d:any)=>Array.from(d)};
  vm.createContext(c);vm.runInContext(fn,c);
  const centered=await c.mugBeautyViews('art',1200,{layout:'mug_panorama_21x9_centered'});
  assert.deepEqual(centered.wrap,Array.from(data));
+ assert.equal(surfaces[0].centerX,2069/2670);assert.equal(surfaces[1].centerX,598/2670);
+ assert.equal(surfaces[0].repeatWrap,false);assert.equal(surfaces[1].repeatWrap,false);
  const legacy=await c.mugBeautyViews('art',1200,{layout:'mug_panorama_21x9'});
+ assert.equal(surfaces[2].centerX,.5);assert.equal(surfaces[3].centerX,.5+(598-2069)/2670);
+ assert.equal(surfaces[2].repeatWrap,true);assert.equal(surfaces[3].repeatWrap,true);
  assert.notDeepEqual(legacy.wrap,centered.wrap);assert.equal(legacy.wrap.length,centered.wrap.length);
 });
 
@@ -67,4 +72,17 @@ test('standalone account contains existing cards and no Portraits workshop',()=>
  assert.doesNotMatch(html,/id="curator"|id="mycoll"|Back to the workshop|openMyCollection|onAuthButton/);
  assert.match(html,/url.origin===location.origin/);
  assert.match(fs.readFileSync('middleware.ts','utf8'),/'\/account': '\/account.next.html'/);
+});
+
+test('centered mockup stops at artwork edges without repeating; legacy sampling stays periodic',()=>{
+ const source=fs.readFileSync('public/gift-wizard/mug-surface.next.js','utf8').replace('export ','');
+ const c:any={Uint8ClampedArray,Math};vm.createContext(c);vm.runInContext(source,c);
+ const base=new Uint8ClampedArray(4*4*4).fill(255),mask=new Uint8ClampedArray(base),wrap=new Uint8ClampedArray([10,20,30,255,80,90,100,255,150,160,170,255]);
+ const original=Array.from(wrap),params={base,mask,wrap,width:4,height:4,wrapWidth:3,wrapHeight:1,geometry:{body:{centerX:.5,radiusX:.5,top:{edgeY:0,ellipseDepth:0},bottom:{edgeY:1,ellipseDepth:0}},lightingSampleY:0,wrapAngleRadians:2*Math.PI}};
+ const pixel=(p:any)=>Array.from(c.mugSurface({...params,...p}).slice((2*4+2)*4,(2*4+2)*4+3));
+ assert.deepEqual(pixel({centerX:-.1,repeatWrap:false}),[255,255,255]);
+ assert.deepEqual(pixel({centerX:1.1,repeatWrap:false}),[255,255,255]);
+ assert.notDeepEqual(pixel({centerX:1,repeatWrap:false}),pixel({centerX:0,repeatWrap:false}));
+ assert.deepEqual(pixel({centerX:1}),pixel({centerX:0}));
+ assert.deepEqual(Array.from(wrap),original);
 });

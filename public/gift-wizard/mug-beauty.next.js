@@ -14,7 +14,7 @@ async function output(data,width,height,maxEdge=Infinity){
  if(scale<1){const limited=document.createElement('canvas');limited.width=Math.round(width*scale);limited.height=Math.round(height*scale);limited.getContext('2d').drawImage(canvas,0,0,limited.width,limited.height);return URL.createObjectURL(await new Promise(resolve=>limited.toBlob(resolve,'image/png')))}
  return URL.createObjectURL(await new Promise(resolve=>canvas.toBlob(resolve,'image/png')));
 }
-/** Input is CC's watermarked full-wrap VIEW, already centered on the primary face.
+/** Input is CC's watermarked full-wrap VIEW; placement identifies centered or legacy artwork.
  * All three outputs share these exact pixels; only the ceramic photo is mirrored.
  * No composition strategy, source-photo handling, generation or acceptance here.
  */
@@ -25,10 +25,11 @@ export function mugBeautyViews(inputUrl,maxEdge=Infinity,placement=null){
   const [base,mask,wrap,geometry]=await Promise.all([pixels(new URL('product_beauty_mug.jpeg',root)),pixels(new URL('cutout.next.svg',root)),pixels(inputUrl),fetch(new URL('surface.next.json',root)).then(r=>{if(!r.ok)throw Error('mug_geometry_unavailable');return r.json()})]);
   if(Math.abs(wrap.width/wrap.height/(MUG.wrap.w/MUG.wrap.h)-1)>.003)throw Error('mug_wrap_shape_mismatch');
   if(base.width!==mask.width||base.height!==mask.height)throw Error('mug_mask_mismatch');
-  const params={base:base.data,mask:mask.data,wrap:wrap.data,width:base.width,height:base.height,wrapWidth:wrap.width,wrapHeight:wrap.height,geometry};
-  const front=await output(mugSurface({...params,centerX:.5}),base.width,base.height,maxEdge);
-  const back=await output(mugSurface({...params,centerX:.5+(MUG.faceCentersX[0]-MUG.mockupFaceCenterX)/MUG.wrap.w,mirrorBody:true}),base.width,base.height,maxEdge);
-  if(placement?.layout==='mug_panorama_21x9_centered')return {front,back,wrap:await output(wrap.data,wrap.width,wrap.height,maxEdge)};
+  const centered=placement?.layout==='mug_panorama_21x9_centered';
+  const params={repeatWrap:!centered,base:base.data,mask:mask.data,wrap:wrap.data,width:base.width,height:base.height,wrapWidth:wrap.width,wrapHeight:wrap.height,geometry};
+  const front=await output(mugSurface({...params,centerX:centered?MUG.mockupFaceCenterX/MUG.wrap.w:.5}),base.width,base.height,maxEdge);
+  const back=await output(mugSurface({...params,centerX:centered?MUG.faceCentersX[0]/MUG.wrap.w:.5+(MUG.faceCentersX[0]-MUG.mockupFaceCenterX)/MUG.wrap.w,mirrorBody:true}),base.width,base.height,maxEdge);
+  if(centered)return {front,back,wrap:await output(wrap.data,wrap.width,wrap.height,maxEdge)};
   // Undo only the backend VIEW roll for full-print-layout inspection; preserve all pixels.
   const unrolled=new Uint8ClampedArray(wrap.data.length),shift=Math.round((.5-MUG.mockupFaceCenterX/MUG.wrap.w)*wrap.width);
   for(let y=0;y<wrap.height;y++)for(let x=0;x<wrap.width;x++){
