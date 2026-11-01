@@ -45,7 +45,7 @@ test('anonymous Gift catalog includes launched priced mugs without changing Prin
 
 test('an exhausted allowance leaves the configured product ready for the existing purchase action',async()=>{
  const {c,requests,signIn}=setup();await c.upload(new File(['photo'],'photo.jpg',{type:'image/jpeg'}));c.session.effectIds=['jade'];signIn();c.generationPackRequired=()=>true;
- await c.requestProductPreview();assert.equal(requests.filter(r=>r[0]==='generate').length,0);assert.equal(c.live.id,'server-project');assert.equal(c.studioState.productId,'mug');
+ await c.requestProductPreview();assert.equal(requests.filter(r=>r[0]==='generate').length,0);assert.equal(c.live.id,'server-project');assert.equal(c.studioState.productId,'mug');assert.equal(c.view,'products');assert.equal(c.busy,false);
 });
 
 test('analysis limit offers the pack purchase on the configured product without any recovery destination',async()=>{

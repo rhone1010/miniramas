@@ -270,7 +270,7 @@ async function requestProductPreview(){
   const u=new URL(location.href);for(const key of ['newGift','resumeSessionId','photoDraft']){u.searchParams.delete(key);params.delete(key)}
   u.searchParams.set('sessionId',created.sessionId);params.set('sessionId',created.sessionId);window.history.replaceState(null,'',u);
   await photoDraftStore('delete',photoDraftId);photoDraft=null;photoDraftId='';
-  busy=false;if(generationPackRequired()){render();return}await craftProduct();
+  busy=false;if(generationPackRequired()){view='products';render();return}await craftProduct();
  }catch(e){
   busy=false;session.effectIds=[effectId];studioState=draft.studio!;Object.assign(frameDrafts,draft.finishes);view='products';render();
   if(e instanceof GiftApiError&&e.status===401){window.LitenAuth.open('/gift-wizard.next.html?newGift=1&photoDraft='+encodeURIComponent(photoDraftId));return}

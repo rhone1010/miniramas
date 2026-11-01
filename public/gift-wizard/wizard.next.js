@@ -595,6 +595,7 @@ async function requestProductPreview() {
         photoDraftId = '';
         busy = false;
         if (generationPackRequired()) {
+            view = 'products';
             render();
             return;
         }
