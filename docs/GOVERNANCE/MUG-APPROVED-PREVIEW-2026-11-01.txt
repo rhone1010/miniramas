@@ -1,0 +1,28 @@
+Approved mug preview integration - 2026-11-01
+
+Scope: presentation only. No deployment, AI requests, print preparation, pricing, approval, or cart changes.
+Uses original centered panorama only; legacy layout renderer retained.
+Large handle-hidden photo samples the middle of the wrap. Smaller right-handle photo samples its right half and end. This supplied side angle shows one end; it cannot show both sides of the handle simultaneously.
+The masks define photographed ink area, not a manufacturing handle-gap calculation.
+Original 2670 x 1110 print contract remains unchanged.
+
+Asset ports: binary line counts not applicable. Each file copied byte-for-byte; no modifications:
+C:\Users\richh\Downloads\af917639-78c3-4eee-b45f-c53cfe32c0c3.png -> public/gift-wizard/beauty-scenes/mug/approved/mockups.png
+2054409 bytes in/out; SHA256 2db39a0cebf1b075885aecb27bcc60372abacb9f500887cc9862d7ca99ed7df6
+H:\liteneco art files\masks\Mug Mask Front.png -> public/gift-wizard/beauty-scenes/mug/approved/front-mask.png
+8697 bytes in/out; SHA256 16a24ff1bb0eae3239e3fa29f59908448a08c59ea8ca480bb6abe8e9ce9bf5fd
+H:\liteneco art files\masks\Mug Mask Handle.png -> public/gift-wizard/beauty-scenes/mug/approved/handle-mask.png
+7787 bytes in/out; SHA256 eb2fbb8f248c13ee134fe512c483069f3058e715816613ce05b3648085899046
+
+Adaptations explicitly requested: map customer artwork into supplied masks; large front and smaller handle inset. Photo pixel offsets crop the two supplied mugs and align their respective masks. Existing cylindrical sampler reused; optional alpha-mask coverage added. Existing markup retained with approved-layout class and Handle side alternate text; captions hidden for inset composition.
+No source HTML/CSS block was supplied for this mug composition; prior wizard markup retained.
+
+Verification: 13 existing focused tests plus 1 masked-compositing test passed. Center samples middle, handle samples tail, ceramic outside mask and source artwork preserved. Full-wrap pixel and legacy tests pass.
+Browser: actual browser canvas execution of production preview module using existing generated artwork in a local review harness. No mocked renderer, new AI generation, authenticated checkout, or Production change. Mobile 390 x 844 and desktop checked; full-wrap disclosure opens.
+
+Files at 2026-11-01:
+public/gift-wizard/mug-beauty.next.js | 67 lines
+public/gift-wizard/mug-surface.next.js | 38 lines
+public/gift-wizard/wizard.next.css | 617 lines
+tools/gift-wizard/mug-approved.next.test.ts | 19 lines
+tools/gift-wizard/review-corrections.next.test.ts | 97 lines

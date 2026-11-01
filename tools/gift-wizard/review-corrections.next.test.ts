@@ -14,15 +14,14 @@ test('centered panorama full-wrap retains every pixel; legacy view unrolling rem
  const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='mugBeautyViews')!.getText(ast).replace('export ','').replace('import.meta.url',"'https://test.invalid/mug.js'");
  const w=267,h=111,data=new Uint8ClampedArray(w*h*4);for(let i=0;i<data.length;i++)data[i]=(i*13+Math.floor(i/4))%251;
  const surfaces:any[]=[];
- const c:any={URL,JSON,Math,Uint8ClampedArray,cache:new Map(),MUG:{wrap:{w:2670,h:1110},faceCentersX:[598,2069],mockupFaceCenterX:2069},pixels:async(url:any)=>String(url)==='art'?{width:w,height:h,data}:{width:1,height:1,data:new Uint8ClampedArray(4)},fetch:async()=>({ok:true,json:async()=>({})}),mugSurface:(params:any)=>{surfaces.push(params);return new Uint8ClampedArray(4)},output:async(d:any)=>Array.from(d)};
+ const c:any={approvedMugViews:async(w:any)=>({front:[],back:[],wrap:Array.from(w.data),approved:true}),URL,JSON,Math,Uint8ClampedArray,cache:new Map(),MUG:{wrap:{w:2670,h:1110},faceCentersX:[598,2069],mockupFaceCenterX:2069},pixels:async(url:any)=>String(url)==='art'?{width:w,height:h,data}:{width:1,height:1,data:new Uint8ClampedArray(4)},fetch:async()=>({ok:true,json:async()=>({})}),mugSurface:(params:any)=>{surfaces.push(params);return new Uint8ClampedArray(4)},output:async(d:any)=>Array.from(d)};
  vm.createContext(c);vm.runInContext(fn,c);
  const centered=await c.mugBeautyViews('art',1200,{layout:'mug_panorama_21x9_centered'});
  assert.deepEqual(centered.wrap,Array.from(data));
- assert.equal(surfaces[0].centerX,2069/2670);assert.equal(surfaces[1].centerX,598/2670);
- assert.equal(surfaces[0].repeatWrap,false);assert.equal(surfaces[1].repeatWrap,false);
+ assert.equal(centered.approved,true);assert.equal(surfaces.length,0);
  const legacy=await c.mugBeautyViews('art',1200,{layout:'mug_panorama_21x9'});
- assert.equal(surfaces[2].centerX,.5);assert.equal(surfaces[3].centerX,.5+(598-2069)/2670);
- assert.equal(surfaces[2].repeatWrap,true);assert.equal(surfaces[3].repeatWrap,true);
+ assert.equal(surfaces[0].centerX,.5);assert.equal(surfaces[1].centerX,.5+(598-2069)/2670);
+ assert.equal(surfaces[0].repeatWrap,true);assert.equal(surfaces[1].repeatWrap,true);
  assert.notDeepEqual(legacy.wrap,centered.wrap);assert.equal(legacy.wrap.length,centered.wrap.length);
 });
 

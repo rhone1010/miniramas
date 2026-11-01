@@ -611,3 +611,7 @@ body.gift-pivot:has(#screen) #left #back:disabled{display:inline-block}
 }
 @media(max-width:1000px){body.gift-mobile #mobile-progress>button:disabled{display:inline-block!important}body.gift-mobile #workspace .cart-details .row{grid-column:1/-1}body.gift-mobile #workspace .cart-details .row button{font-size:18px;min-width:44px;padding:8px 12px}body.gift-mobile #workspace .cart-details .row span{width:100%}}
 @media(max-width:1000px){body.gift-mobile #workspace>#right[hidden]{display:none!important}}
+
+/* Approved large front with smaller handle-side inset; legacy layouts unchanged. */
+.gift-pivot #workspace #screen .mug-approved .mug-pair{grid-template-columns:minmax(0,1fr) minmax(0,.4fr);align-items:end;gap:0}
+.gift-pivot #workspace #screen .mug-approved .mug-pair figcaption{display:none}

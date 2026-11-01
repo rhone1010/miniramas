@@ -18,9 +18,29 @@ async function output(data,width,height,maxEdge=Infinity){
  * All three outputs share these exact pixels; only the ceramic photo is mirrored.
  * No composition strategy, source-photo handling, generation or acceptance here.
  */
+async function approvedMugViews(wrap,maxEdge){
+ const root=new URL('./beauty-scenes/mug/approved/',import.meta.url);
+ const [photo,frontMask,handleMask]=await Promise.all([pixels(new URL('mockups.png',root)),pixels(new URL('front-mask.png',root)),pixels(new URL('handle-mask.png',root))]);
+ // Pixel landmarks in Rich's supplied photograph, not print dimensions or handle clearance.
+ async function view(crop,art,inkMask,centerX){
+  const [left,top,width,height]=crop,base=new Uint8ClampedArray(width*height*4),mask=new Uint8ClampedArray(base.length),artworkMask=new Uint8ClampedArray(base.length);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const i=(y*width+x)*4,j=((y+top)*photo.width+x+left)*4;
+   base.set(photo.data.subarray(j,j+4),i);mask[i+3]=photo.data[j+3];
+   const mx=x+left-art[0],my=y+top-art[1];
+   if(mx>=0&&mx<inkMask.width&&my>=0&&my<inkMask.height)artworkMask[i+3]=inkMask.data[(my*inkMask.width+mx)*4+3];
+  }
+  const geometry={body:{centerX:(art[0]-left+inkMask.width/2)/width,radiusX:inkMask.width/2/width,top:{},bottom:{}},lightingSampleY:(130-top)/height,wrapAngleRadians:Math.PI*2};
+  return output(mugSurface({base,mask,artworkMask,wrap:wrap.data,width,height,wrapWidth:wrap.width,wrapHeight:wrap.height,geometry,centerX,repeatWrap:false}),width,height,maxEdge);
+ }
+ const front=await view([130,70,655,750],[145,145],frontMask,.5);
+ const back=await view([895,70,860,750],[912,151],handleMask,.75);
+ return {front,back,wrap:await output(wrap.data,wrap.width,wrap.height,maxEdge),approved:true};
+}
 export function mugBeautyViews(inputUrl,maxEdge=Infinity,placement=null){
  const key=inputUrl+'|'+maxEdge+'|'+JSON.stringify(placement);if(cache.has(key))return cache.get(key);
  const job=(async()=>{
+  if(placement?.layout==='mug_panorama_21x9_centered'){const wrap=await pixels(inputUrl);if(Math.abs(wrap.width/wrap.height/(MUG.wrap.w/MUG.wrap.h)-1)>.003)throw Error('mug_wrap_shape_mismatch');return approvedMugViews(wrap,maxEdge)}
   const root=new URL('./beauty-scenes/mug/',import.meta.url);
   const [base,mask,wrap,geometry]=await Promise.all([pixels(new URL('product_beauty_mug.jpeg',root)),pixels(new URL('cutout.next.svg',root)),pixels(inputUrl),fetch(new URL('surface.next.json',root)).then(r=>{if(!r.ok)throw Error('mug_geometry_unavailable');return r.json()})]);
   if(Math.abs(wrap.width/wrap.height/(MUG.wrap.w/MUG.wrap.h)-1)>.003)throw Error('mug_wrap_shape_mismatch');
@@ -43,5 +63,5 @@ export function mugBeautyViews(inputUrl,maxEdge=Infinity,placement=null){
 export function mugReview(views){
  const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const picture=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener"><img src="'+escape(url)+'" alt="'+label+'"></a>';
- return '<div class="mug-review"><div class="mug-pair">'+['front','back'].map(side=>'<figure>'+picture(views[side],side==='front'?'Front':'Back')+'<figcaption>'+(side==='front'?'Front':'Back')+'</figcaption></figure>').join('')+'</div><details><summary>View Full Wrap</summary>'+picture(views.wrap,'Complete wrap')+'</details></div>';
+ return '<div class="mug-review'+(views.approved?' mug-approved':'')+'"><div class="mug-pair">'+['front','back'].map(side=>'<figure>'+picture(views[side],side==='front'?'Front':views.approved?'Handle side':'Back')+'<figcaption>'+(side==='front'?'Front':views.approved?'Handle side':'Back')+'</figcaption></figure>').join('')+'</div><details><summary>View Full Wrap</summary>'+picture(views.wrap,'Complete wrap')+'</details></div>';
 }
