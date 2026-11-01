@@ -1,3 +1,4 @@
+import {styleGiftMobile} from './mobile-styling.next.js';
 import {isMugSingleLayout} from './backend-contracts/print/production-profiles.js';
 import {frameColors,frameFinishes} from './frame-finishes.next.js';
 import {framePhotograph,productScene} from './product-scene.next.js';
@@ -29,14 +30,14 @@ const productAvailability=new Map<string,ProductAvailability>();
 const unavailableCatalogOptions=new Map<string,{label:string;reason:string}[]>();
 let featuredProduct='';
 let catalogSamples:Partial<Record<Series,Record<string,{desktop:string;mobile:string;placeholder:boolean;templateId?:string}>>>={};
-function catalogPhoto(p:Product,cls:string){const sample=session.source?.series?catalogSamples[session.source.series]?.[p.id]:undefined;if(!sample||!isApprovedScene(p.id,sample.templateId)||!sample.desktop.endsWith('-scene-desktop.webp')||!sample.mobile.endsWith('-scene-mobile.webp'))return photo(asset(p.image),p.label,cls);return '<picture><source media="(max-width:600px)" srcset="'+esc(sample.mobile)+'">'+photo(sample.desktop,p.label,cls)+'</picture>'}
+function catalogPhoto(p:Product,cls:string){if(p.id==='mug')return photo(beautyPhoto(p),p.label,cls);const sample=session.source?.series?catalogSamples[session.source.series]?.[p.id]:undefined;if(!sample||!isApprovedScene(p.id,sample.templateId)||!sample.desktop.endsWith('-scene-desktop.webp')||!sample.mobile.endsWith('-scene-mobile.webp'))return photo(asset(p.image),p.label,cls);return '<picture><source media="(max-width:600px)" srcset="'+esc(sample.mobile)+'">'+photo(sample.desktop,p.label,cls)+'</picture>'}
 // Exact approved disclosure from lib/v1/gift/orders.ts, version 2026-10-18-3.
 let disclosure={
   version: '2026-10-18-3',
   text: "Your first twelve personalized artwork previews are free, provided in two sets of six. Additional sets of six are available for $2.99.\n\nOnce you've chosen your favorite artwork, you can select and purchase the gifts you'd like us to create.\n\nAfter payment, we'll prepare your artwork for each product. You'll review a clean preview of how it looks on each gift and approve each one before production begins.\n\nNothing is printed or manufactured until you've approved your gifts and submitted your order.\n\nAfter purchasing physical gifts, you may request a full refund through Concierge until your order is submitted to our print partner. Once submitted, the order is no longer eligible for this refund.\n\nAdditional artwork preview packs are separate purchases and are not included in physical-product refunds.",
 };
 function checkoutReady(){return !!live?.session?.artworkPreviewId&&['none','checkout_open'].includes(live.session.order.state)&&deliveryValid(session)&&disclosureAccepted&&session.lines.length>0&&cartPreviewsReady()&&!busy}
-let analyzingSource=false,serverMutation=0;
+let analyzingSource=false,analysisPhotoURL='',serverMutation=0;
 let sourceURL='',busy=false,limit=0,silo='all',effectFocus='',artFocus='',compareId='',activeProduct='',size='',copies=1,editId:string|null=null,batchIndex=0;
 const params=new URLSearchParams(location.search),fixtureSeries:Series=['portraits','groups','pets'].includes(params.get('fixtureSeries')||'')?params.get('fixtureSeries') as Series:'portraits';
 const fail=params.get('fixtureFailure');
@@ -156,12 +157,13 @@ function adaptGiftMobile(){
  document.getElementById('mobile-progress')?.remove();
  const panel=document.createElement('div');panel.id='mobile-progress';panel.className='mobile-gift-heading';
  const label=['Your Photo',mobileEffectConfirm&&view==='effects'?'Confirm Effect':'Choose an Effect','Choose Your Gift','Gift Details','Review Your Gift','Your Cart'][stage()];
- if(backButton){backButton.hidden=false;backButton.textContent='‹ Back';(backButton as HTMLButtonElement).disabled=busy||craftingImage();panel.append(backButton);if(view==='effects'&&mobileEffectConfirm)(backButton as HTMLButtonElement).onclick=()=>{mobileEffectConfirm=false;render();window.scrollTo(0,mobileGalleryScroll)}}
+ if(backButton){backButton.hidden=false;backButton.textContent='‹ Back';(backButton as HTMLButtonElement).disabled=busy||craftingImage();panel.append(backButton);if(view==='effects'&&mobileEffectConfirm)(backButton as HTMLButtonElement).onclick=()=>{mobileEffectConfirm=false;render();$('workspace').scrollTo(0,mobileGalleryScroll)}}
  const title=document.createElement('span');title.textContent=label;panel.append(title);
  const count=document.createElement('small');count.textContent=(stage()+1)+'/6';panel.append(count);document.querySelector('.progress')!.after(panel);
  if(view==='photo'){const change=$('change-photo');if(change)$('screen').append(change);$('right').hidden=true;if($('primary'))$('primary').textContent='Continue'}
  if(['effects','products','configuration'].includes(view))$('right').hidden=true;
  if(view==='cart'){const inspection=$('right').querySelector('.cart-inspection');if(inspection)inspection.remove();$('right').hidden=true;if($('primary'))$('primary').textContent='Proceed to Checkout'}
+ styleGiftMobile({view,analyzing:analyzingSource,photoUrl:analyzingSource?analysisPhotoURL:sourceURL});
  const action=$('primary')||$('screen').querySelector<HTMLButtonElement>('[data-product-continue]');
  if(action){document.querySelector('.gift-mobile-action')?.remove();const bar=document.createElement('div');bar.className='mobile-bottom-action gift-mobile-action';bar.append(action);document.body.append(bar);}
 }
@@ -170,12 +172,12 @@ function renderMobileEffects(all:ReturnType<typeof effects>,silos:Registry['silo
  const focused=all.find(e=>e.id===effectFocus)!;
  if(mobileEffectConfirm){
   $('screen').innerHTML='<div class="effect-feature-photo">'+effectPhoto(focused.id,focused.label,'context-image')+'</div><h2>'+esc(focused.label)+'</h2>'+secondary('all-effects','Back to all effects');
-  $('all-effects').onclick=()=>{mobileEffectConfirm=false;render();window.scrollTo(0,mobileGalleryScroll)};
+  $('all-effects').onclick=()=>{mobileEffectConfirm=false;render();$('workspace').scrollTo(0,mobileGalleryScroll)};
   primary('Use This Effect',()=>{session.effectIds=[effectFocus];studioState.step='product';mobileEffectConfirm=false;if(!photoDraft&&live?.session?.flow==='generations')void serverAction(()=>live!.api.chooseEffect(live!.id,effectFocus),'products');else go('products')});
  }else{
   $('screen').innerHTML='<select id="mobile-silo" aria-label="Effect silo"><option value="">All Silos</option>'+silos.map(x=>'<option value="'+esc(x.id)+'" '+(mobileSilo===x.id?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select><div class="palette effect-library"><div class="grid">'+all.filter(e=>!mobileSilo||e.category===mobileSilo).map(e=>'<button class="tile" data-effect="'+e.id+'" aria-pressed="'+session.effectIds.includes(e.id)+'">'+effectPhoto(e.id,e.label)+'<span>'+esc(e.label)+'</span></button>').join('')+'</div></div>';
   $('mobile-silo').onchange=e=>{mobileSilo=(e.target as HTMLSelectElement).value;render()};
-  const confirm=()=>{mobileGalleryScroll=window.scrollY;mobileEffectConfirm=true;render();window.scrollTo(0,0)};
+  const confirm=()=>{mobileGalleryScroll=$('workspace').scrollTop;mobileEffectConfirm=true;render();window.scrollTo(0,0)};
   $('screen').querySelectorAll<HTMLButtonElement>('[data-effect]').forEach(b=>b.onclick=()=>{effectFocus=b.dataset.effect!;session.effectIds=[effectFocus];confirm()});
   primary('View Selected Effect',confirm,!session.effectIds.length);
  }
@@ -296,7 +298,7 @@ async function upload(file:File){
  if(busy)return;if(sourceURL&&(session.lines.length||session.batches.length)&&!confirm('Replacing your photo removes the current artwork and configured gifts. Replace photo?'))return;
  busy=true;analyzingSource=true;render();let candidate='';
  try{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>limit)throw Error('Choose a JPEG, PNG or WebP within the size limit.');
- const read=await window.MS_UPLOADER.readFileAsBase64(file);candidate=URL.createObjectURL(file);const i=new Image();i.src=candidate;await i.decode();if(!read.b64)throw Error('This photograph could not be opened.');
+ const read=await window.MS_UPLOADER.readFileAsBase64(file);candidate=URL.createObjectURL(file);const i=new Image();i.src=candidate;await i.decode();analysisPhotoURL=candidate;if(mobileGift())render();if(!read.b64)throw Error('This photograph could not be opened.');
  if(fail==='analysis')throw Error('This photograph could not be analyzed. Please try again.');
  if(fail==='unsupported')throw Error('This photograph is not supported. Please choose another.');
  if(serverMode){
@@ -312,7 +314,7 @@ async function upload(file:File){
   if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=candidate;candidate='';history=[];silo='all';effectFocus='';busy=false;analyzingSource=false;view=mobileLayout.matches?'photo':'effects';render();return;
  }
  if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=candidate;candidate='';session=newSession();session.source={status:'supported',series:fixtureSeries,sourceRef:'local-photo-'+crypto.randomUUID(),fixture:true};history=[];silo='all';effectFocus='';busy=false;analyzingSource=false;view=mobileLayout.matches?'photo':'effects';render();
- }catch(e){busy=false;analyzingSource=false;if(e instanceof GiftApiError&&e.status===401){view='photo';render();window.LitenAuth.open('/gift-wizard.next.html'+location.search);return}render();const recovery=e instanceof GiftApiError&&e.code==='rate_limited'?e.details as {resumeSessionId?:string;samePhoto?:boolean}:null;if(recovery?.resumeSessionId&&/^[\w-]{1,80}$/.test(recovery.resumeSessionId)){$('right').insertAdjacentHTML('afterbegin',secondary('resume-upload','Return to Your Gift'));$('resume-upload').onclick=()=>location.assign('/gift-wizard.next.html?sessionId='+encodeURIComponent(recovery.resumeSessionId!));error('Return to Your Gift')}else error(e instanceof Error?e.message:'This photograph could not be opened.')}finally{if(candidate)URL.revokeObjectURL(candidate)}
+ }catch(e){busy=false;analyzingSource=false;if(e instanceof GiftApiError&&e.status===401){view='photo';render();window.LitenAuth.open('/gift-wizard.next.html'+location.search);return}render();const recovery=e instanceof GiftApiError&&e.code==='rate_limited'?e.details as {resumeSessionId?:string;samePhoto?:boolean}:null;if(recovery?.resumeSessionId&&/^[\w-]{1,80}$/.test(recovery.resumeSessionId)){$('right').insertAdjacentHTML('afterbegin',secondary('resume-upload','Return to Your Gift'));$('resume-upload').onclick=()=>location.assign('/gift-wizard.next.html?sessionId='+encodeURIComponent(recovery.resumeSessionId!));error('Return to Your Gift')}else error(e instanceof Error?e.message:'This photograph could not be opened.')}finally{analysisPhotoURL='';if(candidate)URL.revokeObjectURL(candidate)}
 }
 const productPreviews=new Map<string,{value?:ProductPreviewView;failed?:boolean;unavailable?:boolean}>();
 function productPreviewReady(p:Product,o:CatalogOption){
@@ -355,7 +357,7 @@ function renderProducts(){
  if(pivotMode){renderPivotProducts();return}
  rail('Choose<br>Your Gift','<p>Bring your art to life in a format that fits your space and style.</p>');
  if(view==='configuration'){studioState={...studioState,step:'review',productId:activeProduct||products.find(p=>p.available)!.id,size,copies};view='products';$('screen').dataset.view='products'}
- const studioProducts=products.map(p=>({...p,image:familyPhoto({id:p.id,image:asset(p.image)}),options:p.options as CatalogOption[]}));
+ const studioProducts=products.map(p=>({...p,image:p.id==='mug'?beautyPhoto(p):familyPhoto({id:p.id,image:asset(p.image)}),options:p.options as CatalogOption[]}));
  $('right').innerHTML=(favorite()?'<button type="button" id="shopping-favorite" class="gift-favorite">'+photo(asset(favorite()!.url),favorite()!.label,'gift-favorite-thumb')+'<span>Selected artwork<br>Change Artwork</span></button>':'')+(session.lines.length?secondary('view-cart','Your gifts ('+session.lines.length+')'):'');
  if($('shopping-favorite'))$('shopping-favorite').onclick=()=>live?.session?.entrance==='collection'?location.assign('/collection?from='+live.session.source.series):go('review');
  $('back').hidden=true;
@@ -721,6 +723,7 @@ function beautySource(beauty:ProductAvailability['beauty']|undefined){
  return '/gift-wizard/beauty-scenes/'+beauty.folder+'/product_beauty_'+beauty.folder+'.jpeg';
 }
 function detailPhotograph(p:Product,o:CatalogOption|undefined){
+ if(p.id==='mug')return photo(beautyPhoto(p,o),p.label);
  if(!o)return photo(p.image,p.label);
  const url=journeyDemo||photoDraft?beautyPhoto(p,o):beautySource(productAvailability.get(p.id+':'+o.size)?.beauty)||(!productAvailability.get(p.id+':'+o.size)?.beauty?productPhotography.get(p.id+':'+o.size):''),color=selectedFinish(p,o);
  if(!url)return '<p role="status">Product photography unavailable.</p>';

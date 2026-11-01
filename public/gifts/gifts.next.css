@@ -39,6 +39,14 @@ html:has(.gifts-page){scroll-snap-type:none}
  .gift-products{width:100%}
  .gift-product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+/* Approved mobile landing: unchanged hero touches the existing masthead. */
+@media(max-width:1000px){
+ .gifts-page .gift-start{padding:0;gap:0}
+ .gifts-page .gift-navigation{display:none}
+ .gifts-page .gift-sessions,.gifts-page .gift-recovery,.gifts-page .gift-products{padding:13px;margin:0}
+ .gifts-page .gift-return-existing{display:block;text-align:center;font:14px Georgia;margin:12px;color:var(--oxblood)}
+}
+@media(min-width:1001px){.gift-return-existing{display:none}}
 @media(max-width:600px){
  .gift-start{padding:16px;gap:16px}
  .gift-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}

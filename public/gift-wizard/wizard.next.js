@@ -1,3 +1,4 @@
+import { styleGiftMobile } from './mobile-styling.next.js';
 import { isMugSingleLayout } from './backend-contracts/print/production-profiles.js';
 import { frameColors, frameFinishes } from './frame-finishes.next.js';
 import { framePhotograph, productScene } from './product-scene.next.js';
@@ -24,7 +25,8 @@ const productAvailability = new Map();
 const unavailableCatalogOptions = new Map();
 let featuredProduct = '';
 let catalogSamples = {};
-function catalogPhoto(p, cls) { const sample = session.source?.series ? catalogSamples[session.source.series]?.[p.id] : undefined; if (!sample || !isApprovedScene(p.id, sample.templateId) || !sample.desktop.endsWith('-scene-desktop.webp') || !sample.mobile.endsWith('-scene-mobile.webp'))
+function catalogPhoto(p, cls) { if (p.id === 'mug')
+    return photo(beautyPhoto(p), p.label, cls); const sample = session.source?.series ? catalogSamples[session.source.series]?.[p.id] : undefined; if (!sample || !isApprovedScene(p.id, sample.templateId) || !sample.desktop.endsWith('-scene-desktop.webp') || !sample.mobile.endsWith('-scene-mobile.webp'))
     return photo(asset(p.image), p.label, cls); return '<picture><source media="(max-width:600px)" srcset="' + esc(sample.mobile) + '">' + photo(sample.desktop, p.label, cls) + '</picture>'; }
 // Exact approved disclosure from lib/v1/gift/orders.ts, version 2026-10-18-3.
 let disclosure = {
@@ -32,7 +34,7 @@ let disclosure = {
     text: "Your first twelve personalized artwork previews are free, provided in two sets of six. Additional sets of six are available for $2.99.\n\nOnce you've chosen your favorite artwork, you can select and purchase the gifts you'd like us to create.\n\nAfter payment, we'll prepare your artwork for each product. You'll review a clean preview of how it looks on each gift and approve each one before production begins.\n\nNothing is printed or manufactured until you've approved your gifts and submitted your order.\n\nAfter purchasing physical gifts, you may request a full refund through Concierge until your order is submitted to our print partner. Once submitted, the order is no longer eligible for this refund.\n\nAdditional artwork preview packs are separate purchases and are not included in physical-product refunds.",
 };
 function checkoutReady() { return !!live?.session?.artworkPreviewId && ['none', 'checkout_open'].includes(live.session.order.state) && deliveryValid(session) && disclosureAccepted && session.lines.length > 0 && cartPreviewsReady() && !busy; }
-let analyzingSource = false, serverMutation = 0;
+let analyzingSource = false, analysisPhotoURL = '', serverMutation = 0;
 let sourceURL = '', busy = false, limit = 0, silo = 'all', effectFocus = '', artFocus = '', compareId = '', activeProduct = '', size = '', copies = 1, editId = null, batchIndex = 0;
 const params = new URLSearchParams(location.search), fixtureSeries = ['portraits', 'groups', 'pets'].includes(params.get('fixtureSeries') || '') ? params.get('fixtureSeries') : 'portraits';
 const fail = params.get('fixtureFailure');
@@ -357,7 +359,7 @@ function adaptGiftMobile() {
         backButton.disabled = busy || craftingImage();
         panel.append(backButton);
         if (view === 'effects' && mobileEffectConfirm)
-            backButton.onclick = () => { mobileEffectConfirm = false; render(); window.scrollTo(0, mobileGalleryScroll); };
+            backButton.onclick = () => { mobileEffectConfirm = false; render(); $('workspace').scrollTo(0, mobileGalleryScroll); };
     }
     const title = document.createElement('span');
     title.textContent = label;
@@ -384,6 +386,7 @@ function adaptGiftMobile() {
         if ($('primary'))
             $('primary').textContent = 'Proceed to Checkout';
     }
+    styleGiftMobile({ view, analyzing: analyzingSource, photoUrl: analyzingSource ? analysisPhotoURL : sourceURL });
     const action = $('primary') || $('screen').querySelector('[data-product-continue]');
     if (action) {
         document.querySelector('.gift-mobile-action')?.remove();
@@ -399,7 +402,7 @@ function renderMobileEffects(all, silos) {
     const focused = all.find(e => e.id === effectFocus);
     if (mobileEffectConfirm) {
         $('screen').innerHTML = '<div class="effect-feature-photo">' + effectPhoto(focused.id, focused.label, 'context-image') + '</div><h2>' + esc(focused.label) + '</h2>' + secondary('all-effects', 'Back to all effects');
-        $('all-effects').onclick = () => { mobileEffectConfirm = false; render(); window.scrollTo(0, mobileGalleryScroll); };
+        $('all-effects').onclick = () => { mobileEffectConfirm = false; render(); $('workspace').scrollTo(0, mobileGalleryScroll); };
         primary('Use This Effect', () => { session.effectIds = [effectFocus]; studioState.step = 'product'; mobileEffectConfirm = false; if (!photoDraft && live?.session?.flow === 'generations')
             void serverAction(() => live.api.chooseEffect(live.id, effectFocus), 'products');
         else
@@ -408,7 +411,7 @@ function renderMobileEffects(all, silos) {
     else {
         $('screen').innerHTML = '<select id="mobile-silo" aria-label="Effect silo"><option value="">All Silos</option>' + silos.map(x => '<option value="' + esc(x.id) + '" ' + (mobileSilo === x.id ? 'selected' : '') + '>' + esc(x.label) + '</option>').join('') + '</select><div class="palette effect-library"><div class="grid">' + all.filter(e => !mobileSilo || e.category === mobileSilo).map(e => '<button class="tile" data-effect="' + e.id + '" aria-pressed="' + session.effectIds.includes(e.id) + '">' + effectPhoto(e.id, e.label) + '<span>' + esc(e.label) + '</span></button>').join('') + '</div></div>';
         $('mobile-silo').onchange = e => { mobileSilo = e.target.value; render(); };
-        const confirm = () => { mobileGalleryScroll = window.scrollY; mobileEffectConfirm = true; render(); window.scrollTo(0, 0); };
+        const confirm = () => { mobileGalleryScroll = $('workspace').scrollTop; mobileEffectConfirm = true; render(); window.scrollTo(0, 0); };
         $('screen').querySelectorAll('[data-effect]').forEach(b => b.onclick = () => { effectFocus = b.dataset.effect; session.effectIds = [effectFocus]; confirm(); });
         primary('View Selected Effect', confirm, !session.effectIds.length);
     }
@@ -678,6 +681,9 @@ async function upload(file) {
         const i = new Image();
         i.src = candidate;
         await i.decode();
+        analysisPhotoURL = candidate;
+        if (mobileGift())
+            render();
         if (!read.b64)
             throw Error('This photograph could not be opened.');
         if (fail === 'analysis')
@@ -751,6 +757,7 @@ async function upload(file) {
             error(e instanceof Error ? e.message : 'This photograph could not be opened.');
     }
     finally {
+        analysisPhotoURL = '';
         if (candidate)
             URL.revokeObjectURL(candidate);
     }
@@ -832,7 +839,7 @@ function renderProducts() {
         view = 'products';
         $('screen').dataset.view = 'products';
     }
-    const studioProducts = products.map(p => ({ ...p, image: familyPhoto({ id: p.id, image: asset(p.image) }), options: p.options }));
+    const studioProducts = products.map(p => ({ ...p, image: p.id === 'mug' ? beautyPhoto(p) : familyPhoto({ id: p.id, image: asset(p.image) }), options: p.options }));
     $('right').innerHTML = (favorite() ? '<button type="button" id="shopping-favorite" class="gift-favorite">' + photo(asset(favorite().url), favorite().label, 'gift-favorite-thumb') + '<span>Selected artwork<br>Change Artwork</span></button>' : '') + (session.lines.length ? secondary('view-cart', 'Your gifts (' + session.lines.length + ')') : '');
     if ($('shopping-favorite'))
         $('shopping-favorite').onclick = () => live?.session?.entrance === 'collection' ? location.assign('/collection?from=' + live.session.source.series) : go('review');
@@ -1664,6 +1671,8 @@ function beautySource(beauty) {
     return '/gift-wizard/beauty-scenes/' + beauty.folder + '/product_beauty_' + beauty.folder + '.jpeg';
 }
 function detailPhotograph(p, o) {
+    if (p.id === 'mug')
+        return photo(beautyPhoto(p, o), p.label);
     if (!o)
         return photo(p.image, p.label);
     const url = journeyDemo || photoDraft ? beautyPhoto(p, o) : beautySource(productAvailability.get(p.id + ':' + o.size)?.beauty) || (!productAvailability.get(p.id + ':' + o.size)?.beauty ? productPhotography.get(p.id + ':' + o.size) : ''), color = selectedFinish(p, o);

@@ -1,0 +1,49 @@
+Gift Shop approved mobile styling — 2026-11-01
+
+Implemented: flush unchanged Christmas hero on mobile/tablet; compact existing masthead/progress/action bar; champagne upload/analysis/photo mat; actual candidate photo during analysis; centered Change Photo; two-column effects and one silo dropdown; product-category tabs retaining current product/price/selection handlers; standard ceramic mug photography; compact details; versions beneath product preview; repeated wizard footer removed, support links retained in existing menu.
+
+BLOCKED: The approved opposite-handle primary mug view and handle-facing white-gap inset require photography and corresponding calibration that are not present. Existing renderer only has a side-angle photograph, mirrored for the back. Prototype contains gray placeholders, not a source image/calibration. Existing front/back renderer, original artwork, and all print/manufacturing geometry are unchanged. Do not present this part as completed.
+
+Verification: 13 focused tests passed (5 presentation tests + 8 existing review/panorama/approval regressions). JavaScript syntax checks and git diff --check passed. Browser overflow/action checks: upload, landing, effects, products, cart at 390x844, 768x1024, 1024x768, 1440x900. No horizontal overflow; mobile content region ends at action-bar top, actions within viewport. Actual public catalog GET used for unsigned local landing/upload; later screen screenshots use the existing explicitly labeled local layout-review mode. No authenticated generation, approval, purchase or end-to-end claim. No new AI calls.
+
+Screenshots: .temp/mobile-styling-review/ (upload, landing, effects, products, cart at all four widths; effect-confirm, product-mug, details, creating, review at 390). viewport-checks.json records measured bounds. Fixture catalog availability/prices in layout-review screenshots are not live session pricing verification.
+
+Port fidelity:
+  Full source C:\Users\richh\Downloads\litenco-mobile-styling.html:1-6 -> docs\SURFACES\gift-shop\litenco-mobile-styling.html:1-6; 6 in / 6 out; byte-identical (SHA256 a7028537327ca6679253546aae04a0c48530bf4be00c9143ddd6e36ad2d3852c).
+  .frame: source line 2 -> public/gift-wizard/mobile-styling.next.css:4; 1 source fragment line / 1 destination line; byte-identical rule.
+  .heading: source line 2 -> public/gift-wizard/mobile-styling.next.css:5; 1 source fragment line / 1 destination line; byte-identical rule.
+  .sub: source line 2 -> public/gift-wizard/mobile-styling.next.css:6; 1 source fragment line / 1 destination line; byte-identical rule.
+  .ornament: source line 2 -> public/gift-wizard/mobile-styling.next.css:7; 1 source fragment line / 1 destination line; byte-identical rule.
+  .second: source line 2 -> public/gift-wizard/mobile-styling.next.css:8; 1 source fragment line / 1 destination line; byte-identical rule.
+  .center: source line 2 -> public/gift-wizard/mobile-styling.next.css:9; 1 source fragment line / 1 destination line; byte-identical rule.
+  .progress: source line 2 -> public/gift-wizard/mobile-styling.next.css:10; 1 source fragment line / 1 destination line; byte-identical rule.
+  .progress:before: source line 2 -> public/gift-wizard/mobile-styling.next.css:11; 1 source fragment line / 1 destination line; byte-identical rule.
+  .tabs2: source line 2 -> public/gift-wizard/mobile-styling.next.css:12; 1 source fragment line / 1 destination line; byte-identical rule.
+  .tabs2 span: source line 2 -> public/gift-wizard/mobile-styling.next.css:13; 1 source fragment line / 1 destination line; byte-identical rule.
+  .row: source line 2 -> public/gift-wizard/mobile-styling.next.css:14; 1 source fragment line / 1 destination line; byte-identical rule.
+  .versions: source line 2 -> public/gift-wizard/mobile-styling.next.css:15; 1 source fragment line / 1 destination line; byte-identical rule.
+  .notes: source line 2 -> public/gift-wizard/mobile-styling.next.css:16; 1 source fragment line / 1 destination line; byte-identical rule.
+  .receipt: source line 2 -> public/gift-wizard/mobile-styling.next.css:17; 1 source fragment line / 1 destination line; byte-identical rule.
+  .note: source line 2 -> public/gift-wizard/mobile-styling.next.css:18; 1 source fragment line / 1 destination line; byte-identical rule.
+
+Authorized bindings/deviations:
+- Specification 1/3/4/5/7: prototype CSS declarations bound to existing live selectors and responsive breakpoint; no prototype demo chrome, outer phone border or placeholder blocks copied into the customer journey.
+- Specification 1/3: source line 5 frame/heading/ornament/center/button structures use real uploaded/candidate image and existing handlers; file constraints retain real current upload limit instead of static placeholder text. Existing masthead logo/menu kept.
+- Specification 5: source line 5 tabs2 Mugs/Wall Art/Cards markup copied; accessible tab roles, selection state and keyboard events added to call existing product-selection handlers. No new catalog or pricing code. Placeholder VIEW 1/2/3 tiles omitted because no corresponding real additional product photographs are supplied.
+- Specification 3 and scope protection: analysis uses its actual loading state, not invented completed face/quality/artwork checks or a fabricated percentage. Progress presentation is indeterminate. Existing generating status/gears remain, without fabricated pipeline phases.
+- Specification 6: saved-version nodes move beneath preview, preserving identity and handlers. Requested new mug viewing angles blocked as stated above.
+- Specification 8: 390/768 use approved mobile presentation; existing desktop screen layouts remain at 1024/1440, except removal of repeated wizard footer. Mobile action bar participates in viewport layout so it cannot cover scrolling content. Effect-grid scroll restoration now targets that scrolling region.
+- Specification 2: hero asset bytes and existing CTA hit area unchanged. Existing resume action remains; secondary link uses user-supplied label Return to an Existing Gift. Existing support links moved into the existing global menu where necessary.
+
+No Production deployment, environment changes, database work, generation/prompt changes, price changes, approval/cart/checkout logic changes, or manufacturing changes in this task.
+
+Touched presentation/test file inventory (line counts, 2026-11-01):
+  public/gift-wizard.next.html: 49 lines
+  public/gift-wizard/wizard.next.ts: 1367 lines
+  public/gift-wizard/wizard.next.js: 3149 lines
+  public\gift-wizard\mobile-styling.next.css: 88 lines
+  public\gift-wizard\mobile-styling.next.js: 42 lines
+  public/gifts.next.html: 55 lines
+  public/gifts/gifts.next.css: 57 lines
+  public/shared-masthead.next.js: 59 lines
+  tools/gift-wizard/mobile-styling.next.test.ts: 40 lines

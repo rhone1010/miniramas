@@ -14,6 +14,7 @@ data.find(function(item){return item.label==='Account'}).items.forEach(function(
 var more=data.find(function(item){return item.label==='More'});
 more.items=[['About','/information.next.html?page=about&from='+series],['Help & Support','/help?from='+series],['Shipping & Delivery','/information.next.html?page=shipping&from='+series],['Returns & Refunds','/information.next.html?page=returns&from='+series],['AI Artwork & Likeness','/information.next.html?page=artwork&from='+series],['Contact & Support','/information.next.html?page=contact&from='+series],['Terms','/information.next.html?page=terms&from='+series],['Privacy','/information.next.html?page=privacy&from='+series],['Cookie Preferences',null,'cookies'],['Accessibility','/information.next.html?page=accessibility&from='+series],['Gallery','/gallery'],['Community','/community']];
 var giftOrigin=/^\/gift/.test(location.pathname),returnPath=new URLSearchParams(location.search).get('returnTo');
+if(giftOrigin){more.items.unshift(['How It Works','/help.html#questions'],['Pricing & Products','/gifts.next.html#gift-products']);}
 function localReturn(value){if(!value)return null;try{var u=new URL(value,location.origin);return u.origin===location.origin&&u.pathname.startsWith('/')?u.pathname+u.search+u.hash:null}catch(_){return null}}
 returnPath=localReturn(returnPath||'');
 var supportPage=/^\/(information|help)\.next\.html$/.test(location.pathname);
