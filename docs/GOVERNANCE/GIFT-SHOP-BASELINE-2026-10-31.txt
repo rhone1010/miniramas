@@ -1,0 +1,15 @@
+Approved Gift Shop baseline: 8a5a9272024cc74a7691f56984a942ce86d63c90
+Approved by Rich on 2026-10-31 (America/Los_Angeles): "ok record this as our updated baseline. nice job"
+Tag: gift-shop-baseline-2026-10-31
+Protected Preview: https://miniramas-a6cbk9kvm-litenco.vercel.app
+
+This supersedes GIFT-SHOP-BASELINE-2026-10-30.txt as the approved baseline and earliest restoration point for subsequent Gift Shop work. Preserve the improvements in this commit; do not restore older implementations wholesale. Earlier tags remain historical records only.
+
+Includes the mobile journey, CC backend integration and holiday pricing through d1d96193, and the exhausted-allowance fix in 8a5a9272. An exhausted photo allowance returns to the configured product and existing Six More / $2.99 action rather than displaying a crafting animation for a job that did not start.
+
+Verification limits retained:
+- Focused fix tests: 23 passed; deployed wizard bytes matched the committed file.
+- Protected Preview uses Stripe test mode and Prodigi sandbox. Preview shares the Supabase project labelled Production; no database or Production setting was changed by this baseline record.
+- Migrations 059–061 were reported installed by Rich. The existing Print webhook was reported disabled by the runtime readiness check; payment-completion verification remains pending.
+- User account exemption currently covers photo analysis, not the separate artwork-generation allowance.
+- This baseline approval does not assert that every authenticated journey has passed end-to-end verification, and does not authorize Production deployment or manufacturing orders.
