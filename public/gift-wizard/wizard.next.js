@@ -1,3 +1,4 @@
+import { giftProgress, giftContextTitle, mountGiftProgress, savedGiftContext } from './gift-progress.next.js';
 import { styleGiftMobile } from './mobile-styling.next.js';
 import { isMugSingleLayout } from './backend-contracts/print/production-profiles.js';
 import { frameColors, frameFinishes } from './frame-finishes.next.js';
@@ -106,13 +107,11 @@ function primary(label, fn, disabled = false) { const body = document.createElem
 function secondary(id, label) { return '<button id="' + id + '" class="secondary">' + label + '</button>'; }
 function photo(url, alt, cls = 'photo') { return '<img class="' + cls + '" src="' + esc(url) + '" alt="' + esc(alt) + '">'; }
 function field(id, label, value, attrs = '') { return '<label class="field"><span>' + label + '</span><input id="' + id + '" value="' + esc(value) + '" ' + attrs + '></label>'; }
-function thumb(id) {
-    const series = session.source?.series || fixtureSeries;
+function thumb(id, series = session.source?.series || fixtureSeries, gender = live?.session?.source.subjectGender || photoDraft?.gender) {
     if (series === 'groups')
         return '/previews/groups/groups_' + id + '.jpg';
     const library = manifest?.[series], x = library?.effects?.[id];
     // Only CC's authenticated subject analysis selects a live gender variant.
-    const gender = live?.session?.source.subjectGender || photoDraft?.gender;
     const subject = layoutReview ? (params.get('fixtureSubject') === 'woman' ? 'woman' : 'man') : gender === 'female' ? 'woman' : gender === 'male' ? 'man' : null;
     if (series === 'portraits' && !subject) {
         const neutral = originalPortraitManifest?.effects?.[id]?.neutral;
@@ -133,6 +132,7 @@ function confirmGiftExit(destination) {
     location.assign(destination);
 }
 function render() {
+    document.getElementById('gift-context')?.remove();
     document.getElementById('mobile-progress')?.remove();
     document.querySelector('.gift-mobile-action')?.remove();
     document.body.classList.remove('gift-receipt');
@@ -242,6 +242,7 @@ function render() {
         sharedStageLayout();
     if (mobileGift())
         adaptGiftMobile();
+    renderGiftContext();
     rememberView();
 }
 function renderMobileProgress() {
@@ -343,6 +344,15 @@ const mobileLayout = matchMedia('(max-width:1000px)');
 mobileLayout.addEventListener('change', () => { if (products.length)
     render(); });
 function mobileGift() { return mobileLayout.matches && pivotMode && !ownedStudio() && !(live?.session && purchased(live.session)) && !['entry', 'payment', 'complete', 'compositions'].includes(view); }
+function giftSeriesLabel(series) { return document.querySelector('.liten-masthead a[href="/' + series + '"]')?.textContent?.trim() || ''; }
+function renderGiftContext() {
+    const applicable = !ownedStudio() && !['entry', 'photo', 'effects', 'payment', 'complete'].includes(view) && (pivotMode || !!live?.session);
+    const effectId = session.effectIds[0] || live?.session?.generations?.effectId || live?.session?.batches.flatMap(b => b.previews).find(p => p.previewId === live?.session?.artworkPreviewId)?.effectId;
+    const effect = registry()?.effects.find(e => e.id === effectId);
+    mountGiftProgress(document.getElementById('mobile-progress') || document.querySelector('.progress'), applicable ? { photo: sourceURL, effectImage: effect ? thumb(effect.id) : null, seriesLabel: giftSeriesLabel(session.source?.series || ''), effectLabel: effect?.label } : null);
+    if (applicable)
+        fitStage();
+}
 function adaptGiftMobile() {
     if (!mobileGift())
         return;
@@ -387,6 +397,7 @@ function adaptGiftMobile() {
             $('primary').textContent = 'Proceed to Checkout';
     }
     styleGiftMobile({ view, analyzing: analyzingSource, photoUrl: analyzingSource ? analysisPhotoURL : sourceURL });
+    renderGiftContext();
     const action = $('primary') || $('screen').querySelector('[data-product-continue]');
     if (action) {
         document.querySelector('.gift-mobile-action')?.remove();
@@ -2231,9 +2242,10 @@ let entryGifts = [];
 let entrySignedIn = false, entryFailed = false;
 const paidGift = (s) => !!s.order.orderId && !['none', 'checkout_open', 'cancelled'].includes(s.order.state);
 function entryCard(g, paid) {
-    const d = g.detail, art = d?.generations?.items.filter(x => x.status === 'ready' && x.url).at(-1)?.url || d?.batches.flatMap(b => b.previews).find(p => p.previewId === d.artworkPreviewId)?.url;
-    const line = d?.lines[0], productId = line?.productId || d?.generations?.items.at(-1)?.productId, product = products.find(p => p.id === productId?.split(':')[0]);
-    return '<article class="gift-entry-card"><div class="gift-entry-images">' + (d?.source.photoUrl ? photo(d.source.photoUrl, 'Source photo') : '') + (art ? photo(art, 'Your artwork') : '') + (product ? photo(beautyPhoto(product), product.label) : '') + '</div><h3>' + esc(product?.label || g.series || 'Gift') + '</h3><p class="small">' + esc(g.createdAt ? new Date(g.createdAt).toLocaleDateString() : '') + (paid ? ' · ' + esc(d?.order.state.replace(/_/g, ' ') || '') : '') + '</p><div class="actions"><button type="button" data-resume-gift="' + esc(g.sessionId) + '">' + (paid ? 'View Gift' : 'Continue Gift') + '</button>' + (!paid && d ? '<button type="button" data-delete-gift="' + esc(g.sessionId) + '">Delete</button>' : '') + '</div></article>';
+    const d = g.detail, resume = readResume(), hint = resume?.sessionId === g.sessionId ? resume : null;
+    const context = savedGiftContext(d, products, registries, giftSeriesLabel, thumb, hint);
+    const product = context.product, updated = g.lastActivityAt || g.createdAt;
+    return '<article class="gift-entry-card">' + giftProgress({ ...context, productImage: product ? beautyPhoto(product) : null }, { product: true }) + '<h3>' + esc(giftContextTitle(context)) + '</h3>' + (product ? '<p>' + esc(product.label) + '</p>' : '') + '<p class="small">' + esc(updated ? new Date(updated).toLocaleDateString() : '') + (paid ? ' · ' + esc(d?.order.state.replace(/_/g, ' ') || '') : '') + '</p><div class="actions"><button type="button" data-resume-gift="' + esc(g.sessionId) + '">' + (paid ? 'View Gift' : 'Continue Gift') + '</button>' + (!paid && d ? '<button type="button" data-delete-gift="' + esc(g.sessionId) + '">Delete</button>' : '') + '</div></article>';
 }
 function renderEntry() {
     const account = params.get('account') === 'gifts';
@@ -2242,7 +2254,7 @@ function renderEntry() {
     $('screen').innerHTML = account ? '<h2>Paid Gifts</h2><div class="gift-entry-list">' + entryGifts.filter(g => g.detail && paidGift(g.detail)).map(g => entryCard(g, true)).join('') + '</div>' : '<div class="gift-entry-intro"><p class="eyebrow">A MORE MEANINGFUL GIFT</p><h2>Start a New Gift</h2><p>Turn a favorite photo into a gift they’ll treasure.</p>' + secondary('start-new-gift', 'Start a New Gift') + '</div>';
     if ($('start-new-gift'))
         $('start-new-gift').onclick = () => location.assign('/gift-wizard.next.html?newGift=1');
-    const drafts = entryGifts.filter(g => g.detail && !paidGift(g.detail));
+    const drafts = entryGifts.filter(g => g.detail && !paidGift(g.detail)).sort((a, b) => Date.parse(b.lastActivityAt || b.createdAt || '') - Date.parse(a.lastActivityAt || a.createdAt || ''));
     $('right').innerHTML = account ? '<h2>Your Account</h2><a class="entry-account" href="/account">Account</a><a class="entry-account" href="/gift-wizard.next.html">Previous Gifts in Progress</a>' : '<h2>Previous Gifts in Progress</h2>';
     const content = busy ? '<p role="status">Checking your account…</p>' : entryFailed ? secondary('retry-entry', 'Try again') : !entrySignedIn ? secondary('entry-signin', 'Sign in') : account ? '' : !drafts.length ? '<p>No gifts in progress.</p>' : '<div class="gift-entry-list">' + drafts.map(g => entryCard(g, false)).join('') + '</div>';
     $('right').insertAdjacentHTML('beforeend', content);

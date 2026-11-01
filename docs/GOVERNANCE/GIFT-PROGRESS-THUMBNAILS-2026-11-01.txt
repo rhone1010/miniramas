@@ -1,0 +1,24 @@
+Gift Shop progress thumbnails - 2026-11-01
+Baseline: 6b82acef. No Production deployment.
+
+Design authority: H:/temp/codex-clipboard-936f65da-ad4a-4ab8-b742-210d7b39d447.png and accompanying user instructions.
+Raster reference only; no source HTML/CSS block supplied for verbatim port. Existing markup, theme and handlers retained; new reusable presentation component explicitly requested.
+
+Shared 52px photo/effect thumbnails in a 76px strip below navigation on product selection, details, review, cart and applicable gift screens. Current sourceURL and effect registry determine context.
+Previous Gifts in Progress cards: Photo -> Effect -> Product, question marks for missing stages, registry labels, selected product, lastActivityAt date, existing Continue Gift and guarded Delete. Most recently updated first. Each card resolves its own series and gender; no active-session thumbnail fallback. Approved line generation takes precedence when identifying effect/product. Matching existing resume hint supplies a not-yet-generated product selection. No new session model or storage.
+The separate Christmas landing page is unchanged.
+
+Verification: 18 focused tests pass (5 new, 13 existing). JS syntax, generated-JS parity and CSS parsing pass.
+Browser: actual local wizard development flow at 390x844 and 768x1024; product selection/details, effect change Marionettes -> Nesting Dolls, stable source image, one 76px strip, no horizontal overflow, sticky action in viewport. Saved cards verified using the current entryCard function in a labeled local harness with photo-only, effect-selected and product-selected test records. No test records ship in the application.
+Screenshots: .temp/gift-progress-review/{products,details,saved-gifts}-{390,768}.png.
+
+Limitation: authenticated restore, approved-version restoration and deletion not browser tested in the local static environment. Existing restore and deletion handlers were not modified. This is not a claim of authenticated end-to-end verification.
+No AI calls, pricing, payments, checkout, migrations, database or Production changes.
+
+File inventory (path | lines | date):
+public/gift-wizard/gift-progress.next.js | 26 | 2026-11-01
+public/gift-wizard/gift-progress.next.css | 18 | 2026-11-01
+public/gift-wizard/wizard.next.ts | 1378 | 2026-11-01
+public/gift-wizard/wizard.next.js | 3161 | 2026-11-01
+public/gift-wizard.next.html | 50 | 2026-11-01
+tools/gift-wizard/gift-progress.next.test.ts | 45 | 2026-11-01

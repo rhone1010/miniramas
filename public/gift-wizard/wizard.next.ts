@@ -1,3 +1,4 @@
+import {giftProgress,giftContextTitle,mountGiftProgress,savedGiftContext} from './gift-progress.next.js';
 import {styleGiftMobile} from './mobile-styling.next.js';
 import {isMugSingleLayout} from './backend-contracts/print/production-profiles.js';
 import {frameColors,frameFinishes} from './frame-finishes.next.js';
@@ -63,12 +64,10 @@ function primary(label:string,fn:()=>void,disabled=false){const body=document.cr
 function secondary(id:string,label:string){return '<button id="'+id+'" class="secondary">'+label+'</button>'}
 function photo(url:string,alt:string,cls='photo'){return '<img class="'+cls+'" src="'+esc(url)+'" alt="'+esc(alt)+'">'}
 function field(id:string,label:string,value:string,attrs=''){return '<label class="field"><span>'+label+'</span><input id="'+id+'" value="'+esc(value)+'" '+attrs+'></label>'}
-function thumb(id:string){
- const series=session.source?.series||fixtureSeries;
+function thumb(id:string,series:Series=session.source?.series||fixtureSeries,gender:string|null|undefined=live?.session?.source.subjectGender||photoDraft?.gender){
  if(series==='groups')return '/previews/groups/groups_'+id+'.jpg';
  const library=manifest?.[series],x=library?.effects?.[id];
  // Only CC's authenticated subject analysis selects a live gender variant.
- const gender=live?.session?.source.subjectGender||photoDraft?.gender;
  const subject=layoutReview?(params.get('fixtureSubject')==='woman'?'woman':'man'):gender==='female'?'woman':gender==='male'?'man':null;
  if(series==='portraits'&&!subject){const neutral=originalPortraitManifest?.effects?.[id]?.neutral;return neutral?originalPortraitManifest.base+id+'/'+neutral:'';}
  const f=(series==='portraits'?x?.[subject!]:x?.neutral)||x?.neutral||x?.man||x?.woman||x?.all?.[0];
@@ -80,6 +79,7 @@ function confirmGiftExit(destination:string){
  rememberView();location.assign(destination);
 }
 function render(){
+ document.getElementById('gift-context')?.remove();
  document.getElementById('mobile-progress')?.remove();
  document.querySelector('.gift-mobile-action')?.remove();
  document.body.classList.remove('gift-receipt');
@@ -109,6 +109,7 @@ function render(){
  document.querySelector<HTMLElement>('.progress')!.hidden=view==='entry';if($('mobile-progress'))$('mobile-progress').hidden=view==='entry';
  if((pivotMode||view==='effects')&&!document.body.classList.contains('gift-receipt'))sharedStageLayout();
  if(mobileGift())adaptGiftMobile();
+ renderGiftContext();
  rememberView();
 }
 
@@ -150,6 +151,14 @@ let mobileActionObserver:ResizeObserver|undefined;
 const mobileLayout=matchMedia('(max-width:1000px)');
 mobileLayout.addEventListener('change',()=>{if(products.length)render()});
 function mobileGift(){return mobileLayout.matches&&pivotMode&&!ownedStudio()&&!(live?.session&&purchased(live.session))&&!['entry','payment','complete','compositions'].includes(view)}
+function giftSeriesLabel(series:string){return document.querySelector('.liten-masthead a[href="/'+series+'"]')?.textContent?.trim()||''}
+function renderGiftContext(){
+ const applicable=!ownedStudio()&&!['entry','photo','effects','payment','complete'].includes(view)&&(pivotMode||!!live?.session);
+ const effectId=session.effectIds[0]||live?.session?.generations?.effectId||live?.session?.batches.flatMap(b=>b.previews).find(p=>p.previewId===live?.session?.artworkPreviewId)?.effectId;
+ const effect=registry()?.effects.find(e=>e.id===effectId);
+ mountGiftProgress(document.getElementById('mobile-progress')||document.querySelector('.progress'),applicable?{photo:sourceURL,effectImage:effect?thumb(effect.id):null,seriesLabel:giftSeriesLabel(session.source?.series||''),effectLabel:effect?.label}:null);
+ if(applicable)fitStage();
+}
 function adaptGiftMobile(){
  if(!mobileGift())return;
  document.body.classList.add('gift-mobile');
@@ -164,6 +173,7 @@ function adaptGiftMobile(){
  if(['effects','products','configuration'].includes(view))$('right').hidden=true;
  if(view==='cart'){const inspection=$('right').querySelector('.cart-inspection');if(inspection)inspection.remove();$('right').hidden=true;if($('primary'))$('primary').textContent='Proceed to Checkout'}
  styleGiftMobile({view,analyzing:analyzingSource,photoUrl:analyzingSource?analysisPhotoURL:sourceURL});
+ renderGiftContext();
  const action=$('primary')||$('screen').querySelector<HTMLButtonElement>('[data-product-continue]');
  if(action){document.querySelector('.gift-mobile-action')?.remove();const bar=document.createElement('div');bar.className='mobile-bottom-action gift-mobile-action';bar.append(action);document.body.append(bar);}
 }
@@ -960,20 +970,21 @@ function restoreView(s:SessionView){
 window.addEventListener('pagehide',()=>{rememberView();clearTimeout(generationTimer);clearTimeout(productGenerationTimer)});
 window.addEventListener('pageshow',e=>{if(e.persisted&&serverMode){view='payment';void retryRestoration()}});
 let live=serverMode&&params.get('sessionId')?new LiveGift(new GiftBackend((url,init)=>fetch(url,init)),params.get('sessionId')!):null;
-let entryGifts:Array<{sessionId:string;series:string|null;createdAt?:string;detail?:SessionView}>=[];
+let entryGifts:Array<{sessionId:string;series:string|null;createdAt?:string;lastActivityAt?:string;detail?:SessionView}>=[];
 let entrySignedIn=false,entryFailed=false;
 const paidGift=(s:SessionView)=>!!s.order.orderId&&!['none','checkout_open','cancelled'].includes(s.order.state);
 function entryCard(g:typeof entryGifts[number],paid:boolean){
- const d=g.detail,art=d?.generations?.items.filter(x=>x.status==='ready'&&x.url).at(-1)?.url||d?.batches.flatMap(b=>b.previews).find(p=>p.previewId===d.artworkPreviewId)?.url;
- const line=d?.lines[0],productId=line?.productId||d?.generations?.items.at(-1)?.productId,product=products.find(p=>p.id===productId?.split(':')[0]);
- return '<article class="gift-entry-card"><div class="gift-entry-images">'+(d?.source.photoUrl?photo(d.source.photoUrl,'Source photo'):'')+(art?photo(art,'Your artwork'):'')+(product?photo(beautyPhoto(product),product.label):'')+'</div><h3>'+esc(product?.label||g.series||'Gift')+'</h3><p class="small">'+esc(g.createdAt?new Date(g.createdAt).toLocaleDateString():'')+(paid?' · '+esc(d?.order.state.replace(/_/g,' ')||''):'')+'</p><div class="actions"><button type="button" data-resume-gift="'+esc(g.sessionId)+'">'+(paid?'View Gift':'Continue Gift')+'</button>'+(!paid&&d?'<button type="button" data-delete-gift="'+esc(g.sessionId)+'">Delete</button>':'')+'</div></article>';
+ const d=g.detail,resume=readResume(),hint=resume?.sessionId===g.sessionId?resume:null;
+ const context=savedGiftContext(d,products,registries,giftSeriesLabel,thumb,hint);
+ const product=context.product,updated=g.lastActivityAt||g.createdAt;
+ return '<article class="gift-entry-card">'+giftProgress({...context,productImage:product?beautyPhoto(product):null},{product:true})+'<h3>'+esc(giftContextTitle(context))+'</h3>'+(product?'<p>'+esc(product.label)+'</p>':'')+'<p class="small">'+esc(updated?new Date(updated).toLocaleDateString():'')+(paid?' · '+esc(d?.order.state.replace(/_/g,' ')||''):'')+'</p><div class="actions"><button type="button" data-resume-gift="'+esc(g.sessionId)+'">'+(paid?'View Gift':'Continue Gift')+'</button>'+(!paid&&d?'<button type="button" data-delete-gift="'+esc(g.sessionId)+'">Delete</button>':'')+'</div></article>';
 }
 function renderEntry(){
  const account=params.get('account')==='gifts';
  rail(account?'Your<br>Account':'Your<br>Gift','');$('back').hidden=true;
  $('screen').innerHTML=account?'<h2>Paid Gifts</h2><div class="gift-entry-list">'+entryGifts.filter(g=>g.detail&&paidGift(g.detail)).map(g=>entryCard(g,true)).join('')+'</div>':'<div class="gift-entry-intro"><p class="eyebrow">A MORE MEANINGFUL GIFT</p><h2>Start a New Gift</h2><p>Turn a favorite photo into a gift they’ll treasure.</p>'+secondary('start-new-gift','Start a New Gift')+'</div>';
  if($('start-new-gift'))$('start-new-gift').onclick=()=>location.assign('/gift-wizard.next.html?newGift=1');
- const drafts=entryGifts.filter(g=>g.detail&&!paidGift(g.detail));
+ const drafts=entryGifts.filter(g=>g.detail&&!paidGift(g.detail)).sort((a,b)=>Date.parse(b.lastActivityAt||b.createdAt||'')-Date.parse(a.lastActivityAt||a.createdAt||''));
  $('right').innerHTML=account?'<h2>Your Account</h2><a class="entry-account" href="/account">Account</a><a class="entry-account" href="/gift-wizard.next.html">Previous Gifts in Progress</a>':'<h2>Previous Gifts in Progress</h2>';
  const content=busy?'<p role="status">Checking your account…</p>':entryFailed?secondary('retry-entry','Try again'):!entrySignedIn?secondary('entry-signin','Sign in'):account?'':!drafts.length?'<p>No gifts in progress.</p>':'<div class="gift-entry-list">'+drafts.map(g=>entryCard(g,false)).join('')+'</div>';
  $('right').insertAdjacentHTML('beforeend',content);
