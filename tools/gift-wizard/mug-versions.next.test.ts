@@ -20,7 +20,7 @@ function setup(initial=1){
  c.live.api.generateProduct=async(_id:string,body:any)=>{requests.push(body);if(c.failNext){c.failNext=false;throw Error('network_failure')}let g=keys.get(body.idempotencyKey);if(!g){assert(s.generations.items.length<3);g=ready('g'+(s.generations.items.length+1));keys.set(body.idempotencyKey,g);s.generations.items.push(g);sync()}if(c.loseResponse){c.loseResponse=false;throw Error('network_failure')}return {generation:g,session:s}};
  c.live.api.chooseEffect=async()=>{requests.push({effect:true});return s};
  c.live.api.addGenerationToCart=async(_id:string,gid:string,body:any)=>{requests.push({gid,...body});c.session.lines=[{id:'line',productId:'mug',size:'11oz',generationId:gid}];return {session:s}};
- vm.createContext(c);vm.runInContext(ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,c);
+ c.mobileGift=()=>false;c.mobileLayout={matches:false};vm.createContext(c);vm.runInContext(ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,c);
  return {c,s,requests,storage,document,dom};
 }
 test('effect selection does not generate; an explicit product request generates exactly one panorama',async()=>{
@@ -72,7 +72,7 @@ test('mobile progress goes from the shared review to checkout without a second a
 test('Gift mug display output is capped at 1200 without enlarging, while existing callers keep their dimensions',async()=>{
  const js=fs.readFileSync('public/gift-wizard/mug-beauty.next.js','utf8'),ast=ts.createSourceFile('mug.js',js,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
  const output=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='output')!.getText(ast);
- const c:any={ImageData:class{constructor(..._args:any[]){}},URL:{createObjectURL:(blob:any)=>blob.width+'x'+blob.height},document:{createElement:()=>{const canvas:any={width:0,height:0,getContext:()=>({putImageData(){},drawImage(){}}),toBlob:(fn:any)=>fn(canvas)};return canvas}}};vm.createContext(c);vm.runInContext(output,c);
+ const c:any={ImageData:class{constructor(..._args:any[]){}},URL:{createObjectURL:(blob:any)=>blob.width+'x'+blob.height},document:{createElement:()=>{const canvas:any={width:0,height:0,getContext:()=>({putImageData(){},drawImage(){}}),toBlob:(fn:any)=>fn(canvas)};return canvas}}};c.mobileGift=()=>false;c.mobileLayout={matches:false};vm.createContext(c);vm.runInContext(output,c);
  assert.equal(await c.output(new Uint8ClampedArray(),2048,2048,1200),'1200x1200');assert.equal(await c.output(new Uint8ClampedArray(),1335,555,1200),'1200x499');assert.equal(await c.output(new Uint8ClampedArray(),640,320,1200),'640x320');assert.equal(await c.output(new Uint8ClampedArray(),2048,2048),'2048x2048');
 });
 
