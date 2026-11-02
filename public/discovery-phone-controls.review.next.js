@@ -4,7 +4,7 @@
 const phone=matchMedia('(max-width:767px)'),groups=!!document.getElementById('workshop');
 const $=s=>document.querySelector(s);
 function toggle(el,c,on){if(el.classList.contains(c)!==on)el.classList.toggle(c,on);}
-function state(){if(document.body.classList.contains('is-review')||document.body.classList.contains('is-format'))return null;if(groups)return window.PhoneGroupsState?.();if(typeof SELECTED==='undefined')return null;const n=SELECTED.length;return {n,sizes:VALID_SIZES,price:sizeInfo(n).price,unlocks:INCLUDED_UNLOCKS_BY_SIZE[n],stage:document.body.classList.contains('is-format')?'format':document.body.classList.contains('is-review')?'review':'discovery'};}
+function state(){if(groups)return window.PhoneGroupsState?.();if(typeof SELECTED==='undefined')return null;const n=SELECTED.length;return {n,sizes:VALID_SIZES,price:sizeInfo(n).price,unlocks:INCLUDED_UNLOCKS_BY_SIZE[n],stage:document.body.classList.contains('is-format')?'format':document.body.classList.contains('is-review')?'review':'discovery'};}
 function click(sel){$(sel)?.click();}
 const dock=document.createElement('nav');dock.className='phone-dock';dock.setAttribute('aria-label','Creation actions');
 dock.innerHTML='<div class="phone-utility"><button type="button" class="uxphone-back" aria-label="Back">←</button><button type="button" class="phone-curator">Curator</button></div><button type="button" class="phone-progress" aria-label="Collection package"><span class="phone-steps"></span><span class="phone-count"></span><span class="phone-disclosure" aria-hidden="true">⌃</span></button><button type="button" class="phone-forward">Review</button>';
