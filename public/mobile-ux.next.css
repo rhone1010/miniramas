@@ -221,3 +221,30 @@
  body.creation-mobile-corrected.rail-open #discoveryRail.is-sheet,body.creation-mobile-corrected.ux-groups-curator:has(#workshop) .room--curator{top:var(--groups-masthead-bottom,64px)!important;bottom:0!important;height:auto!important;max-height:none!important;border-radius:0!important;overflow-y:auto!important}
  body.creation-mobile-corrected #curSlot .cur-slot-s{display:block!important}
 }
+/* Creation cards use the approved light outline, never drop shadows. */
+@media(max-width:1024px){
+ body.creation-mobile-corrected :is(.card,.silo-card,.photo-stamp,.creation-series-card,.silo-card__add,button){box-shadow:none!important;filter:none!important;border:1px solid var(--gold-soft)!important}
+ body.creation-mobile-corrected :is(.card,.silo-card,button)::before,body.creation-mobile-corrected :is(.card,.silo-card,button)::after{box-shadow:none!important;filter:none!important}
+ body.creation-mobile-corrected :is(#discoveryRail,.room--curator){box-shadow:none!important}
+}
+@media(min-width:768px) and (max-width:1024px){
+ body.creation-mobile-corrected:has(#workshop){padding-bottom:80px;box-sizing:border-box}
+ body.creation-mobile-corrected:has(#workshop) .rooms{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin:0!important;padding:16px!important;box-sizing:border-box}
+ body.creation-mobile-corrected:has(#workshop) .room--curator{display:none!important}
+ body.creation-mobile-corrected:has(#workshop) .room--workshop{width:100%!important;min-width:0!important}
+ body.creation-mobile-corrected #workshop{width:100%!important;max-width:none!important;height:calc(100dvh - 176px)!important;min-height:0!important;box-sizing:border-box}
+ body.creation-mobile-corrected #deck{min-height:0!important;overflow-y:auto!important;padding:12px!important}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;height:auto!important;align-content:start!important}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor .silo-card{position:relative!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;transform:none!important;overflow:hidden!important;background:var(--vellum)!important}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor .silo-card__image{position:static!important;display:block;width:100%!important;height:auto!important;aspect-ratio:1;object-fit:cover}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor .silo-card__content{position:static!important;inset:auto!important;padding:12px!important;min-height:44px;box-sizing:border-box}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor .silo-card__title{font:400 22px/1.2 var(--serif)!important;color:var(--ink)!important;text-shadow:none!important;margin:0!important}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor .silo-card__overlay{display:none!important}
+ body.creation-mobile-corrected:not(.groups-cart) #effectFloor .silo-card__add{top:8px!important;right:8px!important;bottom:auto!important;width:44px!important;height:44px!important;transform:none!important}
+ body.creation-mobile-corrected:has(#workshop) #lgTray{display:flex!important;position:fixed!important;inset:auto 0 0!important;width:100%!important;box-sizing:border-box;z-index:1000}
+ body.creation-mobile-corrected.ux-groups-curator:has(#workshop) .room--curator{display:block!important;position:fixed!important;inset:var(--groups-masthead-bottom,64px) 0 0!important;z-index:20000;height:auto!important;max-height:none!important;margin:0!important;padding:16px!important;overflow-y:auto!important;background:var(--vellum)!important}
+ body.creation-mobile-corrected.ux-groups-curator #cur{max-width:560px;margin:auto;height:auto!important}
+ body.creation-mobile-corrected.groups-cart .ux-groups-dock{display:grid;grid-template-columns:54px 80px minmax(0,1fr);gap:12px;position:fixed;inset:auto 0 0;z-index:1100;padding:12px;background:var(--vellum)}
+ body.creation-mobile-corrected.groups-cart .ux-groups-dock button{min-height:44px;font:400 22px var(--serif)}
+ body.creation-mobile-corrected.groups-cart #lgTray{display:none!important}
+}
