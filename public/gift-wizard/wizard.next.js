@@ -167,6 +167,7 @@ function render() {
     }
     $('left').hidden = false;
     $('right').hidden = false;
+    document.body.classList.toggle('collection-preview', ownedStudio());
     $('error').hidden = true;
     $('error').textContent = '';
     $('status').textContent = layoutReview ? 'Layout review · sample artwork · no payment or order' : '';
@@ -1450,6 +1451,8 @@ function ownedCompositionPicture(l) {
         return serverMockup(l);
     const source = beauty?.sceneId ? beautySource(beauty) : null, key = 'owned:' + c.compositionId + ':' + (l.frameColor || '') + ':' + (source || '');
     if (p.id === 'mug') {
+        if (m?.mugViews)
+            return mugReview({ front: m.mugViews.front, back: m.mugViews.back, wrap: m.url, approved: true });
         if (!m || m.renderer !== 'artwork' || Math.abs(m.width / m.height - 2670 / 1110) > .02)
             return serverMockup(l);
         if (mugPictures.has(key))
@@ -1726,9 +1729,10 @@ function renderPivotProducts() {
     mountStudio($('screen'), { products: choices, state: studioState, productContinue: true, singleDetails: mobileGift(), onDrawStart: () => { if (mobileGift()) {
             document.querySelector('.gift-mobile-action')?.remove();
             $('mobile-progress')?.remove();
-        } }, onDraw: () => { if (mobileGift())
+        } }, onDraw: () => { if (ownedStudio() && studioState.step === 'product' && favorite())
+            $('right').innerHTML = photo(asset(favorite().url), favorite().label, 'gift-feature-image'); if (mobileGift())
             requestAnimationFrame(() => { sharedStageLayout(); adaptGiftMobile(); }); }, navigationHost: $('left'), configurationHost: mobileGift() ? undefined : $('right'),
-        sizeHeading: mobileGift() ? 'Size' : 'Choose a Size to Continue', requireSizeClick: true, showCatalogAspect: p => p.id !== 'mug', detailsIntroHtml: (p, o) => mobileGift() ? '' : '<h3>Your Product</h3>' + (o.familyNote ? '<div class="product-guidance"><p>' + esc(p.id === 'mug' ? o.familyNote.replace(' with a full image wrap', '') : o.familyNote) + '</p></div>' : ''), detailsHtml: (p, o) => detailPhotograph(p, o), configurationHtml: (p, o) => mugConfiguration(p) + frameConfiguration(p, o), onConfiguration: color => { if (color.startsWith('mug:')) {
+        sizeHeading: mobileGift() ? 'Size' : 'Choose a Size to Continue', requireSizeClick: true, showCatalogAspect: p => p.id !== 'mug', detailsIntroHtml: (p, o) => mobileGift() ? '' : '<h3>Your Product</h3>' + (o.familyNote ? '<div class="product-guidance"><p>' + esc(p.id === 'mug' ? o.familyNote.replace(' with a full image wrap', '') : o.familyNote) + '</p></div>' : ''), detailsHtml: (p, o) => ownedStudio() && favorite() ? photo(asset(favorite().url), favorite().label, 'gift-feature-image') : detailPhotograph(p, o), configurationHtml: (p, o) => mugConfiguration(p) + frameConfiguration(p, o), onConfiguration: color => { if (color.startsWith('mug:')) {
             const composition = color.slice(4);
             if (mugOptions().some(o => o.supported && o.composition === composition)) {
                 try {
@@ -2521,7 +2525,7 @@ function renderReceipt(s) {
         el.setAttribute('aria-current', 'step'); });
     $('workspace').style.setProperty('--stage-height', Math.max(360, innerHeight - $('workspace').getBoundingClientRect().top) + 'px');
     const addressLines = ['name', 'line1', 'line2', 'city', 'state', 'postcode', 'countryCode'].map(k => address[k]).filter(v => typeof v === 'string' && v);
-    $('screen').innerHTML = '<div class="receipt-heading"><span class="receipt-check" aria-hidden="true">✓</span><div><h1>Thank you' + (name ? ', ' + esc(name) : '') + '!</h1><h2>Your order has been placed.</h2></div><div class="receipt-reference">' + (s.order.orderId ? 'Order #' + esc(s.order.orderId) : '') + (receipt ? '<br>' + esc(new Date(receipt.paidAt).toLocaleString()) : '') + '</div></div><section class="receipt-next"><h2>What happens next?</h2><div class="receipt-steps"><div><h3>1 · We prepare your artwork</h3></div><div><h3>2 · Your order goes to production</h3>' + (s.order.state === 'awaiting_artwork' ? '<p>After final approval</p>' : '') + '</div><div><h3>3 · We’ll ship it to you</h3></div></div></section><section class="receipt-details">' + (addressLines.length ? '<div><h2>Shipping Address</h2><p>' + addressLines.map(v => esc(String(v))).join('<br>') + '</p></div>' : '') + (receipt?.shippingMethod ? '<div><h2>Shipping Method</h2><p>' + esc(receipt.shippingMethod) + '</p></div>' : '') + '</section><div class="actions"><button id="receipt-shop" class="primary">Continue Shopping →</button><button id="receipt-orders">View My Orders</button></div>';
+    $('screen').innerHTML = '<div class="receipt-heading"><span class="receipt-check" aria-hidden="true">✓</span><div><h1>Thank you' + (name ? ', ' + esc(name) : '') + '!</h1><h2>Your order has been placed.</h2></div><div class="receipt-reference">' + (s.order.orderId ? 'Order #' + esc(s.order.orderId) : '') + (receipt ? '<br>' + esc(new Date(receipt.paidAt).toLocaleString()) : '') + '</div></div><section class="receipt-next"><h2>What happens next?</h2><div class="receipt-steps"><div><h3>1 · We prepare your artwork</h3></div><div><h3>2 · Your order goes to production</h3></div><div><h3>3 · We’ll ship it to you</h3></div></div></section><section class="receipt-details">' + (addressLines.length ? '<div><h2>Shipping Address</h2><p>' + addressLines.map(v => esc(String(v))).join('<br>') + '</p></div>' : '') + (receipt?.shippingMethod ? '<div><h2>Shipping Method</h2><p>' + esc(receipt.shippingMethod) + '</p></div>' : '') + '</section><div class="actions"><button id="receipt-shop" class="primary">Continue Shopping →</button><button id="receipt-orders">View My Orders</button></div>';
     const items = receipt?.items, subtotal = items?.reduce((sum, i) => sum + i.retailCents * i.copies, 0);
     $('right').innerHTML = '<h2>Order Summary</h2>' + session.lines.map(l => { const { product: p, option: o } = giftOption(l, products); const paidItem = items?.find(item => item.sku === o.sku); return '<div class="receipt-item">' + (l.generationId ? generationLineImage(l) : photo(asset(p.image), p.label)) + '<div><h3>' + esc(p.label) + (paidItem ? ' · ' + money(paidItem.retailCents * l.copies) : '') + '</h3><p>' + esc(o.label) + '</p><p>' + esc(cartEffectLabel(l)) + '</p><p>Quantity: ' + l.copies + '</p></div></div>'; }).join('') + '<dl>' + (subtotal !== undefined ? '<dt>Subtotal</dt><dd>' + money(subtotal) + '</dd>' : '') + (receipt ? '<dt>Shipping</dt><dd>' + money(receipt.shippingCents) + '</dd>' : '') + (s.order.totalCents !== null ? '<dt>Total</dt><dd>' + money(s.order.totalCents) + '</dd>' : '') + '</dl><section class="receipt-help"><h2>Need Help?</h2><p>We’re here for you.</p><a href="/help.next.html">View FAQs</a><br><a href="/information.next.html?page=contact">Contact Support</a><br><a href="/information.next.html?page=returns">Returns &amp; Exchanges</a></section>';
     $('receipt-shop').onclick = () => location.assign('/gifts.next.html');

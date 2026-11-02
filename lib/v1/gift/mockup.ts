@@ -25,6 +25,8 @@ import { createHash } from 'node:crypto'
 import { limitedForPreview } from './preview-limits'
 import { logSceneDiagnostic, sceneErrorDiagnostic } from './scene-diagnostics'
 import sharp from 'sharp'
+import { photographicMugViews, MUG_PHOTOGRAPHY_REVISION } from './mug-photography'
+import { MUG, mugViewShift } from '../print/production-profiles'
 import { GiftError, owned, type GiftDeps } from './service'
 import { compositionFitsProduct } from './frozen'
 import { scopeOf } from './scope'
@@ -142,6 +144,10 @@ const storedOf = (c: CompositionRec): StoredMockup | null => {
   return m && typeof m.identityKey === 'string' && typeof m.path === 'string' ? m : null
 }
 const mockupPath = (sessionId: string, key: string) => `gift/${sessionId}/mockups/${key}.jpg`
+const mugPhotoPaths = (path: string, identity: string) => {
+  const key = sha(identity + MUG_PHOTOGRAPHY_REVISION), folder = path.slice(0, path.lastIndexOf('/') + 1)
+  return { front: `${folder}${key}-front.png`, back: `${folder}${key}-handle.png` }
+}
 
 /** Log the real cause of a mockup failure (server log only: never in the response, never any artwork, only the error text and ids). */
 function fail(stage: string, e: unknown, ctx: { templateId?: string; sku?: string; lineId?: string }): GiftError {
@@ -153,11 +159,11 @@ function fail(stage: string, e: unknown, ctx: { templateId?: string; sku?: strin
 /** Remove a composition's stored mockup file (best effort): used when a correction supersedes it. The rows are kept; the file is only a cache. */
 export async function removeMockupFile(deps: GiftDeps, c: CompositionRec): Promise<void> {
   const m = storedOf(c)
-  if (m) { try { await deps.storage.remove([m.path]) } catch { /* cleanup removes it with the session */ } }
+  if (m) { try { await deps.storage.remove([m.path, ...Object.values(mugPhotoPaths(m.path, m.identityKey))]) } catch { /* cleanup removes it with the session */ } }
 }
 
 /** Paths of every stored mockup of these compositions, for retention cleanup. */
-export const mockupPaths = (comps: CompositionRec[]): string[] => comps.flatMap(c => { const m = storedOf(c); return m ? [m.path] : [] })
+export const mockupPaths = (comps: CompositionRec[]): string[] => comps.flatMap(c => { const m = storedOf(c); return m ? [m.path, ...Object.values(mugPhotoPaths(m.path, m.identityKey))] : [] })
 
 /**
  * The mockup for one purchased line's current composition. 404 session_not_found for anyone else's session, 404 line_not_found for a
@@ -228,6 +234,22 @@ export async function getLineMockup(deps: GiftDeps, userId: string, sessionId: s
     const url = await deps.storage.signedUrl(path, MOCKUP_URL_SECONDS)
     return url ? { url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString() } : null
   }
+  // Collection mugs keep their existing print layout; only the display photography changes.
+  const withMugViews = async (v: MockupView): Promise<MockupView> => {
+    if (!rec.collection_preview_id || product.family !== 'mug') return v
+    const paths = mugPhotoPaths(mockupPath(rec.id, v.identityKey), v.identityKey)
+    const cached = await Promise.all([deps.storage.get(paths.front), deps.storage.get(paths.back)])
+    if (!cached[0] || !cached[1]) {
+      const source = clean ?? await deps.storage.get(comp.composed_path!)
+      if (!source) throw new GiftError('generation_unavailable')
+      const wrap = await mockupArtwork(source, product)
+      const views = await photographicMugViews(wrap, MOCKUP_MAX_EDGE, mugViewShift(MUG.mockupScale) / Math.round(MUG.wrap.w * MUG.mockupScale))
+      await Promise.all([deps.storage.put(paths.front, views.front, 'image/png'), deps.storage.put(paths.back, views.back, 'image/png')])
+    }
+    const [front, back] = await Promise.all([sign(paths.front), sign(paths.back)])
+    if (!front || !back) throw new GiftError('mockup_failed')
+    return { ...v, mugViews: { front: front.url, back: back.url, watermarked: false, urlExpiresAt: front.urlExpiresAt, revision: MUG_PHOTOGRAPHY_REVISION } }
+  }
   const hit = storedOf(comp)
   const viewOfHit = async (c: { templateId: string; templateRevision: string; identityKey: string }, h: StoredMockup): Promise<MockupView | null> => {
     const signed = await sign(h.path)
@@ -238,8 +260,8 @@ export async function getLineMockup(deps: GiftDeps, userId: string, sessionId: s
 
   // An unchanged identity re-signs the stored file and renders nothing. With a scene available only the scene's own identity counts: a calibrated file left by an earlier
   // scene failure is not served while the scene can be tried again.
-  if (hit && sceneCandView && hit.identityKey === sceneCandView.identityKey) { const v = await viewOfHit(sceneCandView, hit); if (v) return v }
-  if (hit && !sceneCandView && hit.identityKey === calibratedKey) { const v = await viewOfHit(calibratedView, hit); if (v) return v }
+  if (hit && sceneCandView && hit.identityKey === sceneCandView.identityKey) { const v = await viewOfHit(sceneCandView, hit); if (v) return withMugViews(v) }
+  if (hit && !sceneCandView && hit.identityKey === calibratedKey) { const v = await viewOfHit(calibratedView, hit); if (v) return withMugViews(v) }
 
   const artwork = clean ?? await deps.storage.get(comp.composed_path!)                       // CLEAN: memory only, handed to the renderer, never returned
   if (!artwork) throw new GiftError('generation_unavailable')
@@ -272,7 +294,7 @@ export async function getLineMockup(deps: GiftDeps, userId: string, sessionId: s
     }
   }
   if (!sceneRecord) {
-    if (hit && hit.identityKey === calibratedKey) { const v = await viewOfHit(calibratedView, hit); if (v) return v }
+    if (hit && hit.identityKey === calibratedKey) { const v = await viewOfHit(calibratedView, hit); if (v) return withMugViews(v) }
     if (!legacyCalibrated) {
       // No photograph truthfully shows this configuration: the composed artwork EXACTLY as it will be printed, in the product's shape, with no product imagery (reduced for display only).
       const flatPic = await mockupArtwork(artwork, product), png = await sharp(flatPic).resize(1254, 1254, { fit: 'inside', withoutEnlargement: true }).png().toBuffer(), pm = await sharp(png).metadata()
@@ -300,8 +322,8 @@ export async function getLineMockup(deps: GiftDeps, userId: string, sessionId: s
   // Only plan.mockup, plan.sceneRepresentation and the artwork hash are written: the composition's status, attempt, file, approval and corrections are never touched (a scene is technical, not a correction).
   const { sceneRepresentation: _previous, ...planRest } = comp.plan as Record<string, unknown>
   await deps.store.patchComposition(comp.id, { plan: { ...planRest, artworkSha256: sourceHash, mockup: stored, ...(sceneRecord ? { sceneRepresentation: sceneRecord } : {}) } })
-  if (hit && hit.path !== path) { try { await deps.storage.remove([hit.path]) } catch { /* cleanup removes it with the session */ } }
+  if (hit && hit.path !== path) { try { await deps.storage.remove([hit.path, ...Object.values(mugPhotoPaths(hit.path, hit.identityKey))]) } catch { /* cleanup removes it with the session */ } }
   const signed = await sign(path)
   if (!signed) throw fail('sign', new Error('signed_url_unavailable'), { templateId: used.templateId, sku: product.sku, lineId: line.line_id })
-  return { ...baseFor(used), ...signed, width: image.width, height: image.height, cached: false, crop: image.crop, renderer: stored.renderer, ...representationFields(stored.renderer ?? 'artwork'), scene: stored.scene ?? null, sceneRefusal: stored.renderer === 'scene' ? null : sceneRefusal }
+  return withMugViews({ ...baseFor(used), ...signed, width: image.width, height: image.height, cached: false, crop: image.crop, renderer: stored.renderer, ...representationFields(stored.renderer ?? 'artwork'), scene: stored.scene ?? null, sceneRefusal: stored.renderer === 'scene' ? null : sceneRefusal })
 }

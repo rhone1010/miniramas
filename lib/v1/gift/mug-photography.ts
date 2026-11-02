@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { mugSurface } from '../../../public/gift-wizard/mug-surface.next.js'
 
 export const MUG_PHOTOGRAPHY_REVISION = 'glossy-ceramic-proportional-2026-11-02-v3'
-export async function photographicMugViews(wrap: Buffer, maxEdge: number) {
+export async function photographicMugViews(wrap: Buffer, maxEdge: number, handleCenter = 1) {
   const photo = await sharp(await fs.readFile(path.join(process.cwd(), 'public/gift-wizard/beauty-scenes/mug/photographic/source.png'))).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const ink = await sharp(wrap).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   if (Math.abs(ink.info.width / ink.info.height / (2670 / 1110) - 1) > .003) throw new Error('mug_wrap_shape_mismatch')
@@ -31,7 +31,7 @@ export async function photographicMugViews(wrap: Buffer, maxEdge: number) {
     }
     // Looking toward the handle sees the two natural endpoints separated by white ceramic.
     // Periodic sampling is camera projection only: the input buffer is never rolled or edited.
-    const data = mugSurface({ base, mask, artworkMask, wrap: ink.data, width, height, wrapWidth: ink.info.width, wrapHeight: ink.info.height, geometry, centerX: handle ? 1 : .5, repeatWrap: handle, photographicLighting: true })
+    const data = mugSurface({ base, mask, artworkMask, wrap: ink.data, width, height, wrapWidth: ink.info.width, wrapHeight: ink.info.height, geometry, centerX: handle ? handleCenter : .5, repeatWrap: handle, photographicLighting: true })
     return sharp(Buffer.from(data), { raw: { width, height, channels: 4 } }).resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()
   }
   return { front: await view(80, 508, 89, 580, false), back: await view(650, 440, 658, 1082, true) }

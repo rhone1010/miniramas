@@ -826,3 +826,24 @@ describe('the refusal numbers travel with the mockup, and a compatible opening n
     expect((await getSessionView(r.deps, U1, sid)).compositions[0]).toMatchObject({ correctionsRemaining: 1, attempt: 1, status: 'ready' })
   })
 })
+
+
+describe('Collection mug photography', () => {
+  it('uses photographic views without changing the owned composition and reuses cached views', async () => {
+    const r = rig(), { sid } = await ready(r, [{ lineId: 'mug', productId: 'mug:11oz', copies: 1 }])
+    r.store.sessions.get(sid)!.collection_preview_id = 'owned-artwork'
+    const c = r.store.compositions[0], original = Buffer.from(r.files.get(c.composed_path!)!), originalStatus = c.status
+    const before = r.generate.mock.calls.length
+    const a = await getLineMockup(r.deps, U1, sid, 'mug')
+    expect(a.mugViews).toMatchObject({ watermarked: false })
+    const files = [...r.files.entries()].filter(([p]) => p.includes('-front.') || p.includes('-handle.'))
+    expect(files).toHaveLength(2)
+    for (const [,bytes] of files) expect((await sharp(bytes).metadata()).height).toBe(548)
+    const b = await getLineMockup(r.deps, U1, sid, 'mug')
+    expect(b.mugViews).toEqual(a.mugViews)
+    expect(b.cached).toBe(true)
+    expect(r.files.get(c.composed_path!)!.equals(original)).toBe(true)
+    expect(c.status).toBe(originalStatus)
+    expect(r.generate.mock.calls.length).toBe(before)
+  })
+})

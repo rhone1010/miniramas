@@ -426,6 +426,7 @@ export interface RefundRequestResponse { requestId: string; state: 'requested'; 
  * attempt, template revision or frozen product configuration changes. `url` is signed and expires at urlExpiresAt; call again to refresh it.
  */
 export interface MockupView {
+  mugViews?: { front: string; back: string; watermarked: false; urlExpiresAt: string; revision: string }
   contractVersion: 1
   sessionId: string
   lineId: string

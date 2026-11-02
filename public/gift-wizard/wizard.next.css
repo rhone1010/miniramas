@@ -615,3 +615,5 @@ body.gift-pivot:has(#screen) #left #back:disabled{display:inline-block}
 /* Approved large front with smaller handle-side inset; legacy layouts unchanged. */
 .gift-pivot #workspace #screen .mug-approved .mug-pair{grid-template-columns:minmax(0,1fr) minmax(0,.4fr);align-items:end;gap:0}
 .gift-pivot #workspace #screen .mug-approved .mug-pair figcaption{display:none}
+
+@media(min-width:1001px){body.collection-preview.gift-pivot:has(#screen[data-view="products"])[data-pivot-step="product"] #workspace{grid-template-columns:21fr minmax(0,48fr) minmax(0,31fr)}body.collection-preview.gift-pivot[data-pivot-step="product"]:has(#screen[data-view="products"]) #right{display:flex}body.collection-preview.gift-pivot:has(#screen[data-view="products"]) .studio-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
