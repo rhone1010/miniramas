@@ -566,6 +566,7 @@ function serverGenerationPicture(g:GenerationView,p:Product,o:CatalogOption,colo
  if(entry.failed)return failed();
  const v=entry.value;if(!v)return '<p role="status">Preparing product preview…</p>';
  if(v.status!=='ready')return '<p role="status">Not currently available</p>';
+ if(v.mugViews&&v.beautyInput){return completed(mugReview({front:v.mugViews.front,back:v.mugViews.back,wrap:v.beautyInput.url,approved:true}))}
  if(v.beauty?.sceneId){
   const source=beautySource(v.beauty),input=v.beautyInput,frame=v.beauty.frame,cacheKey=beautyCacheKey(key,v);
   if(!source||!input||input.kind!==v.beauty.input.kind||Math.abs(input.aspect/(input.width/input.height)-1)>.005||frame&&(frame.selected!==color||frame.recolor.toColor!==color||frame.recolor.mask!=='frame-mask.svg'||frame.recolor.folder!==v.beauty.folder||!frame.supported.includes(color!)))return failed();

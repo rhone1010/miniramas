@@ -15,9 +15,10 @@
 //
 // What this is NOT: a composition (none is created or stored), a production file, an approval, a correction, an order or a purchase authorization. It reads the favorite's stored
 // master in memory, shapes it to the product's picture shape ONLY by mirror-extension inside the 2% band (no outpaint, no generation, no crop, no stretch), hands that to the SAME
-// renderers the purchased-line mockup uses, watermarks the result (always: nothing here is paid) and stores ONLY that watermarked JPEG under gift/{session}/product-previews/
+// renderers the purchased-line mockup uses. Standalone artwork stays watermarked; centered mug photographs are resolution-limited unwatermarked composites stored under gift/{session}/product-previews/
 // (removed with the session). Scene projection stays separate from manufacturing geometry: the product's frozen-style geometry comes from the catalog, the scene only shows it.
 
+import { photographicMugViews, MUG_PHOTOGRAPHY_REVISION } from './mug-photography'
 import { createHash } from 'node:crypto'
 import { PREVIEW_MAX_PX } from './preview-limits'
 import sharp from 'sharp'
@@ -138,6 +139,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
     const composition = line ? (await deps.store.listCompositions(rec.id).catch(() => [])).filter(c => c.line_id === line.lineId && c.preview_id === rec.artwork_preview_id && (c.status === 'ready' || c.status === 'approved')).sort(byNewest)[0] ?? null : null
     mugLayout = legacyMugLayoutFor({ item: order && at >= 0 ? order.items[at] ?? null : null, composition })
   }
+  const photographicMug = !!generation && mugLayout === MUG_PANORAMA_CENTERED
   const wantsBeauty = !!generation || !!mugLayout                                         // the beauty input is the exact single-panel view: product-first requests, and legacy mugs in the single-panel layout
 
   // which renderer: the photographic scene when one truthfully shows this configuration, else the calibrated renderer (scenes.ts / mockup.ts decide, exactly as for a purchased line)
@@ -149,7 +151,7 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
   const calibratedRevision = legacyCalibrated && templateId ? await deps.mockup.revision(templateId) : 'artwork-v1'
   const useScene = !!(scenes && choice?.scene && sceneRevision)
   const identity = sha(JSON.stringify({
-    v: 1, contract: MOCKUP_CONTRACT_VERSION, ...(mugLayout ? { mugLayout } : {}), sessionId: rec.id, favoriteId: fav.id, generationSha256: generation?.sha256 ?? null, master: fav.master_path, sku: product.sku, productId: product.productId, finalPx: product.requirements.finalPx, picturePx: product.requirements.picturePx,
+    v: 1, ...(photographicMug ? { mugPhotography: MUG_PHOTOGRAPHY_REVISION } : {}), contract: MOCKUP_CONTRACT_VERSION, ...(mugLayout ? { mugLayout } : {}), sessionId: rec.id, favoriteId: fav.id, generationSha256: generation?.sha256 ?? null, master: fav.master_path, sku: product.sku, productId: product.productId, finalPx: product.requirements.finalPx, picturePx: product.requirements.picturePx,
     attributes: Object.fromEntries(Object.entries(product.attributes).sort()), renderer: useScene ? { scene: choice!.scene!.sceneId, revision: sceneRevision, representation: SCENE_REPRESENTATION_VERSION } : legacyCalibrated ? { template: templateId, revision: calibratedRevision } : { artwork: 'v1' }, variant: provisional ? 'provisional-contain-1:' + PROVISIONAL_SURROUND : 'watermarked',
   }))
   const path = `${STORAGE.productPreviewDir(rec.id)}${product.productId.replace(/[^\w-]/g, '_')}-${identity.slice(0, 16)}.jpg`
@@ -170,20 +172,36 @@ export async function getProductPreview(deps: GiftDeps, userId: string, sessionI
     const url = await deps.storage.signedUrl(inputPath, MOCKUP_URL_SECONDS); if (!url) return null
     return { kind: beauty.input.kind, url, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), width: w, height: h, aspect: beauty.input.aspect, ...(generation ? { generationId: generation.id, sha256: generation.sha256! } : { favoriteId: fav.id }), ...(product.family === 'mug' ? { placement: panorama ? mugPanoramaPlacement(isMugPanoramaLayout(mugLayout) ? mugLayout : MUG_PANORAMA_CENTERED) : mugSinglePanelPlacement(generation ? (compositionOfKey(product, generation.geometry_key) === 'landscape' ? 'landscape' : 'square') : 'square', isMugSingleLayout(mugLayout) ? mugLayout : MUG_SINGLE_PANEL_V2) } : {}) }
   }
-  const withBeauty = async (v: ProductPreviewView, input: { w: number; h: number } | null): Promise<ProductPreviewView> => (wantsBeauty ? { ...(v as any), beauty, beautyInput: input ? await signInput(input.w, input.h) : null } : v)
+  const mugPaths = { front: path.replace('.jpg', '-ceramic-front.png'), back: path.replace('.jpg', '-ceramic-handle.png') }
+  const signMugViews = async () => {
+    if (!photographicMug) return null
+    const [front, back] = await Promise.all([deps.storage.get(mugPaths.front), deps.storage.get(mugPaths.back)])
+    if (!front || !back) return null
+    const [frontUrl, backUrl] = await Promise.all([deps.storage.signedUrl(mugPaths.front, MOCKUP_URL_SECONDS), deps.storage.signedUrl(mugPaths.back, MOCKUP_URL_SECONDS)])
+    return frontUrl && backUrl ? { front: frontUrl, back: backUrl, watermarked: false as const, urlExpiresAt: new Date((deps.clock ?? Date.now)() + MOCKUP_URL_SECONDS * 1000).toISOString(), revision: MUG_PHOTOGRAPHY_REVISION } : null
+  }
+  const withBeauty = async (v: ProductPreviewView, input: { w: number; h: number } | null): Promise<ProductPreviewView> => {
+    const mugViews = await signMugViews()
+    if (photographicMug && !mugViews) throw new GiftError('mockup_failed')
+    return wantsBeauty ? { ...(v as any), beauty, beautyInput: input ? await signInput(input.w, input.h) : null, ...(mugViews ? { mugViews } : {}) } : v
+  }
   const hit = await sign()
   if (hit) {                                                                              // an unchanged identity re-signs the stored file and renders nothing
     const stored = await deps.storage.get(path)
     const m = stored ? await sharp(stored).metadata() : null
     const storedInput = wantsBeauty && beauty?.sceneId ? await deps.storage.get(inputPath) : null
     const im = storedInput ? await sharp(storedInput).metadata() : null
-    if (m?.width && m.height && (!wantsBeauty || !beauty?.sceneId || (im?.width && im.height))) return withBeauty(ready({ renderer: useScene ? 'scene' : legacyCalibrated ? 'calibrated' : 'artwork', sceneId: useScene ? choice!.scene!.sceneId : null, width: m.width, height: m.height, fit: useScene ? choice!.scene!.fit : 'exact', cached: true }, hit), im?.width && im.height ? { w: im.width, h: im.height } : null)
+    if ((!photographicMug || await signMugViews()) && m?.width && m.height && (!wantsBeauty || !beauty?.sceneId || (im?.width && im.height))) return withBeauty(ready({ renderer: useScene ? 'scene' : legacyCalibrated ? 'calibrated' : 'artwork', sceneId: useScene ? choice!.scene!.sceneId : null, width: m.width, height: m.height, fit: useScene ? choice!.scene!.fit : 'exact', cached: true }, hit), im?.width && im.height ? { w: im.width, h: im.height } : null)
   }
 
   const masterBytes = await deps.storage.get(fav.master_path)                             // CLEAN master: memory only, never returned, never stored next to the preview
   if (!masterBytes) throw new GiftError('generation_unavailable')
   const shaped = generation ? { picture: await sharp(masterBytes).png().toBuffer(), fit: 'exact' as const } : provisional ? { picture: (await containedPicture(masterBytes, product)).picture, fit: 'exact' as const } : await productShapedPicture(masterBytes, product)
   const flat = await mockupArtwork(shaped.picture, product, mugLayout ? { mugLayout } : {})
+  if (photographicMug) {
+    const views = await photographicMugViews(flat, MOCKUP_MAX_PX)
+    await Promise.all([deps.storage.put(mugPaths.front, views.front, 'image/png'), deps.storage.put(mugPaths.back, views.back, 'image/png')])
+  }
   let png: Buffer | null = null, width = 0, height = 0, renderer: 'scene' | 'calibrated' | 'artwork' = legacyCalibrated ? 'calibrated' : 'artwork', sceneId: string | null = null
   if (useScene) {
     let stage = 'scene_representation'

@@ -1,4 +1,4 @@
-// EVERYTHING A CUSTOMER SEES BEFORE PAYING is watermarked and resolution-limited; the clean artwork is private. One test per producer of a customer-facing picture, with LARGE clean inputs so a missing
+// Standalone artwork before payment is watermarked; photographed mug composites are the explicit exception. Artwork is and resolution-limited; the clean artwork is private. One test per producer of a customer-facing picture, with LARGE clean inputs so a missing
 // reduction shows: six-preview batches, My Collection previews, composition previews, product-first generations (large view and comparison picture), the personalized product preview (and the mug view), and an
 // unpaid line mockup. The watermark here is a stamp (a red square at the top-left) so "marked" is checked in the stored bytes, not assumed. The purchased line's clean mockup is the customer's own and is not reduced.
 
@@ -107,6 +107,14 @@ describe('product-first generations, the personalized product preview and the li
     const mv: any = await getProductPreview(r.gift, U1, sid, 'mug:11oz', { generationId: mug.generationId })
     expect(mv).toMatchObject({ status: 'ready', watermarked: true })
     if (mv.beautyInput) { const bi = file(r, mv.beautyInput.url); expect(await marked(bi)).toBe(true); expect(await sharp(bi).metadata()).toMatchObject({ width: 1335, height: 555 }) }          // coordinates of the existing mug renderer: the view is NOT reduced
+    expect(mv.mugViews).toMatchObject({ watermarked: false })
+    for (const url of [mv.mugViews.front, mv.mugViews.back]) {
+      const mugPhoto = file(r, url)
+      expect(await longEdge(mugPhoto)).toBeLessThanOrEqual(1200)
+      expect(await marked(mugPhoto)).toBe(false)
+    }
+    const cached: any = await getProductPreview(r.gift, U1, sid, 'mug:11oz', { generationId: mug.generationId })
+    expect(cached.cached).toBe(true); expect(cached.mugViews.front).toBe(mv.mugViews.front); expect(cached.mugViews.back).toBe(mv.mugViews.back)
     for (const f of [pv, mv]) noCleanPath(f)
     noCleanPath(await getSessionView(r.gift, U1, sid))
   })

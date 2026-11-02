@@ -478,8 +478,8 @@
     },
     {
       "path": "public/gift-wizard/mug-surface.next.js",
-      "bytes": 2322,
-      "sha256": "afd03963f1940a9c17ec36bb1b12c9a1b804720a922a70022cd7cb33f3a5424b"
+      "bytes": 3145,
+      "sha256": "9157a5d7aaf5e853fc33c24fed2f227aecdd723cd3e0a36ae63c29fb0ab81957"
     },
     {
       "path": "public/gift-wizard/beauty-scenes/mug/product_beauty_mug.jpeg",
@@ -495,6 +495,11 @@
       "path": "public/gift-wizard/beauty-scenes/mug/surface.next.json",
       "bytes": 489,
       "sha256": "1c6211f5b0e17d791a2389016f2639850fd59e0b894baf45fcc4ff452da9fc50"
+    },
+    {
+      "path": "public/gift-wizard/beauty-scenes/mug/photographic/source.png",
+      "bytes": 1335301,
+      "sha256": "85ba9f5774ddab0749cf526f0bd1382ea19529df18e392ea59226b453a934ef5"
     }
   ]
 }

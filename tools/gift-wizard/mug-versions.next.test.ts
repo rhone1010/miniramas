@@ -88,3 +88,13 @@ test('all review selection actions stay disabled through a pending generation',(
  assert.equal((document.getElementById('primary') as HTMLButtonElement).disabled,true);
  dom.window.close();
 });
+test('photographic mug review uses server composites and protected wrap without client recomposition',async()=>{
+ const names=['serverGenerationPicture','generationPreviewKey','beautyCacheKey'];
+ const fns=tree.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name!.text)).map(n=>n.getText(tree)).join('\n');
+ const g={generationId:'g',sha256:'hash'},p={id:'mug',label:'Mug'},o={size:'11oz',sku:'GLOBAL-MUG-W',label:'11oz'};
+ const input={generationId:'g',sha256:'hash',kind:'mug_full_wrap_view',url:'https://test.invalid/protected-panorama',urlExpiresAt:'2099-01-01',width:1335,height:555,aspect:1335/555,placement:{layout:'mug_panorama_21x9',pictureCenterFileX:2069,rollPx:734,viewRectPx:{x:0,y:0,w:1335,h:555}}};
+ const value={status:'ready',sku:o.sku,urlExpiresAt:'2099-01-01',beautyInput:input,beauty:{sceneId:'mug',input:{kind:input.kind}},mugViews:{front:'photo-front',back:'photo-handle',watermarked:false}};
+ const calls:any[]=[];const context:any={Date,GiftApiError:Error,live:{id:'project',session:{artworkPreviewId:'anchor'},api:{productPreview:async(...args:any[])=>{calls.push(args);return value}}},selectedFinish:()=>undefined,completedGenerationPictures:new Map(),productPreviews:new Map(),scenePictures:new Map(),mugPictures:new Map(),sceneFailures:new Set(),scenePending:new Set(),beautySource:()=>'/existing-mug-photo',isMugSingleLayout:()=>false,mugBeautyViews:async(url:string,maxEdge:number)=>{calls.push({url,maxEdge});return {front:'front',back:'back',wrap:'panorama'}},mugReview:(views:any)=>JSON.stringify(views),view:'generation',render:()=>{},photo:(url:string)=>url,esc:String};
+ vm.createContext(context);vm.runInContext(ts.transpileModule(fns,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,context);
+ context.serverGenerationPicture(g,p,o);await new Promise(r=>setImmediate(r));context.serverGenerationPicture(g,p,o);await new Promise(r=>setImmediate(r));assert.equal(context.serverGenerationPicture(g,p,o),JSON.stringify({front:'photo-front',back:'photo-handle',wrap:input.url,approved:true}));assert.equal(calls[0][4],'g');assert.equal(calls.length,1);assert.equal(input.placement.rollPx,734);
+});

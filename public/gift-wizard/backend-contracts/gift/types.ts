@@ -540,6 +540,8 @@ export type ProductPreviewView =
       beauty?: import('./beauty-scenes').BeautyRouting
       /** The frame colour this preview was made for (frame products; null otherwise). Part of the cache key: another colour is another preview. */
       frameColor?: string | null
+      /** Resolution-limited photographed mugs only; standalone beautyInput remains watermarked. */
+      mugViews?: { front: string; back: string; watermarked: false; urlExpiresAt: string; revision: string }
       beautyInput?: { kind: 'generation_picture' | 'mug_full_wrap_view'; url: string; urlExpiresAt: string; width: number; height: number; aspect: number; /** Product-first requests: the generation this input is. Absent on a legacy request, which carries `favoriteId` (the selected favorite the mug was shaped from) instead and has no sha256. */ generationId?: string; sha256?: string; favoriteId?: string; /** Mugs: the one panel's exact place in this view (viewRectPx) and in the print file (rectPx); the reverse is white. */ placement?: import('../print/production-profiles').MugSinglePanelPlacement | import('../print/production-profiles').MugPanoramaPlacement } | null
     } & PreviewRepresentation
   | {

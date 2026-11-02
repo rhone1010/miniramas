@@ -1,6 +1,6 @@
 // Display derivative only. Wrap pixels and identity are never changed here.
 // The cylindrical UV equation is the existing product-scene.next.js mapping.
-export function mugSurface({base,mask,wrap,width,height,wrapWidth,wrapHeight,geometry,centerX,mirrorBody=false,panelRect=null,repeatWrap=true,artworkMask=null}) {
+export function mugSurface({base,mask,wrap,width,height,wrapWidth,wrapHeight,geometry,centerX,mirrorBody=false,panelRect=null,repeatWrap=true,artworkMask=/** @type {Uint8Array|Uint8ClampedArray|null} */(null),photographicLighting=false}) {
  const out=new Uint8ClampedArray(width*height*4), b=geometry.body;
  const columns=artworkMask?Array.from({length:width},(_,x)=>{let top=height,bottom=-1;for(let y=0;y<height;y++)if(artworkMask[(y*width+x)*4+3]){top=Math.min(top,y);bottom=y}return {top,bottom}}):null;
  const sample=(u,v,c)=>{
@@ -18,7 +18,7 @@ export function mugSurface({base,mask,wrap,width,height,wrapWidth,wrapHeight,geo
   if(py<top||py>bottom||bottom<=top||artworkMask&&!artworkMask[j+3])continue;
   const displayT=mirrorBody?-t:t,u=centerX+Math.asin(displayT)/geometry.wrapAngleRadians,v=(py-top)/(bottom-top);
   // Use the photographed ceramic's white shoulder as a lighting profile.
-  const lightRow=Math.round(geometry.lightingSampleY*height),li=(lightRow*width+bx)*4;
+  const lightRow=Math.round(geometry.lightingSampleY*height),li=photographicLighting?j:(lightRow*width+bx)*4;
   // A centered panorama ends at the template edges; never repeat its opposite edge.
   if(!repeatWrap&&(u<0||u>1)){out.set(base.subarray(li,li+3),i);continue;}
   if(panelRect){
@@ -30,8 +30,8 @@ export function mugSurface({base,mask,wrap,width,height,wrapWidth,wrapHeight,geo
    continue;
   }
   const luminance=(base[li]*.2126+base[li+1]*.7152+base[li+2]*.0722)/255;
-  const shade=Math.max(.70,Math.min(1,luminance/.90));
-  const gloss=Math.max(0,luminance-.90)*.50;
+  const shade=photographicLighting?Math.min(1,luminance/.86):Math.max(.70,Math.min(1,luminance/.90));
+  const gloss=photographicLighting?Math.max(0,(luminance-.90)/.10)*.65:Math.max(0,luminance-.90)*.50;
   for(let c=0;c<3;c++){const ink=sample(u,v,c);const painted=Math.min(255,ink*shade+(255-ink)*gloss),coverage=artworkMask?artworkMask[j+3]/255:1;out[i+c]=Math.round(painted*coverage+base[j+c]*(1-coverage));}
  }
  return out;
