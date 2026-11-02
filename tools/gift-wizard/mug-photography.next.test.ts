@@ -23,3 +23,11 @@ test('photographic masks protect rim, base and handle; centered artwork and its 
  assert.deepEqual(wrap,original);
  const small=await photographicMugViews(wrap,240);for(const b of Object.values(small)){const m=await sharp(b).metadata();assert(Math.max(m.width!,m.height!)<=240)}
 });
+
+test('the front sweet spot preserves artwork proportions instead of widening a circle',async()=>{
+ const wrap=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2670" height="1110"><rect width="2670" height="1110" fill="#888"/><circle cx="1335" cy="555" r="100" fill="#0000ff"/></svg>')).png().toBuffer();
+ const front=(await photographicMugViews(wrap,1200)).front;
+ const {data,info}=await sharp(front).raw().toBuffer({resolveWithObject:true});let minX=info.width,maxX=0,minY=info.height,maxY=0;
+ for(let y=150;y<450;y++)for(let x=180;x<330;x++){const i=(y*info.width+x)*4;if(data[i+2]>data[i]+80&&data[i+2]>data[i+1]+80){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}}
+ assert(maxX>minX&&maxY>minY);assert(Math.abs((maxX-minX)/(maxY-minY)-1)<.05);
+});

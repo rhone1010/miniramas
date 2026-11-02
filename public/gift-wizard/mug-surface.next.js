@@ -31,7 +31,7 @@ export function mugSurface({base,mask,wrap,width,height,wrapWidth,wrapHeight,geo
   }
   const luminance=(base[li]*.2126+base[li+1]*.7152+base[li+2]*.0722)/255;
   const shade=photographicLighting?Math.min(1,luminance/.86):Math.max(.70,Math.min(1,luminance/.90));
-  const gloss=photographicLighting?Math.max(0,(luminance-.90)/.10)*.65:Math.max(0,luminance-.90)*.50;
+  const gloss=photographicLighting?Math.max(0,(luminance-.90)/.10)*.82:Math.max(0,luminance-.90)*.50;
   for(let c=0;c<3;c++){const ink=sample(u,v,c);const painted=Math.min(255,ink*shade+(255-ink)*gloss),coverage=artworkMask?artworkMask[j+3]/255:1;out[i+c]=Math.round(painted*coverage+base[j+c]*(1-coverage));}
  }
  return out;
