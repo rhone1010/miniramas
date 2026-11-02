@@ -500,6 +500,16 @@
       "path": "public/gift-wizard/beauty-scenes/mug/photographic/source.png",
       "bytes": 1335301,
       "sha256": "85ba9f5774ddab0749cf526f0bd1382ea19529df18e392ea59226b453a934ef5"
+    },
+    {
+      "path": "public/gift-wizard/beauty-scenes/mug/photographic/front-mask.svg",
+      "bytes": 493,
+      "sha256": "7b02f108c40f4b9dff6ed94a158cc664b253fb2ff10a32f294b85e10b7820e2f"
+    },
+    {
+      "path": "public/gift-wizard/beauty-scenes/mug/photographic/handle-mask.svg",
+      "bytes": 613,
+      "sha256": "2dacf83327c54bc042333a4e4aa1022ac66934addebdb3231e986a3f77bd150a"
     }
   ]
 }

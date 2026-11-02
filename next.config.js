@@ -103,6 +103,8 @@ const nextConfig = {
       './tools/product-scenes/adapter.next.cjs',
       './public/gift-wizard/mug-surface.next.js',
       './public/gift-wizard/beauty-scenes/mug/photographic/source.png',
+      './public/gift-wizard/beauty-scenes/mug/photographic/front-mask.svg',
+      './public/gift-wizard/beauty-scenes/mug/photographic/handle-mask.svg',
       './public/gift-wizard/beauty-scenes/mug/product_beauty_mug.jpeg',
       './public/gift-wizard/beauty-scenes/mug/artwork-mask.svg',
       './public/gift-wizard/beauty-scenes/mug/surface.next.json',
