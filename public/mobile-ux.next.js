@@ -61,7 +61,7 @@ function overlay(){
   const curator=document.createElement('button');curator.type='button';curator.textContent='Curator';curator.addEventListener('click',()=>document.body.classList.add('ux-groups-curator'));
   const forward=document.createElement('button');forward.type='button';forward.className='ux-forward';forward.addEventListener('click',()=>document.getElementById(document.body.classList.contains('groups-shapes')?'groupsShapeCraft':'groupsReviewCraft')?.click());
   dock.append(back,curator,forward);document.body.append(dock);
-  const map=document.getElementById('groupsRoomMap');if(map){const details=document.createElement('details');details.className='ux-categories';const summary=document.createElement('summary');summary.textContent='Categories';map.before(details);details.append(summary,map);details.addEventListener('click',e=>{if(e.target.closest('button'))document.body.classList.remove('ux-groups-curator');});}
+  const map=document.getElementById('groupsRoomMap');if(map&&!map.classList.contains('creation-silo-rail')){const details=document.createElement('details');details.className='ux-categories';const summary=document.createElement('summary');summary.textContent='Categories';map.before(details);details.append(summary,map);details.addEventListener('click',e=>{if(e.target.closest('button'))document.body.classList.remove('ux-groups-curator');});}
 
  }
  const forward=document.querySelector('.ux-groups-dock .ux-forward');
@@ -124,4 +124,31 @@ document.addEventListener('click',async function(e){
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync();});}
 new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 media.addEventListener('change',()=>{document.body.classList.toggle('creation-mobile-corrected',media.matches);if(!media.matches)restoreControls();schedule();});schedule();
+})();
+
+/* Silo rail presentation: original controls, registry order, and jump owners. */
+(function(){
+'use strict';
+if(!document.getElementById('discoveryRail')&&!document.getElementById('cur'))return;
+const media=matchMedia('(max-width:1024px)'),map=document.getElementById('groupsRoomMap');
+const home=map?document.createComment('silo controls home'):null;
+if(map)map.before(home);
+function railLayout(){
+ if(!map)return;
+ if(media.matches){document.getElementById('workshop').append(map);map.classList.add('creation-silo-rail');}
+ else {home.after(map);map.classList.remove('creation-silo-rail');}
+ map.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-label',b.textContent.trim());b.title=b.textContent.trim();});
+}
+media.addEventListener('change',railLayout);railLayout();
+const key='liten_curator_used_v1';let used=false;
+try{used=localStorage.getItem(key)==='1';}catch(_){}
+function paint(){document.body.classList.toggle('creation-curator-untried',!used);document.body.classList.toggle('creation-curator-used',used);}
+function complete(){used=true;try{localStorage.setItem(key,'1');}catch(_){}paint();}
+document.addEventListener('liten:curator-success',complete);
+window.addEventListener('storage',e=>{if(e.key===key&&e.newValue==='1'){used=true;paint();}});
+if(typeof window.pickFor==='function'){
+ const original=window.pickFor;
+ window.pickFor=function(){const result=original.apply(this,arguments);if(typeof COACH!=='undefined'&&COACH.pickDone&&typeof SELECTED!=='undefined'&&SELECTED.length)complete();return result;};
+}
+paint();
 })();

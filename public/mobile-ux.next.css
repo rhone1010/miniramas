@@ -248,3 +248,58 @@
  body.creation-mobile-corrected.groups-cart .ux-groups-dock button{min-height:44px;font:400 22px var(--serif)}
  body.creation-mobile-corrected.groups-cart #lgTray{display:none!important}
 }
+/* Approved continuous gallery and registry-backed right-side silo rail. */
+@media(max-width:1024px){
+ body.creation-mobile-corrected :is(.discovery-review-heading,#consistencyDiscoveryHeading,#phoneGroupsSilo){display:none!important}
+ body.creation-mobile-corrected.groups-catalog #workshop>.crumb{display:none!important}
+ body.creation-mobile-corrected #discoveryView,body.creation-mobile-corrected.groups-catalog #workshop{position:relative}
+ body.creation-mobile-corrected #discoveryView #iconNav.creation-silo-rail,body.creation-mobile-corrected.groups-catalog #groupsRoomMap.creation-silo-rail{display:flex!important;position:absolute!important;inset:8px 0 auto auto!important;flex-direction:column!important;gap:6px!important;width:64px!important;max-height:calc(100dvh - 160px);overflow-y:auto!important;padding:4px!important;margin:0!important;box-sizing:border-box;background:var(--vellum)!important;box-shadow:none!important;z-index:20;scrollbar-width:thin}
+ body.creation-mobile-corrected .creation-silo-rail :is(.icon-nav__item,.dcur__room){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px!important;width:100%!important;flex:none;padding:6px 2px!important;margin:0!important;border:1px solid var(--gold-soft)!important;border-radius:6px;background:var(--vellum)!important;color:var(--ink)!important;box-shadow:none!important;font:400 18px/1.05 var(--serif)!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center}
+ body.creation-mobile-corrected .creation-silo-rail :is(img,svg,.icon){width:22px!important;height:22px!important;min-width:0!important;object-fit:contain}
+ body.creation-mobile-corrected .creation-silo-rail :is(.active,[aria-pressed="true"]){background:var(--oxblood)!important;color:var(--vellum)!important}
+ body.creation-mobile-corrected .creation-silo-rail button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+ body.creation-mobile-corrected #stageScroll,body.creation-mobile-corrected.groups-catalog #deck{width:calc(100% - 76px)!important;margin-right:76px!important;box-sizing:border-box;scroll-behavior:smooth}
+ body.creation-mobile-corrected #stageScroll .effect-grid,body.creation-mobile-corrected.groups-catalog #effectFloor{padding:0 8px 16px!important;scroll-snap-type:none!important}
+ body.creation-mobile-corrected #stageScroll .silo-block{scroll-margin-top:0!important;min-height:0!important}
+ body.creation-mobile-corrected #stageScroll .silo-block[hidden]{display:block!important}
+ body.creation-mobile-corrected.groups-catalog #workshop .crumb-here{display:none!important}
+ body.creation-mobile-corrected.groups-cart #groupsRoomMap.creation-silo-rail,body.creation-mobile-corrected.groups-shapes #groupsRoomMap.creation-silo-rail{display:none!important}
+ body.creation-mobile-corrected .creation-silo-rail~.agetog{position:relative}
+ body.creation-mobile-corrected.creation-curator-untried :is(.phone-curator,.rail-fab,.ux-curator-toggle){animation:creation-curator-pulse 2.4s ease-in-out infinite!important}
+ body.creation-mobile-corrected.creation-curator-used :is(.phone-curator,.rail-fab,.ux-curator-toggle){animation:none!important}
+}
+@keyframes creation-curator-pulse{0%,100%{opacity:1}50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){
+ body.creation-mobile-corrected :is(.phone-curator,.rail-fab,.ux-curator-toggle){animation:none!important}
+ body.creation-mobile-corrected :is(#stageScroll,#deck){scroll-behavior:auto!important}
+}
+@media(max-width:1024px){
+ body.creation-mobile-corrected .phone-folds{display:none!important}
+ body.creation-mobile-corrected .creation-silo-rail :is(.icon-nav__item,.dcur__room)>span{width:100%!important;min-width:0!important;font:400 18px/1.05 var(--serif)!important;overflow-wrap:normal!important;word-break:normal!important;white-space:normal!important}
+ body.creation-mobile-corrected #stageScroll .silo-block{width:100%!important;max-width:none!important}
+ body.creation-mobile-corrected #stageScroll .effect-grid{width:100%!important;box-sizing:border-box}
+ body.creation-mobile-corrected #discoveryView #iconNav.creation-silo-rail,body.creation-mobile-corrected.groups-catalog #groupsRoomMap.creation-silo-rail{width:72px!important}
+ body.creation-mobile-corrected #stageScroll,body.creation-mobile-corrected.groups-catalog #deck{width:calc(100% - 80px)!important;margin-right:80px!important}
+}
+@media(max-width:1024px){
+ body.creation-mobile-corrected .creation-silo-rail :is(.icon-nav__item,.dcur__room)>span{font:400 12px/1.2 var(--sans)!important;overflow-wrap:break-word!important}
+ body.creation-mobile-corrected.groups-catalog #groupsRoomMap.creation-silo-rail .dcur__room{border:1px solid var(--gold-soft)!important;border-radius:6px!important;min-height:56px!important}
+ html:has(body.creation-mobile-corrected.groups-catalog),body.creation-mobile-corrected.groups-catalog{overflow:clip!important;height:100dvh!important}
+}
+@media(max-width:1024px){
+ body.creation-mobile-corrected .creation-silo-rail :is(.icon-nav__item,.dcur__room)>span{display:none!important}
+ body.creation-mobile-corrected .creation-silo-rail :is(img,svg,.icon){width:33px!important;height:33px!important}
+ body.creation-mobile-corrected #discoveryView #iconNav.creation-silo-rail,body.creation-mobile-corrected.groups-catalog #groupsRoomMap.creation-silo-rail{width:60px!important}
+ body.creation-mobile-corrected #stageScroll,body.creation-mobile-corrected.groups-catalog #deck{width:calc(100% - 68px)!important;margin-right:68px!important}
+ body.creation-mobile-corrected .creation-silo-rail :is(.icon-nav__item,.dcur__room){border:1px solid var(--gold-soft,var(--gold,#d9b876))!important;min-height:52px!important}
+ body.creation-mobile-corrected.groups-catalog #groupsRoomMap.creation-silo-rail .dcur__room{border:1px solid var(--gold-soft,var(--gold,#d9b876))!important;min-height:52px!important}
+}
+@media(max-width:1024px){
+ body.creation-mobile-corrected #discoveryView #iconNav.creation-silo-rail,body.creation-mobile-corrected.groups-catalog #groupsRoomMap.creation-silo-rail{height:auto!important;min-height:0!important;max-width:none!important;overflow-x:hidden!important}
+}
+@media(max-width:1024px){
+ body.creation-mobile-corrected:not(.is-review):not(.is-format):has(#discoveryView){position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;overflow:hidden!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.creation-mobile-corrected.creation-curator-untried :is(.phone-curator,.rail-fab,.ux-curator-toggle){animation:none!important}
+}
