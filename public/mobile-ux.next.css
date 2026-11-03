@@ -303,3 +303,48 @@
 @media(prefers-reduced-motion:reduce){
  body.creation-mobile-corrected.creation-curator-untried :is(.phone-curator,.rail-fab,.ux-curator-toggle){animation:none!important}
 }
+
+/* Rich's November 3 mobile and shape chooser revisions. */
+.revision-shape-header{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;flex-shrink:0}
+.revision-shape-header .aspect-gallery__title{margin:0!important;text-align:center}
+.revision-back{min-height:44px;padding:8px 12px;border:1px solid var(--gold-soft,var(--gold));border-radius:6px;background:var(--vellum);color:var(--ink);font:400 20px var(--serif);cursor:pointer}
+.revision-shape-header .revision-back{position:absolute;left:0;display:block!important;margin:0!important}
+#aspectRow .aspect-shape.revision-shape-icon{background:none!important;border:0!important;box-shadow:none!important;max-width:100%;display:grid;place-items:center}
+.revision-shape-icon img{width:100%!important;height:100%!important;max-height:100%!important;min-height:0;object-fit:contain;display:block}
+#aspectRow .aspect-opt{border-color:transparent!important;box-shadow:none!important}
+#aspectRow .aspect-opt[aria-checked="true"]{background:var(--vellum);outline:1px solid var(--oxblood);outline-offset:-1px}
+body.is-format #aspectFloor .revision-shape-header #btnBackAspect{display:block!important}
+#aspectFloor:has(.revision-shape-header),#groupsShapes:has(.revision-shape-header){align-items:flex-start!important}
+.revision-review-back,.revision-selection-count{display:none}
+@media(max-width:1024px){
+ body.creation-mobile-corrected .agetog{margin-top:8px!important}
+ body.creation-mobile-corrected :is(#discoveryRail,.mcur,.mcur__body,#cur,.room--curator,#reviewView,#aspectFloor,#groupsShapes,.acct,.mycoll,.lcf-panel){box-shadow:none!important}
+ body.creation-mobile-corrected :is(.phone-dock,.your-collection.is-docked,.ux-groups-dock) button{border:0!important;box-shadow:none!important}
+ body.creation-mobile-corrected :is(.phone-progress,.phone-utility,.phone-steps){border:0!important;outline:0!important;box-shadow:none!important}
+ body.creation-mobile-corrected .creation-curator-tools>summary{display:none!important}
+ body.creation-mobile-corrected .creation-curator-tools{display:flex;flex-direction:column;align-items:center;gap:16px;border:0!important}
+ body.creation-mobile-corrected :is(.deep-startover,#btnStartOver){display:block;margin:16px auto!important;min-height:44px;padding:8px 24px;border:0;background:var(--gold,#d9b876);color:var(--ink);border-radius:6px;font:400 22px var(--serif)}
+ body.creation-mobile-corrected #optPickForMe{margin:0 auto!important}
+ body.creation-mobile-corrected :is(.phone-curator,.revision-curator-icon,.ux-curator-toggle){position:relative;font-size:0!important;width:44px;height:44px;display:grid;place-items:center}
+ body.creation-mobile-corrected :is(.phone-curator,.revision-curator-icon,.ux-curator-toggle)::before{content:'✦';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#efc57d;color:#362424;font:36px/1 var(--sans)}
+ body.creation-mobile-corrected :is(.phone-curator,.rail-fab,.ux-curator-toggle){animation:none!important}
+ body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) :is(.phone-curator,.revision-curator-icon,.ux-curator-toggle)::before{animation:revision-curator-pulse 2.4s ease-in-out infinite}
+ body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) .rail-fab__mark{animation:revision-curator-mark-pulse 2.4s ease-in-out infinite}
+ body.creation-mobile-corrected :is(.uxphone-back,.release1-masthead-back){display:none!important}
+ body.creation-mobile-corrected.is-review #reviewView>.revision-review-back,body.creation-mobile-corrected.groups-cart #workshop>.revision-review-back{display:block;margin:0 0 12px}
+ body.creation-mobile-corrected:is(.is-review,.is-format,.groups-cart,.groups-shapes) .phone-dock{grid-template-columns:44px minmax(0,1fr) auto!important;gap:8px!important}
+ body.creation-mobile-corrected:is(.is-review,.is-format,.groups-cart,.groups-shapes) .phone-dock .phone-progress{display:none!important}
+ body.creation-mobile-corrected .revision-selection-count:not([hidden]){display:block;text-align:center;font:400 16px/1.2 var(--serif);color:var(--vellum)}
+ body.creation-mobile-corrected.groups-cart #effectFloor .silo-card{border:1px solid var(--vellum)!important;outline:0!important}
+ body.creation-mobile-corrected.groups-catalog #deck{overflow-y:auto!important;overscroll-behavior:contain;scroll-padding-bottom:16px}
+ body.creation-mobile-corrected.groups-catalog #effectFloor{padding-bottom:32px!important;overflow:visible!important;max-height:none!important}
+ body.creation-mobile-corrected:is(.is-format,.groups-shapes) :is(#aspectFloor,#groupsShapes){justify-content:flex-start!important;padding-top:8px!important}
+ body.creation-mobile-corrected :is(#aspectFloor,#groupsShapes) .aspect-gallery{justify-content:flex-start!important;gap:16px!important}
+ body.creation-mobile-corrected .revision-shape-header{min-height:56px;padding-inline:80px;box-sizing:border-box}
+ body.creation-mobile-corrected .revision-shape-header .aspect-gallery__title{font-size:24px!important}
+ body.creation-mobile-corrected #aspectRow .revision-shape-icon{height:112px!important;width:112px!important;aspect-ratio:auto!important}
+ .liten-masthead :is(.liten-menu-toggle,.liten-nav button),#litenMenuBtn,#litenDrawer button,#litenDrawer a,.ux-menu-toggle,.ux-menu-panel button,.ux-menu-panel a{border-color:transparent!important;box-shadow:none!important}
+}
+@keyframes revision-curator-pulse{0%,100%{background:#efc57d;transform:translate(-50%,-50%) scale(1)}50%{background:#f86f33;transform:translate(-50%,-50%) scale(1.1)}}
+@keyframes revision-curator-mark-pulse{0%,100%{background:#efc57d;transform:scale(1)}50%{background:#f86f33;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) :is(.phone-curator,.revision-curator-icon,.ux-curator-toggle)::before,body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) .rail-fab__mark{animation:none!important}}

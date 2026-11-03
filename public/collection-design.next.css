@@ -85,3 +85,16 @@ body.mc-designed .mycoll__empty .mc-primary{width:auto;margin-inline:auto;}
 
 body.mc-designed .mc-collection-loading{position:relative;grid-column:1/-1;min-height:112px;}
 @media(prefers-reduced-motion:reduce){body.mc-designed .mc-collection-loading .mc-mark__turn{animation:none}}
+
+/* Approved November 3 Collection header and artwork actions. */
+@media(max-width:1024px){
+ body.mc-designed .mc-design-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;padding:12px;gap:8px}
+ body.mc-designed .mc-design-head h1{text-align:center;font-size:26px;white-space:normal}
+ body.mc-designed .mc-design-head .mc-mobile-back{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--gold,#d9b876);border-radius:6px;background:var(--vellum);color:var(--ink);font:400 24px var(--serif)}
+ body.mc-designed .mc-filter-open{position:relative;width:44px;min-height:44px;padding:10px;justify-content:center;border:0}
+ body.mc-designed .mc-filter-open span{display:none}
+ body.mc-designed .mc-filter-open.is-active{background:var(--gold,#d9b876);color:var(--oxblood,#74313a)}
+ body.mc-designed .mc-filter-open.is-active::after{content:'✓';position:absolute;right:2px;bottom:0;font:700 12px var(--sans)}
+ .mc-full-actions button{padding:5px 0!important;border:1px solid #efc38c!important}
+ body.mc-designed #mycollGrid>.card,.mc-design-dialog{box-shadow:none!important}
+}
