@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation'
 import type { PanelData } from '@/lib/admin/panel-types'
 import { money, num, pct, secs, delta } from '@/lib/admin/format'
 import PrintAssets from './print-assets'
+import type { AdminEnvInfo } from '@/lib/admin/env'
 
 type Tab = 'overview'|'engine'|'marketing'|'customers'|'fulfilment'|'health'|'controls'
 
@@ -25,8 +26,8 @@ const TABS: Array<[Tab, string]> = [
 ]
 
 export default function Panel({
-  data, days, env,
-}: { data: PanelData; days: number; env: string }) {
+  data, days, env, adminEnv,
+}: { data: PanelData; days: number; env: string; adminEnv?: AdminEnvInfo }) {
   const [tab, setTab] = useState<Tab>('overview')
   const router = useRouter()
   const openIncidents = data.health?.open_incidents ?? 0
@@ -41,6 +42,8 @@ export default function Panel({
           <feDisplacementMap in="SourceGraphic" in2="n" scale="5.5" xChannelSelector="R" yChannelSelector="G"/>
         </filter>
       </defs></svg>
+
+      {adminEnv && <EnvBanner info={adminEnv} />}
 
       <header className="mh">
         <div className="mh-mark">C</div>
@@ -552,6 +555,28 @@ async function copyIncident(id:string) {
   }
 }
 
+/* ══════════ ENVIRONMENT ══════════ */
+
+function EnvBanner({ info }:{ info: AdminEnvInfo }) {
+  const prod = info.env === 'production'
+  const label = prod ? 'Production' : info.env === 'preview' ? 'Preview' : 'Local'
+  const db = info.database ? ` · database ${info.database}` : ''
+  let msg: string, bg: string, fg: string
+  if (prod) {
+    msg = `Production${db}`; bg = '#1f2a1f'; fg = '#d9e6d2'
+  } else if (info.writesAllowed) {
+    msg = `${label}${db} · this uses the live Production data and settings changes are ENABLED by override`; bg = '#7a1f1f'; fg = '#fff'
+  } else {
+    msg = `${label}${db} · live Production data, settings are read-only here`; bg = '#8a5a00'; fg = '#fff3d6'
+  }
+  return (
+    <div role="status" data-testid="env-banner" data-env={info.env}
+      style={{ background: bg, color: fg, padding: '6px 16px', fontSize: 12, letterSpacing: '.04em', fontWeight: 600 }}>
+      {msg}
+    </div>
+  )
+}
+
 /* ══════════ CONTROLS ══════════ */
 
 function Controls({ d }:{ d:PanelData }) {
@@ -573,7 +598,7 @@ function Controls({ d }:{ d:PanelData }) {
     })
     setSaving(null)
     setSaved(res.ok ? series : null)
-    if (!res.ok) alert('Save failed. Nothing was changed.')
+    if (!res.ok) alert(res.status === 403 ? 'Settings are read-only in this environment. Nothing was changed.' : 'Save failed. Nothing was changed.')
   }
 
   async function saveFlag(owner_key:string, fulfilment:boolean) {
@@ -584,7 +609,7 @@ function Controls({ d }:{ d:PanelData }) {
     })
     if (!res.ok) {
       setFlags(f => f.map(x => x.owner_key === owner_key ? {...x, fulfilment: !fulfilment} : x))
-      alert('Save failed. Nothing was changed.')
+      alert(res.status === 403 ? 'Settings are read-only in this environment. Nothing was changed.' : 'Save failed. Nothing was changed.')
     }
   }
 

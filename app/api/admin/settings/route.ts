@@ -10,6 +10,7 @@
 
 import { NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/admin/auth'
+import { adminEnv, adminWritesAllowed } from '@/lib/admin/env'
 import { supabaseAdmin } from '@/lib/supabase'
 import { validatePatch, validateScope } from '@/lib/v1/print/upscale/settings'
 
@@ -18,6 +19,12 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   if (!(await isAdmin())) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  }
+
+  // Preview and local development share the Production database, so a write from either
+  // is a Production write. Refused unless this IS Production or the override is set.
+  if (!adminWritesAllowed()) {
+    return NextResponse.json({ error: 'writes_disabled', env: adminEnv() }, { status: 403 })
   }
 
   let body: Record<string, unknown>

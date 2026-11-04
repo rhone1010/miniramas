@@ -23,7 +23,7 @@ import { GET as assetsGet, POST as assetsPost } from '../../../../app/api/admin/
 
 const post = (url: string, body: unknown) => new Request('http://x' + url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
-beforeEach(() => { s.admin = true; s.upserts = []; s.deletes = []; s.current = { version: 3 }; s.rows = []; s.complete.mockReset().mockResolvedValue({ status: 'placed' }); s.store = memoryJobStore(); s.storage = memoryStorage() })
+beforeEach(() => { process.env.ADMIN_ALLOW_NONPROD_WRITES = '1'; s.admin = true; s.upserts = []; s.deletes = []; s.current = { version: 3 }; s.rows = []; s.complete.mockReset().mockResolvedValue({ status: 'placed' }); s.store = memoryJobStore(); s.storage = memoryStorage() })
 
 describe('settings write path (existing admin gate)', () => {
   it('requires the admin session', async () => {

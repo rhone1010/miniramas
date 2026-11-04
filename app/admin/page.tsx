@@ -10,6 +10,7 @@
 import { redirect } from 'next/navigation'
 import { isAdmin } from '@/lib/admin/auth'
 import { getAll } from '@/lib/admin/panel-data'
+import { adminEnvInfo } from '@/lib/admin/env'
 import Panel from './panel'
 
 export const dynamic = 'force-dynamic'
@@ -27,5 +28,5 @@ export default async function AdminPage({
 
   const data = await getAll(days)
 
-  return <Panel data={data} days={days} env={process.env.PRODIGI_ENV || 'sandbox'} />
+  return <Panel data={data} days={days} env={process.env.PRODIGI_ENV || 'sandbox'} adminEnv={adminEnvInfo()} />
 }
