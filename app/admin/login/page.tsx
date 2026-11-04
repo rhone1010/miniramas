@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { ADMIN_HOME } from '@/lib/admin/paths'
 
 export default function AdminLoginPage() {
   const router = useRouter()
@@ -24,7 +25,8 @@ export default function AdminLoginPage() {
         setError(res.status === 401 ? 'Incorrect password.' : 'Login failed.')
         return
       }
-      router.push('/admin/store')
+      router.push(ADMIN_HOME)
+      router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error')
     } finally {
@@ -41,10 +43,10 @@ export default function AdminLoginPage() {
       <div className="login-shell">
         <form className="login-card" onSubmit={onSubmit}>
           <div className="login-logo">
-            mini<em>Rama</em>
+            Liten <em>&amp; Co</em>
             <span className="login-suffix">Admin</span>
           </div>
-          <p className="login-sub">Sign in to manage the bundle catalog.</p>
+          <p className="login-sub">Sign in to open the control panel.</p>
 
           <label className="login-label" htmlFor="pw">Password</label>
           <input
