@@ -54,6 +54,13 @@ export default function Panel({
             await fetch('/api/admin/auth/logout', { method: 'POST' })
             router.push('/admin/login')
           }}>Sign out</button>
+          <button className="signout" title="Revoke every Admin session, on every device" onClick={async () => {
+            if (!confirm('Sign out of every Admin session on every device?')) return
+            const res = await fetch('/api/admin/auth/logout-all', { method: 'POST' })
+            if (res.status === 409) { alert('Sessions can only be revoked once secure sessions are enabled.'); return }
+            if (!res.ok) { alert('Could not sign out everywhere. Nothing was changed.'); return }
+            router.push('/admin/login')
+          }}>Sign out everywhere</button>
         </div>
       </header>
 

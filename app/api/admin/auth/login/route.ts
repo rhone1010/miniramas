@@ -2,7 +2,7 @@
 // app/api/admin/auth/login/route.ts
 
 import { NextRequest, NextResponse } from 'next/server'
-import { checkPassword, setAdminCookie } from '@/lib/admin/auth'
+import { checkPassword, startAdminSession } from '@/lib/admin/auth'
 
 export async function POST(req: NextRequest) {
   let body: { password?: string }
@@ -22,6 +22,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'invalid_password' }, { status: 401 })
   }
 
-  await setAdminCookie()
+  try {
+    await startAdminSession()
+  } catch (err) {
+    // v2 only: a sign-in that cannot be recorded does not succeed.
+    console.error('[admin/login] could not start session:', err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'session_unavailable' }, { status: 503 })
+  }
   return NextResponse.json({ ok: true })
 }
