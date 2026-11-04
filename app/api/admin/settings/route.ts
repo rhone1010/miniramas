@@ -1,20 +1,57 @@
 // app/api/admin/settings/route.ts
 //
-// The only write path the control panel has. Two kinds, both narrow:
+// The only write path the control panel has. Narrow kinds:
 //   { kind: 'qa',   series, source_strictness, render_strictness, qa_enabled }
 //   { kind: 'flag', owner_key, fulfilment }
+//   { kind: 'print_upscale', scope, patch } / { kind: 'print_upscale_clear', scope }
 //
 // Everything else the panel shows is read-only by design. In particular
 // there is no path here to prompt_versions — prompt text is not editable
 // from a dashboard, deliberately.
+//
+// Every change is audited (lib/admin/audit.ts) when ADMIN_SECURITY_V2 is on: the audit row is written
+// BEFORE the change and a change that cannot be audited is refused (503 audit_unavailable).
 
 import { NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/admin/auth'
 import { adminEnv, adminWritesAllowed } from '@/lib/admin/env'
+import { securityV2Enabled } from '@/lib/admin/flags'
+import { AuditUnavailableError, beginAudit, markAuditFailed, type AuditInput } from '@/lib/admin/audit'
 import { supabaseAdmin } from '@/lib/supabase'
 import { validatePatch, validateScope } from '@/lib/v1/print/upscale/settings'
 
 export const runtime = 'nodejs'
+
+const auditUnavailable = () => NextResponse.json({ error: 'audit_unavailable' }, { status: 503 })
+
+/** Current values of the fields about to change, for the audit record. Skipped (null) when auditing is off. */
+async function readBefore(table: string, column: string, value: string, columns: string): Promise<unknown> {
+  if (!securityV2Enabled()) return null
+  const { data, error } = await supabaseAdmin.from(table).select(columns).eq(column, value).maybeSingle()
+  if (error) throw new AuditUnavailableError(error)
+  return data ?? null
+}
+
+/** Audit first, then apply. A failed apply leaves a 'failed' row; an unwritable audit refuses the change. */
+async function audited(
+  audit: AuditInput,
+  apply: () => PromiseLike<{ error: { message: string } | null }>,
+  failLog: string,
+): Promise<NextResponse> {
+  let handle
+  try {
+    handle = await beginAudit(audit)
+  } catch {
+    return auditUnavailable()
+  }
+  const { error } = await apply()
+  if (error) {
+    console.error(failLog, error.message)
+    await markAuditFailed(handle, audit, error.message)
+    return NextResponse.json({ error: 'update_failed' }, { status: 500 })
+  }
+  return NextResponse.json({ ok: true })
+}
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) {
@@ -48,22 +85,24 @@ export async function POST(req: Request) {
     if (!Number.isInteger(rnd) || rnd < 1 || rnd > 10)
       return NextResponse.json({ error: 'render_strictness_out_of_range' }, { status: 400 })
 
-    const { error } = await supabaseAdmin
-      .from('qa_settings')
-      .update({
-        source_strictness: src,
-        render_strictness: rnd,
-        qa_enabled: on,
-        updated_at: new Date().toISOString(),
-        updated_by: 'control-panel',
-      })
-      .eq('series', series)
+    let before: unknown
+    try { before = await readBefore('qa_settings', 'series', series, 'source_strictness, render_strictness, qa_enabled') }
+    catch { return auditUnavailable() }
 
-    if (error) {
-      console.error('[admin/settings] qa update failed', error.message)
-      return NextResponse.json({ error: 'update_failed' }, { status: 500 })
-    }
-    return NextResponse.json({ ok: true })
+    return audited(
+      { action: 'settings.qa', target: series, before, after: { source_strictness: src, render_strictness: rnd, qa_enabled: on } },
+      () => supabaseAdmin
+        .from('qa_settings')
+        .update({
+          source_strictness: src,
+          render_strictness: rnd,
+          qa_enabled: on,
+          updated_at: new Date().toISOString(),
+          updated_by: 'control-panel',
+        })
+        .eq('series', series),
+      '[admin/settings] qa update failed',
+    )
   }
 
   if (kind === 'flag') {
@@ -71,16 +110,18 @@ export async function POST(req: Request) {
     const on = Boolean(body.fulfilment)
     if (!owner) return NextResponse.json({ error: 'missing_owner_key' }, { status: 400 })
 
-    const { error } = await supabaseAdmin
-      .from('account_flags')
-      .upsert({ owner_key: owner, fulfilment: on, updated_at: new Date().toISOString() },
-              { onConflict: 'owner_key' })
+    let before: unknown
+    try { before = await readBefore('account_flags', 'owner_key', owner, 'fulfilment') }
+    catch { return auditUnavailable() }
 
-    if (error) {
-      console.error('[admin/settings] flag update failed', error.message)
-      return NextResponse.json({ error: 'update_failed' }, { status: 500 })
-    }
-    return NextResponse.json({ ok: true })
+    return audited(
+      { action: 'settings.flag', target: owner, before, after: { fulfilment: on } },
+      () => supabaseAdmin
+        .from('account_flags')
+        .upsert({ owner_key: owner, fulfilment: on, updated_at: new Date().toISOString() },
+                { onConflict: 'owner_key' }),
+      '[admin/settings] flag update failed',
+    )
   }
 
   /* Print upscale configuration (migration 046): a complete 'global' row plus optional 'family:<finish>'
@@ -93,30 +134,37 @@ export async function POST(req: Request) {
     if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 })
 
     const { data: current, error: readErr } = await supabaseAdmin
-      .from('print_upscale_settings').select('version').eq('scope', scope).maybeSingle()
+      .from('print_upscale_settings').select('*').eq('scope', scope).maybeSingle()
     if (readErr) {
       console.error('[admin/settings] upscale read failed', readErr.message)
       return NextResponse.json({ error: 'update_failed' }, { status: 500 })
     }
     if (!current && scope === 'global') return NextResponse.json({ error: 'global_row_missing' }, { status: 409 })
 
-    const { error } = await supabaseAdmin
-      .from('print_upscale_settings')
-      .upsert({ scope, ...checked.value, version: (current?.version ?? 0) + 1, updated_at: new Date().toISOString(), updated_by: 'control-panel' },
-              { onConflict: 'scope' })
-    if (error) {
-      console.error('[admin/settings] upscale update failed', error.message)
-      return NextResponse.json({ error: 'update_failed' }, { status: 500 })
-    }
-    return NextResponse.json({ ok: true })
+    const version = (current?.version ?? 0) + 1
+    return audited(
+      { action: 'settings.print_upscale', target: scope, before: securityV2Enabled() ? (current ?? null) : null, after: { scope, ...checked.value, version } },
+      () => supabaseAdmin
+        .from('print_upscale_settings')
+        .upsert({ scope, ...checked.value, version, updated_at: new Date().toISOString(), updated_by: 'control-panel' },
+                { onConflict: 'scope' }),
+      '[admin/settings] upscale update failed',
+    )
   }
 
   if (kind === 'print_upscale_clear') {
     const scope = body.scope
     if (!validateScope(scope) || scope === 'global') return NextResponse.json({ error: 'invalid_scope' }, { status: 400 })
-    const { error } = await supabaseAdmin.from('print_upscale_settings').delete().eq('scope', scope)
-    if (error) return NextResponse.json({ error: 'update_failed' }, { status: 500 })
-    return NextResponse.json({ ok: true })
+
+    let before: unknown
+    try { before = await readBefore('print_upscale_settings', 'scope', scope, '*') }
+    catch { return auditUnavailable() }
+
+    return audited(
+      { action: 'settings.print_upscale_clear', target: scope, before, after: null },
+      () => supabaseAdmin.from('print_upscale_settings').delete().eq('scope', scope),
+      '[admin/settings] upscale clear failed',
+    )
   }
 
   return NextResponse.json({ error: 'unknown_kind' }, { status: 400 })

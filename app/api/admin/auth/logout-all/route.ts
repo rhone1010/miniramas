@@ -7,11 +7,17 @@
 
 import { NextResponse } from 'next/server'
 import { isAdmin, signOutEverywhere } from '@/lib/admin/auth'
+import { beginAudit } from '@/lib/admin/audit'
 
 export const runtime = 'nodejs'
 
 export async function POST() {
   if (!(await isAdmin())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+
+  // Recorded BEFORE the revoke, because the revoke ends the session that identifies the caller.
+  // Best effort here: being unable to audit must not stop an operator from locking everyone out.
+  const audit = { action: 'auth.sign_out_everywhere', target: null, before: null, after: null }
+  try { await beginAudit(audit) } catch { /* logged inside beginAudit */ }
 
   try {
     const revoked = await signOutEverywhere()
