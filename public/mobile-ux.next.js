@@ -57,7 +57,7 @@ function overlay(){
   const x=document.createElement('button');x.type='button';x.className='ux-curator-close';x.textContent='×';x.setAttribute('aria-label','Close the Curator');x.addEventListener('click',()=>document.body.classList.remove('ux-groups-curator'));cur.prepend(x);
   const scrim=document.createElement('div');scrim.className='ux-groups-scrim';scrim.addEventListener('click',()=>document.body.classList.remove('ux-groups-curator'));document.body.append(scrim);
   const dock=document.createElement('div');dock.className='ux-groups-dock';
-  const back=document.createElement('button');back.type='button';back.textContent='← Back';back.addEventListener('click',()=>document.getElementById('groupsCartBack')?.click());
+  const back=document.createElement('button');back.type='button';back.className='ux-back';back.textContent='← Back';back.addEventListener('click',()=>document.getElementById('groupsCartBack')?.click());
   const curator=document.createElement('button');curator.type='button';curator.textContent='Curator';curator.className='revision-curator-icon';curator.setAttribute('aria-label','Curator');curator.addEventListener('click',()=>document.body.classList.add('ux-groups-curator'));
   const forward=document.createElement('button');forward.type='button';forward.className='ux-forward';forward.addEventListener('click',()=>document.getElementById(document.body.classList.contains('groups-shapes')?'groupsShapeCraft':'groupsReviewCraft')?.click());
   dock.append(back,curator,forward);document.body.append(dock);
@@ -65,7 +65,7 @@ function overlay(){
 
  }
  const forward=document.querySelector('.ux-groups-dock .ux-forward');
- if(forward){const format=document.body.classList.contains('groups-shapes'),real=document.getElementById(format?'groupsShapeCraft':'groupsReviewCraft');if(real){if(forward.textContent!==real.textContent)forward.textContent=real.textContent;if(forward.disabled!==real.disabled)forward.disabled=real.disabled;}
+ if(forward){const format=document.body.classList.contains('groups-shapes'),real=document.getElementById(format?'groupsShapeCraft':'groupsReviewCraft');if(real){const label=format?real.textContent:'Continue ('+(window.PhoneGroupsState?.().n||0)+')';if(forward.textContent!==label)forward.textContent=label;if(forward.disabled!==real.disabled)forward.disabled=real.disabled;}
   const stage=format?'format':document.body.classList.contains('groups-cart')?'review':'discovery';if(stage!==groupStage){groupStage=stage;if((innerWidth<768||(innerWidth<=1024&&innerHeight<500))){document.body.classList.remove('ux-groups-curator');window.scrollTo(0,0);}}
  }
 }
@@ -98,7 +98,7 @@ function sync(){
  }
  const review=document.body.classList.contains('is-review');
  if(review){const grid=document.getElementById('reviewGrid');if(grid&&typeof SELECTED!=='undefined'&&!SELECTED.length&&!grid.querySelector('.creation-empty')){const empty=document.createElement('p');empty.className='creation-empty';empty.textContent='Select effects to begin';grid.append(empty);}}
- if(groups){const state=window.PhoneGroupsState?.();if(state?.stage==='review'){text(document.getElementById('groupsReviewClear'),'Clear All');const forward=document.querySelector('.phone-dock .phone-forward');text(forward,'Continue ('+state.n+')');const actual=document.getElementById('groupsReviewCraft');if(forward&&actual&&forward.disabled!==actual.disabled)forward.disabled=actual.disabled;document.querySelectorAll('#effectFloor .silo-card__add').forEach(el=>{el.removeAttribute('aria-hidden');el.setAttribute('role','button');el.setAttribute('aria-label','Remove');});}const pick=document.getElementById('curPick4Btn');if(pick){let tools=document.querySelector('#cur .creation-curator-tools');if(!tools){tools=document.createElement('details');tools.className='creation-curator-tools';const title=document.createElement('summary');title.textContent='Curator';tools.append(title);pick.parentElement.before(tools);}moveControl(pick,tools);}}
+ if(groups){const state=window.PhoneGroupsState?.();if(state?.stage==='review'){text(document.getElementById('groupsReviewClear'),'Clear All');const forward=document.querySelector('.phone-dock .phone-forward');text(forward,'Continue ('+state.n+')');const actual=document.getElementById('groupsReviewCraft');if(forward&&actual&&forward.disabled!==actual.disabled)forward.disabled=actual.disabled;document.querySelectorAll('#effectFloor .silo-card__add').forEach(el=>{el.removeAttribute('aria-hidden');el.setAttribute('role','button');el.setAttribute('aria-label','Remove');el.tabIndex=0;});}const pick=document.getElementById('curPick4Btn');if(pick){let tools=document.querySelector('#cur .creation-curator-tools');if(!tools){tools=document.createElement('details');tools.className='creation-curator-tools';const title=document.createElement('summary');title.textContent='Curator';tools.append(title);pick.parentElement.before(tools);}moveControl(pick,tools);}}
  if(review&&!groups&&typeof SELECTED!=='undefined'){
   const view=document.getElementById('reviewView');
   if(view&&!document.getElementById('groupsReviewActions'))view.insertAdjacentHTML('afterbegin','<div id="groupsReviewActions"><button type="button" id="groupsReviewClear">Clear Selection</button></div>');
@@ -185,7 +185,7 @@ function sync(){
  document.querySelectorAll('.deep-startover').forEach(b=>{if(b.textContent!=='Start Over')b.textContent='Start Over';});
  const review=groups?document.body.classList.contains('groups-cart'):document.body.classList.contains('is-review');
  const format=groups?document.body.classList.contains('groups-shapes'):document.body.classList.contains('is-format');
- const dock=document.querySelector('.phone-dock')||document.querySelector('.ux-groups-dock');
+ const dock=groups&&innerWidth>=768?document.querySelector('.ux-groups-dock'):document.querySelector('.phone-dock');
  if(dock){
   let count=dock.querySelector('.revision-selection-count');
   if(!count){count=document.createElement('span');count.className='revision-selection-count';count.setAttribute('aria-live','polite');dock.insertBefore(count,dock.querySelector('.phone-forward,.ux-forward'));}

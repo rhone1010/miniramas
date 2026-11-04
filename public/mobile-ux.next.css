@@ -331,7 +331,7 @@ body.is-format #aspectFloor .revision-shape-header #btnBackAspect{display:block!
  body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) :is(.phone-curator,.revision-curator-icon,.ux-curator-toggle)::before{animation:revision-curator-pulse 2.4s ease-in-out infinite}
  body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) .rail-fab__mark{animation:revision-curator-mark-pulse 2.4s ease-in-out infinite}
  body.creation-mobile-corrected :is(.uxphone-back,.release1-masthead-back){display:none!important}
- body.creation-mobile-corrected.is-review #reviewView>.revision-review-back,body.creation-mobile-corrected.groups-cart #workshop>.revision-review-back{display:block;margin:0 0 12px}
+ body.creation-mobile-corrected.is-review #reviewView>.revision-review-back,body.creation-mobile-corrected.groups-cart:not(.groups-shapes) #workshop>.revision-review-back{display:block;margin:0 0 12px}
  body.creation-mobile-corrected:is(.is-review,.is-format,.groups-cart,.groups-shapes) .phone-dock{grid-template-columns:44px minmax(0,1fr) auto!important;gap:8px!important}
  body.creation-mobile-corrected:is(.is-review,.is-format,.groups-cart,.groups-shapes) .phone-dock .phone-progress{display:none!important}
  body.creation-mobile-corrected .revision-selection-count:not([hidden]){display:block;text-align:center;font:400 16px/1.2 var(--serif);color:var(--vellum)}
