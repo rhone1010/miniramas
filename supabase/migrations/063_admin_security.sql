@@ -16,7 +16,7 @@
 --
 -- WHAT IS NEVER STORED: passwords, raw session tokens, the cookie secret, raw IP addresses. IPs are kept only as a keyed hash.
 --
--- Nothing reads these tables until ADMIN_SECURITY_V2=1 is set (see docs/GOVERNANCE/ADMIN-PHASE1-IMPLEMENTATION-2026-11-04.md). Applying this file alone changes no behavior.
+-- Nothing reads these tables until ADMIN_SECURITY_V2=1 is set AND these tables exist (the code checks for them and stays on the original behavior if they do not) (see docs/GOVERNANCE/ADMIN-PHASE1-IMPLEMENTATION-2026-11-04.md). Applying this file alone changes no behavior.
 
 begin;
 
@@ -43,6 +43,8 @@ create table if not exists public.admin_sessions (
   constraint admin_sessions_expiry_after_creation check (expires_at > created_at)
 );
 create index if not exists admin_sessions_active_idx on public.admin_sessions (expires_at) where revoked_at is null;
+-- The login throttle asks "has the operator signed in from this client before?" (known clients are exempt from the distributed-guessing limit).
+create index if not exists admin_sessions_client_idx on public.admin_sessions (ip_hash, created_at desc) where ip_hash is not null;
 
 -- 3. Audit log: append-only.
 create table if not exists public.admin_audit_log (

@@ -55,6 +55,32 @@ describe('supabase-backed store', () => {
   })
 })
 
+describe('schema readiness probe', () => {
+  it('ready when all three tables answer', async () => {
+    expect(await store.schemaReady()).toBe(true)
+    expect(calls.log.map(c => c.table)).toEqual(['admin_login_attempts', 'admin_sessions', 'admin_audit_log'])
+  })
+  it('not ready ONLY for a clear "does not exist" answer', async () => {
+    for (const error of [{ code: 'PGRST205', message: 'x' }, { code: '42P01', message: 'x' }, { message: 'relation "admin_sessions" does not exist' }, { message: "Could not find the table 'public.admin_sessions' in the schema cache" }]) {
+      calls.result.error = error
+      expect(await store.schemaReady(), JSON.stringify(error)).toBe(false)
+    }
+  })
+  it('any other fault throws, so callers fail closed instead of assuming "not installed"', async () => {
+    for (const error of [{ code: '42501', message: 'permission denied for table admin_sessions' }, { message: 'fetch failed' }, { code: '57014', message: 'statement timeout' }]) {
+      calls.result.error = error
+      await expect(store.schemaReady()).rejects.toThrow()
+    }
+  })
+  it('the known-client lookup is scoped to one client hash and a start time', async () => {
+    calls.result.count = 1
+    expect(await store.hasRecentSessionFromClient('h1', '2026-10-01T00:00:00Z')).toBe(true)
+    expect(calls.log[0].filters).toEqual(expect.arrayContaining([['eq', 'ip_hash', 'h1'], ['gte', 'created_at', '2026-10-01T00:00:00Z']]))
+    calls.result.count = 0
+    expect(await store.hasRecentSessionFromClient('h2', 'x')).toBe(false)
+  })
+})
+
 describe('migration 063', () => {
   const file = path.resolve(__dirname, '../../../supabase/migrations/063_admin_security.sql')
   const sql = fs.readFileSync(file, 'utf8')
@@ -80,6 +106,9 @@ describe('migration 063', () => {
     expect(ddl).not.toMatch(/\b(raw_token|session_token|password)\b/i)
     expect(ddl).not.toMatch(/\bip\s+(text|inet)\b/i)
     expect(ddl).toMatch(/token_hash\s+text not null unique/)
+  })
+  it('indexes the known-client lookup the login throttle depends on', () => {
+    expect(sql).toMatch(/create index if not exists admin_sessions_client_idx on public\.admin_sessions \(ip_hash, created_at desc\)/)
   })
   it('is forward-only: no drop or truncate, no change to an existing object', () => {
     const ddl = sql.split('\n').filter(l => !l.trim().startsWith('--')).join('\n')

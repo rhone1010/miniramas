@@ -16,7 +16,7 @@
 // With the flag off (the default) nothing is written, so the code can ship before the
 // migration is applied.
 
-import { securityV2Enabled } from './flags'
+import { securityV2Active } from './security-mode'
 import { adminEnv } from './env'
 import { getAdminSession } from './auth'
 import { adminStore } from './security-store'
@@ -32,7 +32,7 @@ export type AuditInput = { action: string; target: string | null; before: unknow
 export type AuditHandle = { id: string | null; sessionId: string | null }
 
 export async function beginAudit(input: AuditInput): Promise<AuditHandle> {
-  if (!securityV2Enabled()) return { id: null, sessionId: null }
+  if (!(await securityV2Active())) return { id: null, sessionId: null }
   try {
     const session = await getAdminSession()
     const { id } = await adminStore().insertAudit({
@@ -67,5 +67,24 @@ export async function markAuditFailed(handle: AuditHandle, input: AuditInput, re
     })
   } catch (err) {
     console.error('[admin/audit] could not record failure row:', err instanceof Error ? err.message : err)
+  }
+}
+
+/** Best effort: records what a consequential action led to (for example the print order an approval placed). */
+export async function recordAuditOutcome(handle: AuditHandle, input: AuditInput, after: unknown): Promise<void> {
+  if (!handle.id) return
+  try {
+    await adminStore().insertAudit({
+      session_id: handle.sessionId,
+      action: input.action,
+      target: input.target,
+      before: null,
+      after: after ?? null,
+      env: adminEnv(),
+      outcome: 'recorded',
+      ref_id: handle.id,
+    })
+  } catch (err) {
+    console.error('[admin/audit] could not record outcome row:', err instanceof Error ? err.message : err)
   }
 }

@@ -18,7 +18,7 @@
 
 import { cookies } from 'next/headers'
 import crypto from 'crypto'
-import { securityV2Enabled } from './flags'
+import { securityV2Active } from './security-mode'
 import { adminStore } from './security-store'
 
 const COOKIE_NAME = 'minirama_admin'
@@ -120,7 +120,7 @@ export async function clearAdminCookie(): Promise<void> {
  * sign-in that cannot be recorded does not succeed.
  */
 export async function startAdminSession(ctx: { ipHash?: string | null; userAgent?: string | null } = {}): Promise<AdminSession> {
-  if (!securityV2Enabled()) {
+  if (!(await securityV2Active())) {
     await setAdminCookie()
     return { id: null, mode: 'legacy' }
   }
@@ -145,7 +145,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     const value = jar.get(COOKIE_NAME)?.value
     if (!value) return null
 
-    if (!securityV2Enabled()) return verifyToken(value) ? { id: null, mode: 'legacy' } : null
+    if (!(await securityV2Active())) return verifyToken(value) ? { id: null, mode: 'legacy' } : null
 
     const store = adminStore()
     const row = await store.findSession(hashSessionToken(value))
@@ -191,7 +191,7 @@ export async function endAdminSession(): Promise<'revoked' | 'cookie_only' | 're
  * ADMIN_COOKIE_SECRET). Throws if the database fails: the caller must not report success.
  */
 export async function signOutEverywhere(): Promise<number | null> {
-  if (!securityV2Enabled()) return null
+  if (!(await securityV2Active())) return null
   const n = await adminStore().revokeAllSessions('sign_out_everywhere')
   await clearAdminCookie()
   return n

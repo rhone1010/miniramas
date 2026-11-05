@@ -15,7 +15,7 @@
 import { NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/admin/auth'
 import { adminEnv, adminWritesAllowed } from '@/lib/admin/env'
-import { securityV2Enabled } from '@/lib/admin/flags'
+import { securityV2Active } from '@/lib/admin/security-mode'
 import { AuditUnavailableError, beginAudit, markAuditFailed, type AuditInput } from '@/lib/admin/audit'
 import { supabaseAdmin } from '@/lib/supabase'
 import { validatePatch, validateScope } from '@/lib/v1/print/upscale/settings'
@@ -26,7 +26,7 @@ const auditUnavailable = () => NextResponse.json({ error: 'audit_unavailable' },
 
 /** Current values of the fields about to change, for the audit record. Skipped (null) when auditing is off. */
 async function readBefore(table: string, column: string, value: string, columns: string): Promise<unknown> {
-  if (!securityV2Enabled()) return null
+  if (!(await securityV2Active())) return null
   const { data, error } = await supabaseAdmin.from(table).select(columns).eq(column, value).maybeSingle()
   if (error) throw new AuditUnavailableError(error)
   return data ?? null
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
 
     const version = (current?.version ?? 0) + 1
     return audited(
-      { action: 'settings.print_upscale', target: scope, before: securityV2Enabled() ? (current ?? null) : null, after: { scope, ...checked.value, version } },
+      { action: 'settings.print_upscale', target: scope, before: (await securityV2Active()) ? (current ?? null) : null, after: { scope, ...checked.value, version } },
       () => supabaseAdmin
         .from('print_upscale_settings')
         .upsert({ scope, ...checked.value, version, updated_at: new Date().toISOString(), updated_by: 'control-panel' },

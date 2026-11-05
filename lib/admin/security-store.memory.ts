@@ -8,28 +8,30 @@ import type { AdminSecurityStore, AuditEntry, SessionRow } from './security-stor
 
 export type MemoryStore = AdminSecurityStore & {
   attempts: Array<{ bucket: string; created_at: string }>
-  sessions: SessionRow[]
+  sessions: Array<SessionRow & { ip_hash?: string | null }>
   audit: Array<AuditEntry & { id: string; created_at: string }>
   /** Make the named methods throw, to test fail-closed behavior. */
   failing: Set<keyof AdminSecurityStore>
+  /** Simulates "migration 063 not installed". */
+  schemaMissing: boolean
 }
 
 export function memoryAdminStore(now: () => Date = () => new Date()): MemoryStore {
   let seq = 0
   const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`
   const s: MemoryStore = {
-    attempts: [], sessions: [], audit: [], failing: new Set(),
+    attempts: [], sessions: [], audit: [], failing: new Set(), schemaMissing: false,
     async recordAttempt(bucket) { guard('recordAttempt'); s.attempts.push({ bucket, created_at: now().toISOString() }) },
     async countAttempts(bucket, sinceIso) {
       guard('countAttempts')
       return s.attempts.filter(a => a.bucket === bucket && a.created_at >= sinceIso).length
     },
     async clearAttempts(bucket) { guard('clearAttempts'); s.attempts = s.attempts.filter(a => a.bucket !== bucket) },
-    async createSession({ tokenHash, expiresAt }) {
+    async createSession({ tokenHash, expiresAt, ipHash }) {
       guard('createSession')
       if (s.sessions.some(x => x.token_hash === tokenHash)) throw new Error('duplicate token_hash')
-      const row: SessionRow = {
-        id: id(), token_hash: tokenHash, created_at: now().toISOString(), last_seen_at: now().toISOString(),
+      const row: SessionRow & { ip_hash?: string | null } = {
+        ip_hash: ipHash, id: id(), token_hash: tokenHash, created_at: now().toISOString(), last_seen_at: now().toISOString(),
         expires_at: expiresAt, revoked_at: null, revoked_reason: null,
       }
       s.sessions.push(row)
@@ -62,6 +64,11 @@ export function memoryAdminStore(now: () => Date = () => new Date()): MemoryStor
       const row = { ...entry, id: id(), created_at: now().toISOString() }
       s.audit.push(row)
       return { id: row.id }
+    },
+    async schemaReady() { guard('schemaReady'); return !s.schemaMissing },
+    async hasRecentSessionFromClient(ipHash, sinceIso) {
+      guard('hasRecentSessionFromClient')
+      return s.sessions.some(x => x.ip_hash === ipHash && x.created_at >= sinceIso)
     },
   }
   function guard(m: keyof AdminSecurityStore) { if (s.failing.has(m)) throw new Error(`injected failure: ${m}`) }

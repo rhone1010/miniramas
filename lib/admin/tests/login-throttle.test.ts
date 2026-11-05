@@ -87,16 +87,72 @@ describe('login rate limiting', () => {
     expect(store.attempts.some(a => /^ip:[0-9a-f]{32}$/.test(a.bucket))).toBe(true)
   })
 
-  it('a noisy client over its own limit does not use up the global allowance', async () => {
+  it('only FAILED passwords feed the distributed limit; refused and successful attempts do not', async () => {
     for (let i = 0; i < LOGIN_LIMITS.perClient + 5; i++) await wrong()
-    const globalRows = store.attempts.filter(a => a.bucket === 'global').length
-    expect(globalRows).toBe(LOGIN_LIMITS.perClient)
+    expect(store.attempts.filter(a => a.bucket === 'global')).toHaveLength(LOGIN_LIMITS.perClient)   // the 8 real failures, not the 5 refused
+    for (let i = 0; i < 20; i++) expect((await attempt('correct horse', `192.0.2.${i + 1}`)).status).toBe(200)
+    expect(store.attempts.filter(a => a.bucket === 'global')).toHaveLength(LOGIN_LIMITS.perClient)   // 20 good sign-ins added nothing
   })
 
-  it('the global backstop blocks a spread-out run, for any client', async () => {
-    for (let i = 0; i < LOGIN_LIMITS.global; i++) await store.recordAttempt('global')
-    const res = await attempt('correct horse', '192.0.2.55')
-    expect(res.status).toBe(429)
+  describe('distributed guessing policy', () => {
+    const seedFailures = (n: number) => { for (let i = 0; i < n; i++) store.attempts.push({ bucket: 'global', created_at: new Date().toISOString() }) }
+
+    it('a guessing run spread over many addresses is capped at the global limit', async () => {
+      let refused = 0
+      for (let i = 0; i < LOGIN_LIMITS.globalFailures + 15; i++) {
+        const res = await wrong(`198.18.${Math.floor(i / 200)}.${(i % 200) + 1}`)    // every attempt from a different address
+        if (res.status === 429) refused++
+      }
+      expect(refused).toBe(15)
+      expect(store.attempts.filter(a => a.bucket === 'global')).toHaveLength(LOGIN_LIMITS.globalFailures)
+    })
+
+    it('at the limit, an unknown address is refused even with the CORRECT password, without the password being checked', async () => {
+      seedFailures(LOGIN_LIMITS.globalFailures)
+      const res = await attempt('correct horse', '192.0.2.200')
+      expect(res.status).toBe(429)
+      expect(store.sessions).toHaveLength(0)
+      expect(store.attempts.filter(a => a.bucket === 'global')).toHaveLength(LOGIN_LIMITS.globalFailures)
+    })
+
+    it('at the limit, an address the operator signed in from before still gets in: an attack cannot lock them out of their usual device', async () => {
+      expect((await attempt('correct horse', '203.0.113.50')).status).toBe(200)     // earlier sign-in from this address
+      jar.map.clear()
+      seedFailures(LOGIN_LIMITS.globalFailures + 40)
+      expect((await attempt('correct horse', '203.0.113.50')).status).toBe(200)
+      expect((await attempt('correct horse', '203.0.113.51')).status).toBe(429)     // a different, unknown address is not
+    })
+
+    it('a known address is still bound by its own per-client limit', async () => {
+      await attempt('correct horse', '203.0.113.60'); jar.map.clear()
+      seedFailures(LOGIN_LIMITS.globalFailures)
+      for (let i = 0; i < LOGIN_LIMITS.perClient; i++) await wrong('203.0.113.60')
+      expect((await attempt('correct horse', '203.0.113.60')).status).toBe(429)
+    })
+
+    it('"known" fades: a sign-in older than 30 days no longer exempts an address', async () => {
+      await attempt('correct horse', '203.0.113.70'); jar.map.clear()
+      vi.setSystemTime(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000))      // 31 days
+      seedFailures(LOGIN_LIMITS.globalFailures)
+      expect((await attempt('correct horse', '203.0.113.70')).status).toBe(429)
+    })
+
+    it('recovers by itself when the window passes, and by the documented delete', async () => {
+      seedFailures(LOGIN_LIMITS.globalFailures)
+      expect((await attempt('correct horse', '192.0.2.201')).status).toBe(429)
+      vi.setSystemTime(new Date(Date.now() + 16 * MIN))
+      expect((await attempt('correct horse', '192.0.2.201')).status).toBe(200)
+      jar.map.clear(); seedFailures(LOGIN_LIMITS.globalFailures)
+      expect((await attempt('correct horse', '192.0.2.202')).status).toBe(429)
+      store.attempts = store.attempts.filter(a => a.bucket !== 'global')               // delete ... where bucket = 'global'
+      expect((await attempt('correct horse', '192.0.2.202')).status).toBe(200)
+    })
+
+    it('fails closed if the known-client lookup fails at the limit', async () => {
+      seedFailures(LOGIN_LIMITS.globalFailures)
+      store.failing.add('hasRecentSessionFromClient')
+      expect((await attempt('correct horse', '192.0.2.203')).status).toBe(503)
+    })
   })
 
   it('fails closed when attempts cannot be counted', async () => {

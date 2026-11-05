@@ -48,12 +48,19 @@ export interface AdminSecurityStore {
   /** Deletes attempts and sessions that are long dead. Best effort housekeeping. */
   prune(beforeIso: string): Promise<void>
   insertAudit(entry: AuditEntry): Promise<{ id: string }>
+  /** True when the three admin_* tables exist (migration 063 installed). False ONLY for a clear "does not exist"; anything else throws. */
+  schemaReady(): Promise<boolean>
+  /** True when a session was created from this client (keyed IP hash) since the given time: a client the operator has signed in from before. */
+  hasRecentSessionFromClient(ipHash: string, sinceIso: string): Promise<boolean>
 }
 
 function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T | null {
   if (res.error) throw new Error(`[admin-security] ${what}: ${res.error.message}`)
   return res.data
 }
+
+const isMissingRelation = (e: { code?: string; message?: string }) =>
+  e.code === 'PGRST205' || e.code === '42P01' || /does not exist|could not find the table/i.test(e.message ?? '')
 
 export const supabaseAdminStore: AdminSecurityStore = {
   async recordAttempt(bucket) {
@@ -121,9 +128,31 @@ export const supabaseAdminStore: AdminSecurityStore = {
     if (!row) throw new Error('[admin-security] insertAudit: no row returned')
     return { id: (row as { id: string }).id }
   },
+
+  async schemaReady() {
+    for (const table of ['admin_login_attempts', 'admin_sessions', 'admin_audit_log']) {
+      const res = await supabaseAdmin.from(table).select('id', { count: 'exact', head: true }).limit(0)
+      if (res.error) {
+        if (isMissingRelation(res.error as { code?: string; message?: string })) return false
+        throw new Error(`[admin-security] schemaReady(${table}): ${res.error.message}`)
+      }
+    }
+    return true
+  },
+
+  async hasRecentSessionFromClient(ipHash, sinceIso) {
+    const res = await supabaseAdmin.from('admin_sessions').select('id', { count: 'exact', head: true })
+      .eq('ip_hash', ipHash).gte('created_at', sinceIso)
+    if (res.error) throw new Error(`[admin-security] hasRecentSessionFromClient: ${res.error.message}`)
+    return (res.count ?? 0) > 0
+  },
 }
 
 let override: AdminSecurityStore | null = null
+let generation = 0
+
+/** Changes whenever the store is swapped (tests), so cached readiness never outlives its store. */
+export const storeGeneration = () => generation
 
 /** The store the Admin code uses. Tests replace it; production never does. */
 export function adminStore(): AdminSecurityStore {
@@ -133,4 +162,5 @@ export function adminStore(): AdminSecurityStore {
 /** Test seam. Pass null to restore the real store. */
 export function __setAdminStoreForTests(store: AdminSecurityStore | null) {
   override = store
+  generation++
 }
