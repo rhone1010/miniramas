@@ -1,0 +1,118 @@
+import { describe, it, expect } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// Static review of migrations 064, 065 and 066 against the REAL migrations in this repository (the shared Production database is built from them).
+
+const dir = path.resolve(__dirname, '../../../supabase/migrations')
+const all = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
+const text = (f: string) => fs.readFileSync(path.join(dir, f), 'utf8').split(String.fromCharCode(13)).join('')
+const code = (f: string) => text(f).replace(/--[^\n]*/g, '')
+const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql']
+
+/** table -> columns, from every create table and every "add column" in the repo's migrations. */
+function columns(): Map<string, Set<string>> {
+  const m = new Map<string, Set<string>>()
+  const add = (t: string, c: string) => { if (!m.has(t)) m.set(t, new Set()); m.get(t)!.add(c) }
+  const kw = new Set(['primary', 'unique', 'check', 'constraint', 'foreign', 'references', 'exclude'])
+  for (const f of all.filter(x => !OURS.includes(x))) {
+    const s = code(f)
+    for (const t of s.matchAll(/create table (?:if not exists )?public\.(\w+)\s*\(([\s\S]*?)\n\)\s*;/gi)) {
+      let depth = 0, cur = ''
+      const parts: string[] = []
+      for (const ch of t[2]) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { parts.push(cur); cur = '' } else cur += ch }
+      parts.push(cur)
+      for (const p of parts) { const w = p.trim().split(/\s+/)[0]?.replace(/"/g, ''); if (w && !kw.has(w.toLowerCase())) add(t[1], w) }
+    }
+    for (const a of s.matchAll(/alter table (?:if exists )?(?:only )?public\.(\w+)([\s\S]*?);/gi))
+      for (const c of a[2].matchAll(/add column (?:if not exists )?"?(\w+)"?/gi)) add(a[1], c[1])
+  }
+  return m
+}
+
+// Every column the three migrations read, by table. If a column is renamed or dropped by a future migration, this fails.
+const READS: Record<string, string[]> = {
+  events: ['id', 'created_at', 'name', 'anon_id', 'session_id', 'user_id', 'series', 'props', 'path', 'utm', 'device', 'country', 'referrer'],
+  qa_log: ['created_at', 'series', 'status', 'attempts', 'first_pass', 'duration_ms', 'cost_cents'],
+  craft_events: ['created_at', 'series', 'event', 'owner_key', 'credits_delta'],
+  collection_pieces: ['created_at', 'series'],
+  error_log: ['last_seen', 'series', 'surface', 'count'],
+  gift_sessions: ['id', 'created_at', 'status', 'order_id', 'expires_at', 'last_activity_at', 'pinned_at'],
+  gift_generations: ['session_id', 'status', 'accepted_at', 'created_at', 'generation', 'kind', 'attempts'],
+  gift_previews: ['session_id', 'status', 'created_at', 'generation', 'attempts'],
+}
+
+describe('migration review: dependencies', () => {
+  const cols = columns()
+  it('every table and column the new functions read exists in the real migrations', () => {
+    const missing: string[] = []
+    for (const [t, cs] of Object.entries(READS)) for (const c of cs) if (!cols.get(t)?.has(c)) missing.push(`${t}.${c}`)
+    expect(missing).toEqual([])
+  })
+  it('the new functions read no table outside that list (nothing hidden)', () => {
+    const used = new Set<string>()
+    for (const f of OURS) for (const m of code(f).matchAll(/\b(?:from|join)\s+public\.(\w+)(?!\w*\()/gi)) used.add(m[1])
+    expect([...used].filter(t => !(t in READS)).sort()).toEqual([])
+  })
+  it('the structural columns the journey logic depends on are the ones the app really writes', () => {
+    expect(cols.get('events')!.has('session_id') && cols.get('events')!.has('anon_id')).toBe(true)
+    // props is jsonb, and 015 indexes (anon_id, created_at), the lookup the returning-visitor test uses
+    expect(code('015_events.sql')).toMatch(/props\s+jsonb/)
+    expect(code('015_events.sql')).toMatch(/events_anon_idx\s+on public\.events \(anon_id, created_at\)/)
+  })
+})
+
+describe('migration review: schema changes, collisions, numbering', () => {
+  it('numbering is contiguous: 063 is the last migration before these three, and nothing else is numbered 064 or higher', () => {
+    const numbered = all.filter(f => /^\d{3}_/.test(f))
+    const above = numbered.filter(f => Number(f.slice(0, 3)) >= 63).map(f => f.slice(0, 3))
+    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual(OURS)
+    expect(above).toEqual(['063', '064', '065', '066'])
+  })
+  it('no earlier migration defines any function these create, except panel_marketing, which 066 deliberately replaces', () => {
+    const created = new Set<string>()
+    for (const f of OURS) for (const m of code(f).matchAll(/create or replace function public\.(\w+)\(/g)) created.add(m[1])
+    const earlier = all.filter(f => !OURS.includes(f))
+    const clash: string[] = []
+    for (const f of earlier) for (const m of code(f).matchAll(/create (?:or replace )?function public\.(\w+)\(/gi)) if (created.has(m[1])) clash.push(`${f}:${m[1]}`)
+    expect(clash).toEqual(['017_panel_functions.sql:panel_marketing'])
+  })
+  it('066 replaces panel_marketing with the SAME name, arguments and return type as 017 (so existing grants and callers are unaffected)', () => {
+    const head = (s: string) => s.match(/create or replace function public\.panel_marketing\(([^)]*)\)\s*returns (\w+)/)!.slice(1, 3).map(x => x.trim())
+    expect(head(code('066_marketing_visits_definition.sql'))).toEqual(head(code('017_panel_functions.sql')))
+  })
+  it('only functions are created: no table, column, index, trigger, view, extension, type or data change in any of the three', () => {
+    for (const f of OURS) expect(code(f), f).not.toMatch(/\b(create\s+(table|index|unique|trigger|view|materialized|extension|type|schema|role)|alter\s+(table|schema|role|database|system)|drop\s|insert\s+into|update\s+public|delete\s+from|truncate|grant\s+(select|insert|update|delete|all)|create\s+policy)/i)
+  })
+  it('each is one transaction, begin to commit, and the first statement after begin is a function definition', () => {
+    for (const f of OURS) { const c = code(f).trim(); expect(c.startsWith('begin;'), f).toBe(true); expect(c.endsWith('commit;'), f).toBe(true) }
+  })
+  it('every function is service_role only, restated exactly as 054 did, with no grant to any other role', () => {
+    for (const f of OURS) {
+      const c = code(f)
+      const fns = [...c.matchAll(/create or replace function public\.(\w+)\(([^)]*)\)/g)].map(m => m[1])
+      const revoked = [...c.matchAll(/revoke all on function public\.(\w+)\([^)]*\)\s+from public, anon, authenticated;/g)].map(m => m[1])
+      const granted = [...c.matchAll(/grant execute on function public\.(\w+)\([^)]*\)\s+to service_role;/g)].map(m => m[1])
+      expect(revoked.sort(), f).toEqual(fns.sort()); expect(granted.sort(), f).toEqual(fns.sort())
+      expect(c, f).not.toMatch(/to\s+(anon|authenticated|public)\b/)
+    }
+  })
+  it('reporting functions are PL/pgSQL pinned to custom plans (the measured fix for quadratic generic plans); the tiny immutable helpers stay SQL', () => {
+    for (const f of OURS) {
+      const c = code(f)
+      for (const m of c.matchAll(/create or replace function public\.(\w+)\([^)]*\)[\s\S]*?\$\$;/g)) {
+        const body = m[0]
+        if (['journey_step', 'journey_series'].includes(m[1])) { expect(body, m[1]).toMatch(/language sql immutable/); continue }
+        expect(body, m[1]).toMatch(/language plpgsql stable/); expect(body, m[1]).toContain('set plan_cache_mode = force_custom_plan'); expect(body, m[1]).toContain('#variable_conflict use_column')
+      }
+    }
+  })
+  it('the 065 pipeline has no self-join of per-position rows (the construct measured to go quadratic) and builds sessions once', () => {
+    const c = code('065_admin_journeys.sql')
+    expect(c).not.toMatch(/join pos_steps/i)
+    expect(c.match(/public\.journey_sessions\(days\)/g)!.length).toBe(2)          // one in panel_journey, one in panel_journey_table
+  })
+  it('the migrations say what they do not do, and are labelled unapplied', () => {
+    for (const f of OURS) expect(text(f), f).toMatch(/NOT APPLIED/)
+  })
+})

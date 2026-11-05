@@ -120,8 +120,14 @@ export function inSelection(cs: JourneyConstraint[], pos: number, label: string)
 /** The recorded event behind each journey step label. */
 export const EVENT_FOR_STEP: Record<string, string> = {
   'Photo uploaded': 'upload_complete', 'Curator': 'suggestions_shown',
-  'Generation started': 'craft_start', 'Generation finished': 'craft_complete', 'Generation failed': 'craft_fail',
+  'Generation started': 'craft_start',
+  // The request, the generation and the quality are three different things (see the definitions on the page).
+  'Request succeeded': 'craft_complete', 'Request failed': 'craft_fail',
+  'Generation completed': 'craft_quality', 'Quality passed': 'craft_quality', 'Quality failed': 'craft_quality',
+  'Quality unavailable': 'craft_quality', 'Generation not completed': 'craft_quality',
   'Checkout opened': 'checkout_open', 'Print checkout opened': 'print_checkout_open', 'Purchase': 'purchase_complete',
+  'Gift started': 'gift_start', 'Gift resumed': 'gift_resume', 'Gift effect chosen': 'gift_effect', 'Gift previews requested': 'gift_preview',
+  'Gift product requested': 'gift_generate', 'Gift result accepted': 'gift_accept', 'Gift added to cart': 'gift_cart', 'Gift checkout opened': 'gift_checkout',
 }
 
 export type Coverage = { label: string; event: string; state: 'full' | 'partial' | 'never'; since: string | null }
@@ -143,7 +149,14 @@ export function coverageFor(firstSeen: Record<string, { first: string; events: n
   })
 }
 
-/** Same, for the whole tree's tracking start. */
+/** One row per recorded EVENT (several step labels can share one), for the "what has been recorded" table. */
+export function coverageByEvent(cov: Coverage[]): Array<{ event: string; labels: string[]; state: Coverage['state']; since: string | null }> {
+  const by = new Map<string, { event: string; labels: string[]; state: Coverage['state']; since: string | null }>()
+  for (const c of cov) { const e = by.get(c.event); if (e) e.labels.push(c.label); else by.set(c.event, { event: c.event, labels: [c.label], state: c.state, since: c.since }) }
+  return [...by.values()]
+}
+
+/** Same, for the whole tracking start. */
 export function trackingNote(tree: JourneyTree | null, days: number, now: number): string | null {
   const since = tree?.coverage.tracking_since
   if (!since) return null

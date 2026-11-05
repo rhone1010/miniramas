@@ -37,8 +37,9 @@ export const EVENT_NAMES = new Set<string>([
 
   // delivery (intent/engagement only — outcomes live in craft_events)
   'craft_start',
-  'craft_complete',    // request-level outcome of the generate call (HTTP status), not the QA verdict
-  'craft_fail',
+  'craft_complete',    // the generate REQUEST succeeded (HTTP 2xx). Not proof an image exists and not the quality verdict:
+  'craft_fail',        //   see craft_quality. craft_fail = the request failed (non-2xx or network error).
+  'craft_quality',     // the existing quality result, from response headers: { generation: completed|incomplete, quality: passed|failed|unavailable }
   'piece_download',
   'lightbox_open',
   'make_more',
@@ -48,6 +49,16 @@ export const EVENT_NAMES = new Set<string>([
   'print_configure',
   'print_cart_add',
   'print_checkout_open',
+
+  // Gift Shop wizard (observed from its own API calls; analytics consent required, same as everything else)
+  'gift_start',        // a gift session was created (from a photo or from the collection)
+  'gift_resume',       // an existing gift session was restored in a browser session that had not started one
+  'gift_effect',       // an effect was chosen
+  'gift_preview',      // preview generation was requested
+  'gift_generate',     // a product generation was requested
+  'gift_accept',       // a generated result was accepted
+  'gift_cart',         // a generated result was added to the cart
+  'gift_checkout',     // checkout was opened
 
   // account
   'signup',

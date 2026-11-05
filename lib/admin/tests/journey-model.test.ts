@@ -88,7 +88,8 @@ describe('statistics', () => {
   it('milestones are shares of all sessions and cannot exceed 100% (no fake "conversion")', () => {
     const rows = funnelRows(fx.table.funnel)
     expect(rows.map(r => [r.stage, r.reached, r.ofAll])).toEqual([
-      ['Landed', 6, 100], ['Photo uploaded', 3, 50], ['Curator', 1, 16.7], ['Generation started', 3, 50], ['Generation finished', 1, 16.7], ['Checkout opened', 1, 16.7], ['Purchase', 1, 16.7],
+      ['Landed', 6, 100], ['Photo uploaded', 3, 50], ['Curator', 1, 16.7], ['Generation started', 3, 50], ['Request succeeded', 1, 16.7],
+      ['Generation completed', 0, 0], ['Quality passed', 0, 0], ['Checkout opened', 1, 16.7], ['Purchase', 1, 16.7],
     ])
     expect(rows.every(r => r.ofAll! <= 100)).toBe(true)
   })
@@ -253,7 +254,7 @@ describe('migration 065 is read-only, aggregate-only and service_role-only', () 
     expect(sql).not.toMatch(/\b(email|ip_hash|\bip\b|\bua\b|owner_key|prompt|image)\b/i)
   })
   it('every function is service_role only', () => {
-    for (const f of ['journey_step(text, text)', 'journey_series(text)', 'journey_sessions(int, text, text, text)', 'panel_journey(int, text, text, text, int)', 'panel_journey_table(int, text, text, text, jsonb)']) {
+    for (const f of ['journey_step(text, text, jsonb)', 'journey_series(text)', 'journey_sessions(int)', 'panel_journey(int, text, text, text, int)', 'panel_journey_table(int, text, text, text, jsonb)']) {
       expect(sql).toContain(`revoke all on function public.${f}`)
       expect(sql).toContain(`grant execute on function public.${f}`)
     }

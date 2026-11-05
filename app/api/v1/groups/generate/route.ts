@@ -61,6 +61,7 @@
 // they never got.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { verdictOf, withVerdictHeaders, type GenerationVerdict } from '@/lib/analytics/generation-verdict'
 import { checkInternalAuth } from '@/lib/store/internal-auth'
 
 import { generateGroupsRender } from '@/lib/v1/groups/groups-generator'
@@ -230,7 +231,7 @@ export async function POST(req: NextRequest) {
       `failure=${result.failure?.kind ?? '-'}`,
     )
 
-    return NextResponse.json({ result }, { status: result.ok ? 200 : 500 })
+    return withVerdictHeaders(NextResponse.json({ result }, { status: result.ok ? 200 : 500 }), verdictOf(result as any))   // analytics only: headers, not body
 
   } catch (e: any) {
     const msg = e?.message || 'unknown error'

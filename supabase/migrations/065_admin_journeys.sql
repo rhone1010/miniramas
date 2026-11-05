@@ -6,9 +6,11 @@
 -- explorer in the Marketing tab shows "not installed yet" and nothing else changes.
 --
 -- WHAT THIS ADDS: FOUR FUNCTIONS and no table, column, index, trigger or data change.
---   journey_step(name, path)    one place that turns a recorded event into a journey step
+--   journey_step(name, path, props)  one place that turns a recorded event into a journey step
 --   journey_series(path)        the Series a page belongs to
---   journey_sessions(...)       INTERNAL helper: one row per session with its ordered steps. Carries
+--   journey_sessions(days)      INTERNAL helper: one row per session with its ordered steps, NO filters. Each report builds the sessions ONCE
+--                               and filters a materialized copy: a filter pushed into this function changes its join strategy and was measured
+--                               to make it 5x slower. Carries
 --                               anon_id / session_id, so it is service_role only and the panel never
 --                               returns its rows; only the two aggregate functions below are exposed to the app.
 --   panel_journey(...)          the path tree: nodes, links, exits, path prefixes (aggregates only)
@@ -22,8 +24,13 @@
 --   (identical created_at) still orders correctly.
 --   Only events that are journey steps count (journey_step below). Consecutive repeats of one step merge
 --   (a reload is not a new step) and the number of page views merged is kept.
---   A SESSION is the tracker's session_id (30 minutes idle, one browser tab). A VISITOR is anon_id, counted
---   once. A PAGE VIEW is one page_view event. The three are always reported separately.
+-- DEFINITIONS (the same in every report; also panel_activity in 064 and panel_marketing in 066):
+--   SESSION  = one distinct session_id: 30 minutes idle ends it and a new browser tab starts one. A VISIT is a session.
+--   VISITOR  = one distinct anon_id, counted once however many sessions.
+--   PAGE VIEW = one page_view event (every page load, repeats included).
+--   The tracker's session_start event is NOT used to count anything: before it was changed to fire once per session
+--   it fired on every page load, so older rows overstate. session_id is correct for old and new rows alike, so
+--   nothing historical is rewritten or invented.
 --
 -- WHAT IS NOT HERE: no new tracking, no content. Only paths, step labels, series, device class, first-touch
 -- source, and effect ids. No photograph, prompt, email, owner key, IP or user agent is read or returned.
@@ -33,20 +40,42 @@
 --
 -- Permissions follow 054: service_role only.
 
+-- PLANNING (why these are PL/pgSQL, not plain SQL functions). They take a time window as a parameter. A SQL-language function is always
+-- planned WITHOUT its argument values, so the planner cannot see how small the window is and picks join strategies that scale
+-- quadratically with the number of sessions (measured in an in-memory Postgres: 30k events 2.5 s, 60k 8.5 s, 120k 32 s, versus
+-- 0.6 s at 30k for the same statement planned with the argument known). PL/pgSQL plans each call for its actual arguments, and
+-- `set plan_cache_mode = force_custom_plan` keeps it that way. The result, the signature, the grants and the callers are
+-- unchanged. `rows` gives the set-returning helper a realistic size estimate. All settings are local to these functions.
+
 begin;
 
-create or replace function public.journey_step(name text, path text)
+create or replace function public.journey_step(name text, path text, props jsonb default null)
 returns text language sql immutable as $$
   select case name
     when 'page_view'           then nullif(regexp_replace(coalesce(path, ''), '[?#].*$', ''), '')
     when 'upload_complete'     then 'Photo uploaded'
     when 'suggestions_shown'   then 'Curator'
     when 'craft_start'         then 'Generation started'
-    when 'craft_complete'      then 'Generation finished'
-    when 'craft_fail'          then 'Generation failed'
+    -- The HTTP request and the generation are different things (a 200 can carry no image), and quality is a third.
+    when 'craft_complete'      then 'Request succeeded'
+    when 'craft_fail'          then 'Request failed'
+    when 'craft_quality'       then case
+                                      when props->>'generation' = 'incomplete' then 'Generation not completed'
+                                      when props->>'quality' = 'passed'        then 'Quality passed'
+                                      when props->>'quality' = 'failed'        then 'Quality failed'
+                                      else 'Quality unavailable'
+                                    end
     when 'checkout_open'       then 'Checkout opened'
     when 'print_checkout_open' then 'Print checkout opened'
     when 'purchase_complete'   then 'Purchase'
+    when 'gift_start'          then 'Gift started'
+    when 'gift_resume'         then 'Gift resumed'
+    when 'gift_effect'         then 'Gift effect chosen'
+    when 'gift_preview'        then 'Gift previews requested'
+    when 'gift_generate'       then 'Gift product requested'
+    when 'gift_accept'         then 'Gift result accepted'
+    when 'gift_cart'           then 'Gift added to cart'
+    when 'gift_checkout'       then 'Gift checkout opened'
     else null
   end
 $$;
@@ -62,13 +91,16 @@ returns text language sql immutable as $$
 $$;
 
 -- INTERNAL: one row per session. Not callable by the app roles; the two panel_* functions aggregate it.
-create or replace function public.journey_sessions(days int default 7, p_device text default null, p_series text default null, p_source text default null)
+create or replace function public.journey_sessions(days int default 7)
 returns table (
   session_id uuid, anon_id uuid, device text, source text, series text[],
   steps text[], step_views int[], page_views int, actions int, effects text[],
   first_at timestamptz, is_returning boolean
 )
-language sql stable as $$
+language plpgsql stable rows 20000 set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return query
 with
 span as (select now() - make_interval(days => greatest(days, 1)) as since),
 raw as (
@@ -81,7 +113,7 @@ raw as (
   order by coalesce(e.props->>'_eid', e.id::text), e.id
 ),
 stepped as (
-  select r.*, public.journey_step(r.name, r.path) as step from raw r
+  select r.*, public.journey_step(r.name, r.path, r.props) as step from raw r
 ),
 marked as (
   select session_id, step, name, t_ms, seq, id,
@@ -115,7 +147,7 @@ eff as (
   select r.session_id, array_agg(x.effect) as effects
   from raw r,
        lateral jsonb_array_elements_text(case when jsonb_typeof(r.props->'effects') = 'array' then r.props->'effects' else '[]'::jsonb end) as x(effect)
-  where r.name = 'craft_start'
+  where r.name in ('craft_start', 'gift_effect', 'gift_preview')
   group by r.session_id
 ),
 fin as (
@@ -131,34 +163,43 @@ fin as (
 )
 select f.session_id, f.anon_id, f.device, f.source, f.series, f.steps, f.step_views, f.page_views, f.actions, f.effects, f.first_at, f.is_returning
 from fin f
-where (p_device is null or f.device = p_device)
-  and (p_series is null or p_series = any(f.series))
-  and (p_source is null or f.source = p_source)
+where true;
+end
 $$;
 
 -- ── THE PATH TREE ───────────────────────────────────────────
 create or replace function public.panel_journey(days int default 7, p_device text default null, p_series text default null, p_source text default null, p_depth int default 5)
-returns jsonb language sql stable as $$
+returns jsonb language plpgsql stable set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return (
 with
 d as (select least(greatest(coalesce(p_depth, 5), 1), 5) as depth),
-js as (select * from public.journey_sessions(days, p_device, p_series, p_source)),
-pos_steps as (
-  select js.session_id, js.anon_id, g.pos, js.steps[g.pos] as label, js.step_views[g.pos] as views, cardinality(js.steps) as n
-  from js, lateral generate_series(1, least(cardinality(js.steps), (select depth from d))) as g(pos)
-),
+all_js as materialized (select * from public.journey_sessions(days)),                      -- ONE pass builds every session, unfiltered
+base as materialized (select * from all_js where (p_device is null or device = p_device) and (p_series is null or p_series = any(series))),
+js as materialized (select * from base where p_source is null or source = p_source),
+-- Everything below is ONE pass over each session's step array (generate_series over positions). There is deliberately no
+-- self-join of the per-position rows: journey_sessions() is a set-returning function, so the planner assumes ~1000 rows
+-- and would pick a nested-loop join that goes quadratic as sessions grow (measured: 40k sessions took minutes).
 nodes as (
-  select pos, label, count(*) as sessions, count(distinct anon_id) as visitors, coalesce(sum(views), 0)::int as page_views
-  from pos_steps group by pos, label
+  select k as pos, steps[k] as label, count(*) as sessions, count(distinct anon_id) as visitors, coalesce(sum(step_views[k]), 0)::int as page_views
+  from js, lateral generate_series(1, least(cardinality(steps), (select depth from d))) as g(k)
+  group by k, steps[k]
 ),
 links as (
-  select a.pos as from_pos, a.label as from_label, b.label as to_label, count(*) as sessions
-  from pos_steps a join pos_steps b on b.session_id = a.session_id and b.pos = a.pos + 1
-  group by a.pos, a.label, b.label order by 4 desc limit 300
+  select k as from_pos, steps[k] as from_label, steps[k + 1] as to_label, count(*) as sessions
+  from js, lateral generate_series(1, least(cardinality(steps), (select depth from d)) - 1) as g(k)
+  group by k, steps[k], steps[k + 1] order by 4 desc limit 300
 ),
-exits as (select pos, label, count(*) as sessions from pos_steps where pos = n group by pos, label),
+exits as (
+  select cardinality(steps) as pos, steps[cardinality(steps)] as label, count(*) as sessions
+  from js where cardinality(steps) between 1 and (select depth from d)
+  group by 1, 2
+),
 continues as (
-  select pos, label, count(*) as sessions from pos_steps
-  where pos = (select depth from d) and n > pos group by pos, label
+  select (select depth from d) as pos, steps[(select depth from d)] as label, count(*) as sessions
+  from js where cardinality(steps) > (select depth from d)
+  group by 1, 2
 ),
 paths as (
   select js.steps[1:g.k] as steps, count(*) as sessions, count(distinct js.anon_id) as visitors,
@@ -166,10 +207,8 @@ paths as (
   from js, lateral generate_series(1, least(cardinality(js.steps), (select depth from d))) as g(k)
   group by js.steps[1:g.k] order by 2 desc limit 600
 ),
-srcs as (
-  select source, count(*) as sessions
-  from public.journey_sessions(days, p_device, p_series, null) group by source order by 2 desc limit 12
-),
+-- The traffic-source menu follows the device and Series filters but not the source filter (so it still offers every source).
+srcs as (select source, count(*) as sessions from base group by source order by 2 desc limit 12),
 first_seen as (select name, min(created_at) as first_at from public.events group by name),
 totals as (
   select count(*) as sessions, count(distinct anon_id) as visitors,
@@ -190,18 +229,23 @@ select jsonb_build_object(
   'coverage', jsonb_build_object(
       'tracking_since', (select min(first_at) from first_seen),
       'first_seen', coalesce((select jsonb_object_agg(name, first_at) from first_seen), '{}'::jsonb))
-)
+));
+end
 $$;
 
 -- ── THE BEHAVIOURAL TABLES ──────────────────────────────────
 -- p_where narrows to a journey: [{"pos":1,"label":"/portraits.html"},{"pos":2,"label":"Photo uploaded"}] means
 -- "sessions whose step 1 is that page AND whose step 2 is that action". An empty list means every session.
 create or replace function public.panel_journey_table(days int default 7, p_device text default null, p_series text default null, p_source text default null, p_where jsonb default '[]'::jsonb)
-returns jsonb language sql stable as $$
+returns jsonb language plpgsql stable set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return (
 with
-js as (
-  select * from public.journey_sessions(days, p_device, p_series, p_source) s
-  where not exists (
+js as materialized (
+  select * from public.journey_sessions(days) s
+  where (p_device is null or s.device = p_device) and (p_series is null or p_series = any(s.series))
+    and (p_source is null or s.source = p_source) and not exists (
     select 1 from jsonb_array_elements(case when jsonb_typeof(p_where) = 'array' then p_where else '[]'::jsonb end) w
     where s.steps[case when (w->>'pos') ~ '^[1-9]$' then (w->>'pos')::int else 0 end] is distinct from (w->>'label')
   )
@@ -225,12 +269,23 @@ journeys as (
 ),
 stages(ord, stage, labels) as (
   values (1, 'Landed', null::text[]),
-         (2, 'Photo uploaded',      array['Photo uploaded']),
-         (3, 'Curator',             array['Curator']),
-         (4, 'Generation started',  array['Generation started']),
-         (5, 'Generation finished', array['Generation finished']),
-         (6, 'Checkout opened',     array['Checkout opened', 'Print checkout opened']),
-         (7, 'Purchase',            array['Purchase'])
+         (2, 'Photo uploaded',       array['Photo uploaded']),
+         (3, 'Curator',              array['Curator']),
+         (4, 'Generation started',   array['Generation started']),
+         (5, 'Request succeeded',    array['Request succeeded']),
+         (6, 'Generation completed', array['Quality passed', 'Quality failed', 'Quality unavailable']),
+         (7, 'Quality passed',       array['Quality passed']),
+         (8, 'Checkout opened',      array['Checkout opened', 'Print checkout opened']),
+         (9, 'Purchase',             array['Purchase'])
+),
+gift_stages(ord, stage, label) as (
+  values (1, 'Gift started', 'Gift started'), (2, 'Gift resumed', 'Gift resumed'), (3, 'Gift effect chosen', 'Gift effect chosen'),
+         (4, 'Gift previews requested', 'Gift previews requested'), (5, 'Gift product requested', 'Gift product requested'),
+         (6, 'Gift result accepted', 'Gift result accepted'), (7, 'Gift added to cart', 'Gift added to cart'), (8, 'Gift checkout opened', 'Gift checkout opened')
+),
+gift_journey as (
+  select gs.ord, gs.stage, (count(*) filter (where gs.label = any(j.steps)))::int as reached
+  from gift_stages gs cross join js j group by gs.ord, gs.stage order by gs.ord
 ),
 funnel as (
   select st.ord, st.stage,
@@ -273,6 +328,15 @@ gift as (
          (count(*) filter (where gs.order_id is null and gs.pinned_at is null and (gs.status = 'expired' or gs.expires_at <= now())))::int as abandoned
   from public.gift_sessions gs where gs.created_at >= (select since from span)
 ),
+gift_quality as (
+  -- The Gift pipeline's own recorded verdict (generation->>'quality': passed | below_bar | unscored) for results that are ready.
+  select (select count(*) from public.gift_generations g where g.status = 'ready' and g.created_at >= (select since from span) and g.generation->>'quality' = 'passed')    as gen_passed,
+         (select count(*) from public.gift_generations g where g.status = 'ready' and g.created_at >= (select since from span) and g.generation->>'quality' = 'below_bar') as gen_below_bar,
+         (select count(*) from public.gift_generations g where g.status = 'ready' and g.created_at >= (select since from span) and coalesce(g.generation->>'quality', 'unscored') not in ('passed', 'below_bar')) as gen_unscored,
+         (select count(*) from public.gift_previews p where p.status = 'ready' and p.created_at >= (select since from span) and p.generation->>'quality' = 'passed')    as prev_passed,
+         (select count(*) from public.gift_previews p where p.status = 'ready' and p.created_at >= (select since from span) and p.generation->>'quality' = 'below_bar') as prev_below_bar,
+         (select count(*) from public.gift_previews p where p.status = 'ready' and p.created_at >= (select since from span) and coalesce(p.generation->>'quality', 'unscored') not in ('passed', 'below_bar')) as prev_unscored
+),
 first_seen as (select name, min(created_at) as first_at, count(*) as events from public.events group by name)
 select jsonb_build_object(
   'days', days,
@@ -284,21 +348,23 @@ select jsonb_build_object(
   'effects',  coalesce((select jsonb_agg(to_jsonb(eff)      order by chosen desc)   from eff),       '[]'::jsonb),
   'devices',  coalesce((select jsonb_agg(to_jsonb(dev)      order by sessions desc) from dev),       '[]'::jsonb),
   'returning',coalesce((select jsonb_agg(to_jsonb(ret))                              from ret),       '[]'::jsonb),
-  'gift',     (select to_jsonb(gift) from gift) || jsonb_build_object('resumed_recorded', null),
+  'gift_journey', coalesce((select jsonb_agg(to_jsonb(gift_journey) order by ord) from gift_journey), '[]'::jsonb),
+  'gift',     (select to_jsonb(gift) from gift) || jsonb_build_object('resumed_recorded', null) || jsonb_build_object('quality', (select to_jsonb(gift_quality) from gift_quality)),
   'coverage', jsonb_build_object(
       'first_seen', coalesce((select jsonb_object_agg(name, jsonb_build_object('first', first_at, 'events', events)) from first_seen), '{}'::jsonb))
-)
+));
+end
 $$;
 
 -- service_role only, as in 054.
-revoke all on function public.journey_step(text, text)                                from public, anon, authenticated;
+revoke all on function public.journey_step(text, text, jsonb)                         from public, anon, authenticated;
 revoke all on function public.journey_series(text)                                    from public, anon, authenticated;
-revoke all on function public.journey_sessions(int, text, text, text)                 from public, anon, authenticated;
+revoke all on function public.journey_sessions(int)                                   from public, anon, authenticated;
 revoke all on function public.panel_journey(int, text, text, text, int)               from public, anon, authenticated;
 revoke all on function public.panel_journey_table(int, text, text, text, jsonb)       from public, anon, authenticated;
-grant execute on function public.journey_step(text, text)                             to service_role;
+grant execute on function public.journey_step(text, text, jsonb)                      to service_role;
 grant execute on function public.journey_series(text)                                 to service_role;
-grant execute on function public.journey_sessions(int, text, text, text)              to service_role;
+grant execute on function public.journey_sessions(int)                                to service_role;
 grant execute on function public.panel_journey(int, text, text, text, int)            to service_role;
 grant execute on function public.panel_journey_table(int, text, text, text, jsonb)    to service_role;
 

@@ -8,6 +8,7 @@
 // PetsGenerateRequest, it must be added HERE too.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { verdictOf, withVerdictHeaders, type GenerationVerdict } from '@/lib/analytics/generation-verdict'
 import { generatePetsRender } from '@/lib/v1/pets/pets-generator'
 import { checkInternalAuth } from '@/lib/store/internal-auth'
 import { isPetExperimentalEffect } from '@/lib/v1/pets/pets-experimental'
@@ -186,9 +187,12 @@ export async function POST(req: NextRequest) {
     // Wrapped as { ok, result } — the queue dispatch reads data.result
     // (Portraits response shape). Keep this wrapper; returning the result
     // flat made the frontend see no image while the backend logged success.
-    return NextResponse.json(
-      { ok: result.ok, result },
-      { status: result.ok ? 200 : 502 },
+    return withVerdictHeaders(
+      NextResponse.json(
+        { ok: result.ok, result },
+        { status: result.ok ? 200 : 502 },
+      ),
+      verdictOf(result as any),          // analytics only: headers, not body
     )
   } catch (err: any) {
     console.error(`[pets/generate] unhandled: ${err?.message || err}`)

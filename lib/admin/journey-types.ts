@@ -32,8 +32,14 @@ export type JourneyTable = {
   effects:  Array<{ effect: string; chosen: number; sessions: number }>
   devices:  Array<{ device: string; sessions: number; visitors: number; avg_steps: number | null; bounced: number; started: number; checkout: number }>
   returning: Array<{ returning: boolean; sessions: number; visitors: number; started: number; purchased: number }>
-  /** Gift Shop's own server records. Not tied to a browser session, so the filters above do not apply to it. */
-  gift: { starts: number; reached_previews: number; accepted: number; ordered: number; saved_waiting: number; returned_later: number; abandoned: number; resumed_recorded: null }
+  /** Gift Shop steps from visitor journeys: sessions that reached each. Follows the filters and the selection. */
+  gift_journey: Array<{ ord: number; stage: string; reached: number }>
+  /** Gift Shop's own server records. Not tied to a browser session, so the filters and selection do not apply to it. */
+  gift: {
+    starts: number; reached_previews: number; accepted: number; ordered: number; saved_waiting: number; returned_later: number; abandoned: number; resumed_recorded: null
+    /** The Gift pipeline's own recorded quality of ready results. */
+    quality: { gen_passed: number; gen_below_bar: number; gen_unscored: number; prev_passed: number; prev_below_bar: number; prev_unscored: number }
+  }
   coverage: { first_seen: Record<string, { first: string; events: number }> }
 }
 

@@ -27,11 +27,21 @@
 -- Permissions follow 054: not callable by anon or authenticated; service_role only (the Admin
 -- server reads through supabaseAdmin).
 
+-- PLANNING (why these are PL/pgSQL, not plain SQL functions). They take a time window as a parameter. A SQL-language function is always
+-- planned WITHOUT its argument values, so the planner cannot see how small the window is and picks join strategies that scale
+-- quadratically with the number of sessions (measured in an in-memory Postgres: 30k events 2.5 s, 60k 8.5 s, 120k 32 s, versus
+-- 0.6 s at 30k for the same statement planned with the argument known). PL/pgSQL plans each call for its actual arguments, and
+-- `set plan_cache_mode = force_custom_plan` keeps it that way. The result, the signature, the grants and the callers are
+-- unchanged. `rows` gives the set-returning helper a realistic size estimate. All settings are local to these functions.
+
 begin;
 
 -- ── LIVE ACTIVITY ───────────────────────────────────────────
 create or replace function public.panel_activity(days int default 7)
-returns jsonb language sql stable as $$
+returns jsonb language plpgsql stable set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return (
 with
   span as (select now() - make_interval(days => greatest(days, 1)) as since),
   e as (select * from public.events where created_at >= (select since from span)),
@@ -91,12 +101,16 @@ select jsonb_build_object(
   'pages',     coalesce((select jsonb_agg(to_jsonb(pages))     from pages),     '[]'::jsonb),
   'countries', coalesce((select jsonb_agg(to_jsonb(countries)) from countries), '[]'::jsonb),
   'pages_tracked', (select pages_tracked from coverage)
-)
+));
+end
 $$;
 
 -- ── AI OPERATIONS ───────────────────────────────────────────
 create or replace function public.panel_ai_ops(days int default 7)
-returns jsonb language sql stable as $$
+returns jsonb language plpgsql stable set plan_cache_mode = force_custom_plan as $$
+#variable_conflict use_column
+begin
+  return (
 with
   span as (select now() - make_interval(days => greatest(days, 1)) as since),
 
@@ -192,7 +206,8 @@ select jsonb_build_object(
                         'p95_ms', (select round((percentile_cont(0.95) within group (order by ms))::numeric) from gp_timed))
   ),
   'errors', coalesce((select jsonb_agg(to_jsonb(errs)) from errs), '[]'::jsonb)
-)
+));
+end
 $$;
 
 -- service_role only, as in 054.

@@ -19,6 +19,7 @@
 // customer's render proceeds. QA observability can never break a render.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { verdictOf, withVerdictHeaders, type GenerationVerdict } from '@/lib/analytics/generation-verdict'
 import { getUser } from '@/lib/store/auth'
 import { checkInternalAuth } from '@/lib/store/internal-auth'
 import {
@@ -186,14 +187,18 @@ export async function POST(req: NextRequest) {
     if (opened.kind === 'redeliver') {
       // The canonical result for this grant already exists. Same shape as a
       // fresh render; no NB2 work.
-      return NextResponse.json({ result: { ok: true, image_b64: opened.imageB64, redelivered: true }, redelivered: true })
+      return withVerdictHeaders(
+        NextResponse.json({ result: { ok: true, image_b64: opened.imageB64, redelivered: true }, redelivered: true }),
+        { generation: 'completed', quality: 'unavailable' },
+      )
     }
     grant = opened.grant
   }
 
-  const outcome = { delivered: false }
+  const outcome: { delivered: boolean; verdict?: GenerationVerdict } = { delivered: false }
   try {
-    return await generatePortrait(req, body, grant, grantDb, outcome)
+    // The only addition: the verdict the route already computed travels as two response headers (analytics). Body and status are untouched.
+    return withVerdictHeaders(await generatePortrait(req, body, grant, grantDb, outcome), outcome.verdict)
   } finally {
     // Anything that did not deliver -- a refusal, an intake rejection, a
     // redirect, a failed render, a failed persist, a throw -- puts the grant
@@ -209,7 +214,7 @@ async function generatePortrait(
   body: any,
   grant: ClaimedGrant | null,
   grantDb: ReturnType<typeof supaOrNull>,
-  outcome: { delivered: boolean },
+  outcome: { delivered: boolean; verdict?: GenerationVerdict },
 ): Promise<NextResponse> {
   const t0 = Date.now()
 
@@ -529,6 +534,7 @@ async function generatePortrait(
     // verdict is LOGGED ONLY — the render still ships in v1 and feeds
     // the review / re-craft queue.
     // ════════════════════════════════════════════════════════════
+    let qaVerdict: boolean | null = null            // analytics only: the render-strictness verdict, when QA ran
     if (qa && qaSettings) {
       try {
         const attempts = (result.attempts as any[]) || []
@@ -552,6 +558,7 @@ async function generatePortrait(
         const aestheticOk = aestheticScore == null ||
           (aestheticScore >= qaSettings.aestheticThreshold && aestheticScore >= qaSettings.aestheticFloor)
         const outputPassed = Boolean(result.ok && result.image_b64) && fidelityOk && aestheticOk
+        qaVerdict = outputPassed
 
         await qa.finish({
           status: !result.ok || !result.image_b64
@@ -574,6 +581,8 @@ async function generatePortrait(
         try { await qa.finish({ status: result.ok ? 'passed' : 'errored', durationMs, costCents }) } catch {}
       }
     }
+
+    outcome.verdict = verdictOf(result as any, qaVerdict)      // analytics only: read, never changes the response body or status
 
     // ════════════════════════════════════════════════════════════
     // PREVIEW-BAKE — exit (internal library bake). Runs AFTER Gate 2

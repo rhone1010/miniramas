@@ -9,7 +9,8 @@
 //   seq   the browser's own per-session counter. Stored as props._seq. Together with the browser timestamp
 //         it orders events reliably even when a batch is inserted in one statement. Stored as props._t.
 //   a whitelist for the ACTION events the tracker derives from the app's own API calls (never from request
-//         content). Those events may carry only: series, effect ids, a count and an HTTP status class.
+//         content). Those events may carry only: series, effect ids, a count, an HTTP status, and for craft_quality the
+//         two fixed words generation (completed|incomplete) and quality (passed|failed|unavailable).
 //
 // PRIVACY: a client cannot smuggle content through the action events: every other key is dropped. Keys that
 // start with "_" are reserved for the server and are removed from client props before ours are added.
@@ -18,9 +19,13 @@
 
 export const ACTION_EVENTS = new Set<string>([
   'upload_start', 'upload_complete', 'suggestions_shown',
-  'craft_start', 'craft_complete', 'craft_fail',
+  'craft_start', 'craft_complete', 'craft_fail', 'craft_quality',
   'checkout_open', 'print_checkout_open',
+  'gift_start', 'gift_resume', 'gift_effect', 'gift_preview', 'gift_generate', 'gift_accept', 'gift_cart', 'gift_checkout',
 ])
+
+const GENERATION = new Set(['completed', 'incomplete'])
+const QUALITY = new Set(['passed', 'failed', 'unavailable'])
 
 const ID = /^[A-Za-z0-9_.:-]{1,64}$/
 const EID = /^[A-Za-z0-9-]{8,64}$/
@@ -35,6 +40,9 @@ export function cleanActionProps(p: Record<string, unknown>): Record<string, unk
   }
   if (Number.isInteger(p.n) && (p.n as number) >= 0 && (p.n as number) <= 50) out.n = p.n
   if (Number.isInteger(p.status) && (p.status as number) >= 0 && (p.status as number) <= 599) out.status = p.status
+  // The generation quality verdict: two fixed words each, nothing free-form.
+  if (typeof p.generation === 'string' && GENERATION.has(p.generation)) out.generation = p.generation
+  if (typeof p.quality === 'string' && QUALITY.has(p.quality)) out.quality = p.quality
   return out
 }
 

@@ -25,6 +25,7 @@
   var SESS_KEY   = 'liten_sess'
   var SESS_TS    = 'liten_sess_ts'
   var SEQ_KEY    = 'liten_seq'
+  var GIFT_KEY   = 'liten_gift'
   var SESSION_MS = 30 * 60 * 1000
   var YEAR_S     = 60 * 60 * 24 * 365
 
@@ -60,6 +61,8 @@
     setCookie(ANON_KEY, anonId, YEAR_S)
   }
 
+  var freshSession = false          /* true only when THIS call to sessionId() began a new session */
+
   function sessionId () {
     var now = Date.now()
     var id, ts
@@ -69,7 +72,8 @@
     } catch (e) { return uuid() }
     if (!id || !ts || (now - ts) > SESSION_MS) {
       id = uuid()
-      try { sessionStorage.setItem(SESS_KEY, id); sessionStorage.setItem(SEQ_KEY, '0') } catch (e) {}
+      freshSession = true
+      try { sessionStorage.setItem(SESS_KEY, id); sessionStorage.setItem(SEQ_KEY, '0'); sessionStorage.removeItem(GIFT_KEY) } catch (e) {}
     }
     try { sessionStorage.setItem(SESS_TS, String(now)) } catch (e) {}
     return id
@@ -190,8 +194,8 @@
    * credit gate only, whose body holds no photograph) the Series and effect ids chosen.
    *
    * It never alters, delays or reads a request or response: the original fetch is called first, unchanged, and
-   * its promise returned untouched. It never reads a response body and never clones a response. Photographs,
-   * prompts and results are never touched. Every step is guarded; a failure here is silent and harmless.
+   * its promise returned untouched. It reads response HEADERS only (the generation quality verdict), and one boolean from the
+   * small Gift restore answer. Photographs, prompts and results are never touched. Every step is guarded; a failure here is silent and harmless.
    * Same consent gate as everything else in this file. Off switch: window.LITEN_ACTION_CAPTURE = false.
    */
   function classify (method, path) {
@@ -206,6 +210,25 @@
     return null
   }
 
+  /* Gift Shop wizard. Paths only; the sole request-body reads are the small effect-id fields noted below. */
+  function classifyGift (method, path) {
+    var m
+    if (method === 'POST' && (path === '/api/v1/gift/sessions' || path === '/api/v1/gift/sessions/from-collection')) return { ok: 'gift_start', giftStart: true }
+    if (method === 'GET' && path === '/api/v1/gift/sessions') return { giftRestore: 'latest' }
+    if (method === 'GET' && /^\/api\/v1\/gift\/sessions\/[^\/]+$/.test(path)) return { giftRestore: 'id' }
+    m = path.match(/^\/api\/v1\/gift\/sessions\/[^\/]+\/(effect|batches|generations|checkout)$/)
+    if (method === 'POST' && m) return { ok: { effect: 'gift_effect', batches: 'gift_preview', generations: 'gift_generate', checkout: 'gift_checkout' }[m[1]], giftFields: m[1] }
+    m = path.match(/^\/api\/v1\/gift\/sessions\/[^\/]+\/generations\/[^\/]+\/(accept|add-to-cart)$/)
+    if (method === 'POST' && m) return { ok: m[1] === 'accept' ? 'gift_accept' : 'gift_cart' }
+    return null
+  }
+
+  /* Per-session Gift flags: { s: started a gift in this session, r: already reported a resume }. Cleared with the session and on consent withdrawal. */
+  function giftFlags () { try { return JSON.parse(sessionStorage.getItem(GIFT_KEY) || '{}') || {} } catch (e) { return {} } }
+  function setGiftFlag (k) { try { var f = giftFlags(); f[k] = 1; sessionStorage.setItem(GIFT_KEY, JSON.stringify(f)) } catch (e) {} }
+  function reportResume () { var f = giftFlags(); if (f.s || f.r) return; setGiftFlag('r'); track('gift_resume', {}) }
+
+
   function withStatus (props, status) {
     var out = {}
     for (var k in props) if (Object.prototype.hasOwnProperty.call(props, k)) out[k] = props[k]
@@ -218,7 +241,7 @@
     var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
     var u = new URL(url, location.href)
     if (u.origin !== location.origin) return
-    var rule = classify(method, u.pathname)
+    var rule = classify(method, u.pathname) || classifyGift(method, u.pathname)
     if (!rule) return
     var props = rule.series ? { series: rule.series } : {}
     if (rule.gate && init && typeof init.body === 'string' && init.body.length <= 4000) {
@@ -229,11 +252,38 @@
         if (b && typeof b.count === 'number') props.n = b.count
       } catch (e) {}
     }
+    /* Gift Shop: effect ids only, from the two small JSON bodies that carry them. Nothing else in a body is read. */
+    if ((rule.giftFields === 'effect' || rule.giftFields === 'batches') && init && typeof init.body === 'string' && init.body.length <= 4000) {
+      try {
+        var gb = JSON.parse(init.body)
+        var ids = rule.giftFields === 'effect' ? [gb && gb.effectId] : (gb && Array.isArray(gb.effectIds) ? gb.effectIds : [])
+        props.effects = ids.filter(function (x) { return typeof x === 'string' }).slice(0, 12)
+      } catch (e) {}
+    }
     if (rule.start) track(rule.start, props)
     promise.then(function (res) {
       var status = res && typeof res.status === 'number' ? res.status : 0
-      if (status >= 200 && status < 300) track(rule.ok, withStatus(props, status))
-      else if (rule.fail) track(rule.fail, withStatus(props, status))
+      var good = status >= 200 && status < 300
+      if (rule.giftRestore) {
+        /* A gift restored in a browser session that did not start one is a RESUME. 'latest' needs one boolean from the small
+         * restore answer (is there a current gift); it is read from a clone, only when the answer is small, and nothing from it is kept. */
+        if (!good) return
+        if (rule.giftRestore === 'id') { reportResume(); return }
+        var len = parseInt(res.headers && res.headers.get && res.headers.get('content-length') || '0', 10)
+        if (len > 200000 || !res.clone) return
+        res.clone().json().then(function (j) { if (j && j.current) reportResume() }, function () {})
+        return
+      }
+      if (good) {
+        track(rule.ok, withStatus(props, status))
+        if (rule.giftStart) setGiftFlag('s')
+        /* Generation quality: the existing verdict, from two response HEADERS (never the body). Reported separately from the
+         * request result above. A route that sends no verdict simply records none. */
+        if (rule.fail) {
+          var h = res.headers, g = h && h.get && h.get('x-liten-generation'), q = h && h.get && h.get('x-liten-quality')
+          if (g === 'completed' || g === 'incomplete') track('craft_quality', { series: props.series, generation: g, quality: (q === 'passed' || q === 'failed') ? q : 'unavailable' })
+        }
+      } else if (rule.fail) track(rule.fail, withStatus(props, status))
     }, function () {
       if (rule.fail) track(rule.fail, withStatus(props, 0))
     })
@@ -261,6 +311,10 @@
   })
   window.addEventListener('pagehide', function () { flush(true) })
 
-  track('session_start', { entry_path: location.pathname, is_new_visitor: isNewVisitor })
+  /* A SESSION is one visit: 30 minutes idle ends it, and a new tab is a new session (sessionStorage is per tab).
+   * session_start therefore fires ONCE per session, not on every page load. Page loads are page_view events.
+   * (Before this change it fired on every load, so older rows overstate visits: reports count sessions by session_id.) */
+  sessionId()
+  if (freshSession) track('session_start', { entry_path: location.pathname, is_new_visitor: isNewVisitor })
   track('page_view', { path: location.pathname, title: document.title })
 })()

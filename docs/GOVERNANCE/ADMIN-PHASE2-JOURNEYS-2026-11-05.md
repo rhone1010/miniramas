@@ -1,5 +1,7 @@
 # Admin Phase 2: Visitor journey intelligence (2026-11-05)
 
+> **Updated:** the three open decisions below (tracker on the homepage, gallery, community and Gift wizard; `session_start` once per session; generation quality) and the migration review are done: see `ADMIN-PHASE2-JOURNEYS-COMPLETE-2026-11-05.md`. Where the two differ, that one is current.
+
 Branch `cc/admin-journeys`, from `cc/admin-phase2` (Production source `e0f042dc`: Admin Phase 1 + Google sign-in, plus Phase 2 increment 1). Nothing is deployed. Migration 065 is written and **not applied**.
 
 ## What was built (one feature)

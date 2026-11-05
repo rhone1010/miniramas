@@ -316,7 +316,7 @@ function Marketing({ d }:{ d:PanelData }) {
   return (
     <section>
       <div className="grid g4">
-        <Card label="Visits" value={num(h.visits)} sub={`${num(h.people)} distinct people`} />
+        <Card label="Visits" value={num(h.visits)} sub={`sessions · ${num(h.people)} distinct visitors`} />
         <Card label="Series opened" value={num(h.series_views)} />
         <Card label="Print Shop opened" value={num(h.printshop)}
               sub={`${num(h.print_checkout)} reached checkout`} />

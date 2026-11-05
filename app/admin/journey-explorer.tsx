@@ -22,7 +22,7 @@ import { journeyQueryString } from '@/lib/admin/journey-params'
 import { layoutJourney, nodeKey, OTHER, type LNode, type LLink } from '@/lib/admin/journey-layout'
 import {
   pctOf, fmtPct, funnelRows, nextSteps, buildPathTree, constraintsFromPath, constraintsFromNode, constraintsFromLink,
-  sameConstraints, constraintLabel, inSelection, coverageFor, trackingNote, type PathNode,
+  sameConstraints, constraintLabel, inSelection, coverageFor, coverageByEvent, trackingNote, type PathNode,
 } from '@/lib/admin/journey-stats'
 import { num } from '@/lib/admin/format'
 
@@ -358,14 +358,24 @@ function Behavior({ table: t, tree, where, onSelect, filters, now }: { table: Jo
           <table>
             <thead><tr><th>Action</th><th className="num">Sessions</th><th className="num">Times</th></tr></thead>
             <tbody>
-              {([['Photo uploaded', 'Photo upload completed'], ['Curator', 'Curator used'], ['Generation started', 'Generation started'], ['Generation finished', 'Generation finished (request OK)'], ['Generation failed', 'Generation failed (request error)'], ['Checkout opened', 'Checkout opened'], ['Print checkout opened', 'Print checkout opened'], ['Purchase', 'Purchase']] as const).map(([label, text]) => {
-                const a = act[label]
-                return <tr key={label}><td>{text}</td>{cell(label, a?.sessions ?? 0)}{never(label) ? <td className="num na">not recorded</td> : <td className="num">{num(a?.occurrences ?? 0)}</td>}</tr>
+              {([
+                ['Photo uploaded', 'Photo upload completed'], ['Curator', 'Curator used'], ['Generation started', 'Generation started'],
+                ['Request succeeded', 'Request succeeded (HTTP 2xx)'], ['Request failed', 'Request failed'],
+                ['Generation completed', 'Generation completed (an image was produced)'],
+                ['Quality passed', '  Quality passed'], ['Quality failed', '  Quality failed'], ['Quality unavailable', '  Quality unavailable (no verdict)'],
+                ['Generation not completed', 'Generation not completed (request OK, no image)'],
+                ['Checkout opened', 'Checkout opened'], ['Print checkout opened', 'Print checkout opened'], ['Purchase', 'Purchase'],
+              ] as const).map(([label, text]) => {
+                // "Generation completed" is every session that got a quality step of any kind: passed, failed or unavailable.
+                const a = label === 'Generation completed'
+                  ? { sessions: t.funnel.find(f => f.stage === 'Generation completed')?.reached ?? 0, occurrences: ['Quality passed', 'Quality failed', 'Quality unavailable'].reduce((n, l) => n + (act[l]?.occurrences ?? 0), 0) }
+                  : act[label]
+                return <tr key={label}><td className={text.startsWith('  ') ? 'jx-sub' : undefined}>{text.trim()}</td>{cell(label, a?.sessions ?? 0)}{never(label) ? <td className="num na">not recorded</td> : <td className="num">{num(a?.occurrences ?? 0)}</td>}</tr>
               })}
               <tr><td>Effects chosen at generation start</td>{never('Generation started') ? <td className="num na" colSpan={2}>not recorded</td> : <><td className="num">{num(t.effects.reduce((s, e) => Math.max(s, e.sessions), 0))}+</td><td className="num">{num(effectsChosen)}</td></>}</tr>
             </tbody>
           </table>
-          <div className="sublabel">Generation finished and failed are the request's HTTP result, not the quality check. * Recording began inside this range.</div>
+          <div className="sublabel">The request, the generation and the quality are different things: a request can succeed (HTTP 200) and still produce no image, and an image can be produced with no quality verdict. Quality is the pipeline's own existing check. * Recording began inside this range.</div>
         </div>
         <div className="panel">
           <div className="panelhead"><h2>Effects chosen</h2><span className="readonly">At generation start</span></div>
@@ -438,23 +448,36 @@ function Behavior({ table: t, tree, where, onSelect, filters, now }: { table: Jo
 
       <div className="grid g2">
         <div className="panel">
-          <div className="panelhead"><h2>Gift Shop</h2><span className="readonly">Server records · not filtered</span></div>
+          <div className="panelhead"><h2>Gift Shop</h2><span className="readonly">Journeys follow filters</span></div>
           <table>
-            <thead><tr><th>Gift Shop</th><th className="num">Gifts</th><th className="num">Of starts</th></tr></thead>
+            <thead><tr><th>From visitor journeys</th><th className="num">Sessions</th></tr></thead>
+            <tbody>{t.gift_journey.map(r => (
+              <tr key={r.stage}><td>{r.stage}</td>{never(r.stage) ? <td className="num na" title="Never recorded: no data, not zero">not recorded</td> : <td className="num">{num(r.reached)}{partial(r.stage) ? <sup title={`Recording began ${since(r.stage)}; earlier days in this range are unavailable, not zero`}> *</sup> : null}</td>}</tr>
+            ))}</tbody>
+          </table>
+          <table className="jx-gap">
+            <thead><tr><th>From the Gift Shop's own records</th><th className="num">Gifts</th><th className="num">Of starts</th></tr></thead>
             <tbody>
               {([['Journeys started', g.starts], ['Reached previews', g.reached_previews], ['Accepted a result', g.accepted], ['Ordered', g.ordered], ['Saved and waiting', g.saved_waiting], ['Came back 30+ min later (activity proxy)', g.returned_later], ['Abandoned (expired unordered)', g.abandoned]] as const).map(([l, v]) =>
                 <tr key={l}><td>{l}</td><td className="num">{num(v)}</td><td className="num">{l === 'Journeys started' ? '' : fmtPct(pctOf(v, g.starts))}</td></tr>)}
-              <tr><td>Resumes</td><td className="num na" colSpan={2}>not recorded</td></tr>
             </tbody>
           </table>
-          <div className="sublabel">From the Gift Shop's own records, not from visitor tracking, so the filters and selection above do not apply. The Gift Shop page has no analytics tracker, so its visitors cannot be joined to a journey. A resume is not recorded as an event.</div>
+          <table className="jx-gap">
+            <thead><tr><th>Quality of ready results (the pipeline's own check)</th><th className="num">Generations</th><th className="num">Previews</th></tr></thead>
+            <tbody>
+              <tr><td>Passed</td><td className="num">{num(g.quality.gen_passed)}</td><td className="num">{num(g.quality.prev_passed)}</td></tr>
+              <tr><td>Below the bar</td><td className="num">{num(g.quality.gen_below_bar)}</td><td className="num">{num(g.quality.prev_below_bar)}</td></tr>
+              <tr><td>Not scored</td><td className="num">{num(g.quality.gen_unscored)}</td><td className="num">{num(g.quality.prev_unscored)}</td></tr>
+            </tbody>
+          </table>
+          <div className="sublabel">Visitor journeys cover visitors who accepted analytics cookies, on the Gift Shop page, and follow the filters and selection above. The Gift Shop's own records cover every gift and are not filtered. A resume means an existing gift was restored in a browser session that had not started one. The "came back" row is a last-activity proxy for the whole-gift records.</div>
         </div>
         <div className="panel">
           <div className="panelhead"><h2>What has been recorded, and since when</h2></div>
           <table>
             <thead><tr><th>Data</th><th>Recorded event</th><th>Status in this range</th></tr></thead>
-            <tbody>{cov.map(c => (
-              <tr key={c.label}><td>{c.label}</td><td><code>{c.event}</code></td>
+            <tbody>{coverageByEvent(cov).map(c => (
+              <tr key={c.event}><td>{c.labels.join(' · ')}</td><td><code>{c.event}</code></td>
                 <td>{c.state === 'never' ? 'Never recorded: shown as "not recorded", not 0'
                   : c.state === 'partial' ? `Recording began ${c.since!.slice(0, 10)}: earlier days in this range are unavailable`
                   : `Recorded throughout (since ${c.since!.slice(0, 10)})`}</td></tr>
@@ -462,6 +485,18 @@ function Behavior({ table: t, tree, where, onSelect, filters, now }: { table: Jo
           </table>
           <div className="sublabel">Nothing before these dates is estimated or filled in. Events from the app's own requests (uploads, Curator, generations, checkout) are only recorded where the analytics tracker runs: the creation pages, for visitors who accepted analytics cookies.</div>
         </div>
+      </div>
+      <div className="panel jx-defs">
+        <div className="panelhead"><h2>Definitions</h2><span className="readonly">Used everywhere in the Admin</span></div>
+        <dl>
+          <dt>Visitor</dt><dd>One browser, counted once however many times it comes back. It is an anonymous cookie, not a person or an account.</dd>
+          <dt>Session (a visit)</dt><dd>One continuous visit: it ends after 30 minutes idle, and a new browser tab starts a new session. The Marketing tab's "Visits" now counts sessions, the same as here.</dd>
+          <dt>Page view</dt><dd>Every page load, repeats and reloads included. A visitor can have many page views in one session.</dd>
+          <dt>Request succeeded</dt><dd>The server answered the generation request with a success status (HTTP 2xx).</dd>
+          <dt>Generation completed</dt><dd>An image was actually produced. A request can succeed and still produce no image.</dd>
+          <dt>Quality passed / failed / unavailable</dt><dd>The generation pipeline's own existing quality check, reported separately from the request. "Unavailable" means no verdict exists (the check was off, skipped or not recorded). A failed quality verdict does not stop a render shipping where the pipeline says so; no extra check is run to produce these.</dd>
+          <dt>Counted from</dt><dd>Only visitors who accepted analytics cookies. Nothing is recorded before consent, and nothing before tracking began is estimated or filled in.</dd>
+        </dl>
       </div>
     </div>
   )
@@ -490,7 +525,7 @@ const CSS = `
 .jx-bar-main{fill:var(--espresso)}.jx-beyond{fill:var(--gold)}
 .jx-nl{font:600 11.5px var(--sans);fill:var(--ink)}.jx-ns{font:500 10.5px var(--sans);fill:var(--ink-soft)}
 .jx-nl,.jx-ns{paint-order:stroke;stroke:#f8f4eb;stroke-width:3.2px;stroke-linejoin:round}
-.jx td.num,.jx th.num{padding-left:18px;white-space:nowrap}
+.jx td.num,.jx th.num{padding-left:18px}.jx td.num{white-space:nowrap}.jx th.num{white-space:normal;line-height:1.25;vertical-align:bottom}
 .jx-legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:11px;color:var(--ink-soft)}
 .jx-legend .lg{display:inline-block;width:18px;height:8px;margin-right:6px;border-radius:2px;vertical-align:middle}
 .lg.flow{background:var(--gold)}.lg.exit{background:repeating-linear-gradient(45deg,var(--oxblood) 0 3px,#f3ecdd 3px 5px)}.lg.beyond{background:var(--gold);border:1px solid var(--espresso)}
@@ -504,7 +539,9 @@ const CSS = `
 .jx-behavior{margin-top:34px}.jx-tw{overflow-x:auto}
 .jx-click{cursor:pointer}.jx-click:hover td,.jx-click.sel td{background:var(--vellum-300)}
 td.na{color:var(--taupe);font-style:italic;font-weight:400;white-space:nowrap}
-.jx-fine{margin:6px 0 18px}.jx-from{margin:0 0 10px;font-weight:600}.jx-exitrow td{color:var(--oxblood);font-weight:600}
+.jx-fine{margin:6px 0 18px}.jx-sub{padding-left:22px!important;color:var(--ink-soft)}.jx-gap{margin-top:18px}
+.jx-defs dl{margin:0;display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:10px 22px;font-size:13px}.jx-defs dt{font-weight:600;color:var(--ink)}.jx-defs dd{margin:0;color:var(--ink-soft);line-height:1.5}
+@media(max-width:700px){.jx-defs dl{grid-template-columns:1fr;gap:2px}.jx-defs dd{margin-bottom:10px}}.jx-from{margin:0 0 10px;font-weight:600}.jx-exitrow td{color:var(--oxblood);font-weight:600}
 @media(max-width:900px){.jx-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.jx-filters{grid-template-columns:1fr}.jx-bar{gap:10px}.jx-levels{flex-wrap:wrap}}
 `

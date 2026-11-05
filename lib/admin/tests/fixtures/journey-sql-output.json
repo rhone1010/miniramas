@@ -34,7 +34,7 @@
    },
    {
     "pos": 4,
-    "label": "Generation failed",
+    "label": "Request failed",
     "sessions": 1
    }
   ],
@@ -44,6 +44,24 @@
     "sessions": 3,
     "to_label": "Photo uploaded",
     "from_label": "/portraits.html"
+   },
+   {
+    "from_pos": 1,
+    "sessions": 1,
+    "to_label": "/portraits.html",
+    "from_label": "/groups.html"
+   },
+   {
+    "from_pos": 2,
+    "sessions": 1,
+    "to_label": "Generation started",
+    "from_label": "Photo uploaded"
+   },
+   {
+    "from_pos": 4,
+    "sessions": 1,
+    "to_label": "Request succeeded",
+    "from_label": "Generation started"
    },
    {
     "from_pos": 1,
@@ -58,34 +76,16 @@
     "from_label": "Photo uploaded"
    },
    {
-    "from_pos": 2,
+    "from_pos": 3,
     "sessions": 1,
-    "to_label": "Generation started",
-    "from_label": "Photo uploaded"
+    "to_label": "Request failed",
+    "from_label": "Generation started"
    },
    {
     "from_pos": 3,
     "sessions": 1,
     "to_label": "Generation started",
     "from_label": "Curator"
-   },
-   {
-    "from_pos": 3,
-    "sessions": 1,
-    "to_label": "Generation failed",
-    "from_label": "Generation started"
-   },
-   {
-    "from_pos": 1,
-    "sessions": 1,
-    "to_label": "/portraits.html",
-    "from_label": "/groups.html"
-   },
-   {
-    "from_pos": 4,
-    "sessions": 1,
-    "to_label": "Generation finished",
-    "from_label": "Generation started"
    }
   ],
   "nodes": [
@@ -147,21 +147,21 @@
    },
    {
     "pos": 4,
-    "label": "Generation failed",
-    "sessions": 1,
-    "visitors": 1,
-    "page_views": 0
-   },
-   {
-    "pos": 4,
     "label": "Generation started",
     "sessions": 1,
     "visitors": 1,
     "page_views": 0
    },
    {
+    "pos": 4,
+    "label": "Request failed",
+    "sessions": 1,
+    "visitors": 1,
+    "page_views": 0
+   },
+   {
     "pos": 5,
-    "label": "Generation finished",
+    "label": "Request succeeded",
     "sessions": 1,
     "visitors": 1,
     "page_views": 0
@@ -221,7 +221,7 @@
      "Photo uploaded",
      "Curator",
      "Generation started",
-     "Generation finished"
+     "Request succeeded"
     ],
     "sessions": 1,
     "visitors": 1
@@ -250,7 +250,7 @@
      "/portraits.html",
      "Photo uploaded",
      "Generation started",
-     "Generation failed"
+     "Request failed"
     ],
     "sessions": 1,
     "visitors": 1
@@ -290,22 +290,22 @@
   ],
   "coverage": {
    "first_seen": {
-    "page_view": "2026-09-26T17:45:53.45+00:00",
-    "craft_fail": "2026-11-05T16:59:53.445+00:00",
-    "craft_start": "2026-11-05T16:35:53.449+00:00",
-    "checkout_open": "2026-11-05T17:25:53.433+00:00",
-    "session_start": "2026-11-05T17:25:53.433+00:00",
-    "craft_complete": "2026-11-05T17:25:53.433+00:00",
-    "upload_complete": "2026-11-05T16:06:53.448+00:00",
-    "purchase_complete": "2026-11-05T17:25:53.433+00:00",
-    "suggestions_shown": "2026-11-05T17:25:53.433+00:00"
+    "page_view": "2026-09-26T18:39:27.141+00:00",
+    "craft_fail": "2026-11-05T17:53:27.135+00:00",
+    "craft_start": "2026-11-05T17:29:27.139+00:00",
+    "checkout_open": "2026-11-05T18:19:27.123+00:00",
+    "session_start": "2026-11-05T18:19:27.123+00:00",
+    "craft_complete": "2026-11-05T18:19:27.123+00:00",
+    "upload_complete": "2026-11-05T17:00:27.138+00:00",
+    "purchase_complete": "2026-11-05T18:19:27.123+00:00",
+    "suggestions_shown": "2026-11-05T18:19:27.123+00:00"
    },
-   "tracking_since": "2026-09-26T17:45:53.45+00:00"
+   "tracking_since": "2026-09-26T18:39:27.141+00:00"
   },
   "continues": [
    {
     "pos": 5,
-    "label": "Generation finished",
+    "label": "Request succeeded",
     "sessions": 1
    }
   ]
@@ -315,6 +315,14 @@
   "gift": {
    "starts": 3,
    "ordered": 1,
+   "quality": {
+    "gen_passed": 0,
+    "prev_passed": 0,
+    "gen_unscored": 2,
+    "gen_below_bar": 0,
+    "prev_unscored": 1,
+    "prev_below_bar": 0
+   },
    "accepted": 1,
    "abandoned": 1,
    "saved_waiting": 1,
@@ -345,16 +353,26 @@
    },
    {
     "ord": 5,
-    "stage": "Generation finished",
+    "stage": "Request succeeded",
     "reached": 1
    },
    {
     "ord": 6,
+    "stage": "Generation completed",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Quality passed",
+    "reached": 0
+   },
+   {
+    "ord": 8,
     "stage": "Checkout opened",
     "reached": 1
    },
    {
-    "ord": 7,
+    "ord": 9,
     "stage": "Purchase",
     "reached": 1
    }
@@ -380,16 +398,6 @@
     "occurrences": 1
    },
    {
-    "label": "Generation failed",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
-    "label": "Generation finished",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
     "label": "Generation started",
     "sessions": 3,
     "occurrences": 3
@@ -401,6 +409,16 @@
    },
    {
     "label": "Purchase",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request failed",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request succeeded",
     "sessions": 1,
     "occurrences": 1
    }
@@ -470,39 +488,39 @@
   "coverage": {
    "first_seen": {
     "page_view": {
-     "first": "2026-09-26T17:45:53.45+00:00",
+     "first": "2026-09-26T18:39:27.141+00:00",
      "events": 10
     },
     "craft_fail": {
-     "first": "2026-11-05T16:59:53.445+00:00",
+     "first": "2026-11-05T17:53:27.135+00:00",
      "events": 1
     },
     "craft_start": {
-     "first": "2026-11-05T16:35:53.449+00:00",
+     "first": "2026-11-05T17:29:27.139+00:00",
      "events": 3
     },
     "checkout_open": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "session_start": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 2
     },
     "craft_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "upload_complete": {
-     "first": "2026-11-05T16:06:53.448+00:00",
+     "first": "2026-11-05T17:00:27.138+00:00",
      "events": 4
     },
     "purchase_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "suggestions_shown": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     }
    }
@@ -545,7 +563,7 @@
      "Photo uploaded",
      "Curator",
      "Generation started",
-     "Generation finished",
+     "Request succeeded",
      "Checkout opened"
     ],
     "sessions": 1,
@@ -556,7 +574,7 @@
      "/portraits.html",
      "Photo uploaded",
      "Generation started",
-     "Generation failed"
+     "Request failed"
     ],
     "sessions": 1,
     "visitors": 1
@@ -576,6 +594,48 @@
     "visitors": 1,
     "purchased": 1,
     "returning": true
+   }
+  ],
+  "gift_journey": [
+   {
+    "ord": 1,
+    "stage": "Gift started",
+    "reached": 0
+   },
+   {
+    "ord": 2,
+    "stage": "Gift resumed",
+    "reached": 0
+   },
+   {
+    "ord": 3,
+    "stage": "Gift effect chosen",
+    "reached": 0
+   },
+   {
+    "ord": 4,
+    "stage": "Gift previews requested",
+    "reached": 0
+   },
+   {
+    "ord": 5,
+    "stage": "Gift product requested",
+    "reached": 0
+   },
+   {
+    "ord": 6,
+    "stage": "Gift result accepted",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Gift added to cart",
+    "reached": 0
+   },
+   {
+    "ord": 8,
+    "stage": "Gift checkout opened",
+    "reached": 0
    }
   ]
  },
@@ -598,16 +658,16 @@
    },
    {
     "pos": 4,
-    "label": "Generation failed",
+    "label": "Request failed",
     "sessions": 1
    }
   ],
   "links": [
    {
-    "from_pos": 1,
+    "from_pos": 3,
     "sessions": 1,
-    "to_label": "Photo uploaded",
-    "from_label": "/portraits.html"
+    "to_label": "Request failed",
+    "from_label": "Generation started"
    },
    {
     "from_pos": 2,
@@ -616,10 +676,10 @@
     "from_label": "Photo uploaded"
    },
    {
-    "from_pos": 3,
+    "from_pos": 1,
     "sessions": 1,
-    "to_label": "Generation failed",
-    "from_label": "Generation started"
+    "to_label": "Photo uploaded",
+    "from_label": "/portraits.html"
    }
   ],
   "nodes": [
@@ -653,7 +713,7 @@
    },
    {
     "pos": 4,
-    "label": "Generation failed",
+    "label": "Request failed",
     "sessions": 1,
     "visitors": 1,
     "page_views": 0
@@ -701,7 +761,7 @@
      "/portraits.html",
      "Photo uploaded",
      "Generation started",
-     "Generation failed"
+     "Request failed"
     ],
     "sessions": 1,
     "visitors": 1
@@ -709,27 +769,27 @@
   ],
   "sources": [
    {
-    "source": "direct",
+    "source": "google.com",
     "sessions": 1
    },
    {
-    "source": "google.com",
+    "source": "direct",
     "sessions": 1
    }
   ],
   "coverage": {
    "first_seen": {
-    "page_view": "2026-09-26T17:45:53.45+00:00",
-    "craft_fail": "2026-11-05T16:59:53.445+00:00",
-    "craft_start": "2026-11-05T16:35:53.449+00:00",
-    "checkout_open": "2026-11-05T17:25:53.433+00:00",
-    "session_start": "2026-11-05T17:25:53.433+00:00",
-    "craft_complete": "2026-11-05T17:25:53.433+00:00",
-    "upload_complete": "2026-11-05T16:06:53.448+00:00",
-    "purchase_complete": "2026-11-05T17:25:53.433+00:00",
-    "suggestions_shown": "2026-11-05T17:25:53.433+00:00"
+    "page_view": "2026-09-26T18:39:27.141+00:00",
+    "craft_fail": "2026-11-05T17:53:27.135+00:00",
+    "craft_start": "2026-11-05T17:29:27.139+00:00",
+    "checkout_open": "2026-11-05T18:19:27.123+00:00",
+    "session_start": "2026-11-05T18:19:27.123+00:00",
+    "craft_complete": "2026-11-05T18:19:27.123+00:00",
+    "upload_complete": "2026-11-05T17:00:27.138+00:00",
+    "purchase_complete": "2026-11-05T18:19:27.123+00:00",
+    "suggestions_shown": "2026-11-05T18:19:27.123+00:00"
    },
-   "tracking_since": "2026-09-26T17:45:53.45+00:00"
+   "tracking_since": "2026-09-26T18:39:27.141+00:00"
   },
   "continues": []
  },
@@ -738,6 +798,14 @@
   "gift": {
    "starts": 3,
    "ordered": 1,
+   "quality": {
+    "gen_passed": 0,
+    "prev_passed": 0,
+    "gen_unscored": 2,
+    "gen_below_bar": 0,
+    "prev_unscored": 1,
+    "prev_below_bar": 0
+   },
    "accepted": 1,
    "abandoned": 1,
    "saved_waiting": 1,
@@ -768,16 +836,26 @@
    },
    {
     "ord": 5,
-    "stage": "Generation finished",
+    "stage": "Request succeeded",
     "reached": 0
    },
    {
     "ord": 6,
-    "stage": "Checkout opened",
+    "stage": "Generation completed",
     "reached": 0
    },
    {
     "ord": 7,
+    "stage": "Quality passed",
+    "reached": 0
+   },
+   {
+    "ord": 8,
+    "stage": "Checkout opened",
+    "reached": 0
+   },
+   {
+    "ord": 9,
     "stage": "Purchase",
     "reached": 0
    }
@@ -793,17 +871,17 @@
   },
   "actions": [
    {
-    "label": "Generation failed",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
     "label": "Generation started",
     "sessions": 1,
     "occurrences": 1
    },
    {
     "label": "Photo uploaded",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request failed",
     "sessions": 1,
     "occurrences": 1
    }
@@ -845,39 +923,39 @@
   "coverage": {
    "first_seen": {
     "page_view": {
-     "first": "2026-09-26T17:45:53.45+00:00",
+     "first": "2026-09-26T18:39:27.141+00:00",
      "events": 10
     },
     "craft_fail": {
-     "first": "2026-11-05T16:59:53.445+00:00",
+     "first": "2026-11-05T17:53:27.135+00:00",
      "events": 1
     },
     "craft_start": {
-     "first": "2026-11-05T16:35:53.449+00:00",
+     "first": "2026-11-05T17:29:27.139+00:00",
      "events": 3
     },
     "checkout_open": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "session_start": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 2
     },
     "craft_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "upload_complete": {
-     "first": "2026-11-05T16:06:53.448+00:00",
+     "first": "2026-11-05T17:00:27.138+00:00",
      "events": 4
     },
     "purchase_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "suggestions_shown": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     }
    }
@@ -895,7 +973,7 @@
      "/portraits.html",
      "Photo uploaded",
      "Generation started",
-     "Generation failed"
+     "Request failed"
     ],
     "sessions": 1,
     "visitors": 1
@@ -908,6 +986,48 @@
     "visitors": 2,
     "purchased": 0,
     "returning": false
+   }
+  ],
+  "gift_journey": [
+   {
+    "ord": 1,
+    "stage": "Gift started",
+    "reached": 0
+   },
+   {
+    "ord": 2,
+    "stage": "Gift resumed",
+    "reached": 0
+   },
+   {
+    "ord": 3,
+    "stage": "Gift effect chosen",
+    "reached": 0
+   },
+   {
+    "ord": 4,
+    "stage": "Gift previews requested",
+    "reached": 0
+   },
+   {
+    "ord": 5,
+    "stage": "Gift product requested",
+    "reached": 0
+   },
+   {
+    "ord": 6,
+    "stage": "Gift result accepted",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Gift added to cart",
+    "reached": 0
+   },
+   {
+    "ord": 8,
+    "stage": "Gift checkout opened",
+    "reached": 0
    }
   ]
  },
@@ -916,6 +1036,14 @@
   "gift": {
    "starts": 3,
    "ordered": 1,
+   "quality": {
+    "gen_passed": 0,
+    "prev_passed": 0,
+    "gen_unscored": 2,
+    "gen_below_bar": 0,
+    "prev_unscored": 1,
+    "prev_below_bar": 0
+   },
    "accepted": 1,
    "abandoned": 1,
    "saved_waiting": 1,
@@ -946,16 +1074,26 @@
    },
    {
     "ord": 5,
-    "stage": "Generation finished",
+    "stage": "Request succeeded",
     "reached": 1
    },
    {
     "ord": 6,
+    "stage": "Generation completed",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Quality passed",
+    "reached": 0
+   },
+   {
+    "ord": 8,
     "stage": "Checkout opened",
     "reached": 1
    },
    {
-    "ord": 7,
+    "ord": 9,
     "stage": "Purchase",
     "reached": 1
    }
@@ -981,16 +1119,6 @@
     "occurrences": 1
    },
    {
-    "label": "Generation failed",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
-    "label": "Generation finished",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
     "label": "Generation started",
     "sessions": 2,
     "occurrences": 2
@@ -1002,6 +1130,16 @@
    },
    {
     "label": "Purchase",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request failed",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request succeeded",
     "sessions": 1,
     "occurrences": 1
    }
@@ -1057,39 +1195,39 @@
   "coverage": {
    "first_seen": {
     "page_view": {
-     "first": "2026-09-26T17:45:53.45+00:00",
+     "first": "2026-09-26T18:39:27.141+00:00",
      "events": 10
     },
     "craft_fail": {
-     "first": "2026-11-05T16:59:53.445+00:00",
+     "first": "2026-11-05T17:53:27.135+00:00",
      "events": 1
     },
     "craft_start": {
-     "first": "2026-11-05T16:35:53.449+00:00",
+     "first": "2026-11-05T17:29:27.139+00:00",
      "events": 3
     },
     "checkout_open": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "session_start": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 2
     },
     "craft_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "upload_complete": {
-     "first": "2026-11-05T16:06:53.448+00:00",
+     "first": "2026-11-05T17:00:27.138+00:00",
      "events": 4
     },
     "purchase_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "suggestions_shown": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     }
    }
@@ -1109,7 +1247,7 @@
      "Photo uploaded",
      "Curator",
      "Generation started",
-     "Generation finished",
+     "Request succeeded",
      "Checkout opened"
     ],
     "sessions": 1,
@@ -1120,7 +1258,7 @@
      "/portraits.html",
      "Photo uploaded",
      "Generation started",
-     "Generation failed"
+     "Request failed"
     ],
     "sessions": 1,
     "visitors": 1
@@ -1140,6 +1278,48 @@
     "visitors": 1,
     "purchased": 1,
     "returning": true
+   }
+  ],
+  "gift_journey": [
+   {
+    "ord": 1,
+    "stage": "Gift started",
+    "reached": 0
+   },
+   {
+    "ord": 2,
+    "stage": "Gift resumed",
+    "reached": 0
+   },
+   {
+    "ord": 3,
+    "stage": "Gift effect chosen",
+    "reached": 0
+   },
+   {
+    "ord": 4,
+    "stage": "Gift previews requested",
+    "reached": 0
+   },
+   {
+    "ord": 5,
+    "stage": "Gift product requested",
+    "reached": 0
+   },
+   {
+    "ord": 6,
+    "stage": "Gift result accepted",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Gift added to cart",
+    "reached": 0
+   },
+   {
+    "ord": 8,
+    "stage": "Gift checkout opened",
+    "reached": 0
    }
   ]
  },
@@ -1148,6 +1328,14 @@
   "gift": {
    "starts": 3,
    "ordered": 1,
+   "quality": {
+    "gen_passed": 0,
+    "prev_passed": 0,
+    "gen_unscored": 2,
+    "gen_below_bar": 0,
+    "prev_unscored": 1,
+    "prev_below_bar": 0
+   },
    "accepted": 1,
    "abandoned": 1,
    "saved_waiting": 1,
@@ -1178,16 +1366,26 @@
    },
    {
     "ord": 5,
-    "stage": "Generation finished",
+    "stage": "Request succeeded",
     "reached": 1
    },
    {
     "ord": 6,
+    "stage": "Generation completed",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Quality passed",
+    "reached": 0
+   },
+   {
+    "ord": 8,
     "stage": "Checkout opened",
     "reached": 1
    },
    {
-    "ord": 7,
+    "ord": 9,
     "stage": "Purchase",
     "reached": 1
    }
@@ -1213,16 +1411,6 @@
     "occurrences": 1
    },
    {
-    "label": "Generation failed",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
-    "label": "Generation finished",
-    "sessions": 1,
-    "occurrences": 1
-   },
-   {
     "label": "Generation started",
     "sessions": 2,
     "occurrences": 2
@@ -1234,6 +1422,16 @@
    },
    {
     "label": "Purchase",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request failed",
+    "sessions": 1,
+    "occurrences": 1
+   },
+   {
+    "label": "Request succeeded",
     "sessions": 1,
     "occurrences": 1
    }
@@ -1289,39 +1487,39 @@
   "coverage": {
    "first_seen": {
     "page_view": {
-     "first": "2026-09-26T17:45:53.45+00:00",
+     "first": "2026-09-26T18:39:27.141+00:00",
      "events": 10
     },
     "craft_fail": {
-     "first": "2026-11-05T16:59:53.445+00:00",
+     "first": "2026-11-05T17:53:27.135+00:00",
      "events": 1
     },
     "craft_start": {
-     "first": "2026-11-05T16:35:53.449+00:00",
+     "first": "2026-11-05T17:29:27.139+00:00",
      "events": 3
     },
     "checkout_open": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "session_start": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 2
     },
     "craft_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "upload_complete": {
-     "first": "2026-11-05T16:06:53.448+00:00",
+     "first": "2026-11-05T17:00:27.138+00:00",
      "events": 4
     },
     "purchase_complete": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     },
     "suggestions_shown": {
-     "first": "2026-11-05T17:25:53.433+00:00",
+     "first": "2026-11-05T18:19:27.123+00:00",
      "events": 1
     }
    }
@@ -1341,7 +1539,7 @@
      "Photo uploaded",
      "Curator",
      "Generation started",
-     "Generation finished",
+     "Request succeeded",
      "Checkout opened"
     ],
     "sessions": 1,
@@ -1352,7 +1550,7 @@
      "/portraits.html",
      "Photo uploaded",
      "Generation started",
-     "Generation failed"
+     "Request failed"
     ],
     "sessions": 1,
     "visitors": 1
@@ -1372,6 +1570,48 @@
     "visitors": 1,
     "purchased": 1,
     "returning": true
+   }
+  ],
+  "gift_journey": [
+   {
+    "ord": 1,
+    "stage": "Gift started",
+    "reached": 0
+   },
+   {
+    "ord": 2,
+    "stage": "Gift resumed",
+    "reached": 0
+   },
+   {
+    "ord": 3,
+    "stage": "Gift effect chosen",
+    "reached": 0
+   },
+   {
+    "ord": 4,
+    "stage": "Gift previews requested",
+    "reached": 0
+   },
+   {
+    "ord": 5,
+    "stage": "Gift product requested",
+    "reached": 0
+   },
+   {
+    "ord": 6,
+    "stage": "Gift result accepted",
+    "reached": 0
+   },
+   {
+    "ord": 7,
+    "stage": "Gift added to cart",
+    "reached": 0
+   },
+   {
+    "ord": 8,
+    "stage": "Gift checkout opened",
+    "reached": 0
    }
   ]
  }

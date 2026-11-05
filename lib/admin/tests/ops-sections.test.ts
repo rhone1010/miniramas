@@ -173,8 +173,8 @@ describe('authorization and scope', () => {
   it('the client bundle never imports Supabase through the new section', () => {
     expect(read('app', 'admin', 'ops-sections.tsx')).not.toMatch(/@\/lib\/supabase|panel-data/)
   })
-  it('adds no tracking: the event name list is unchanged', () => {
+  it('the event list holds no effect-view or Curator-view event (those cannot be observed without editing the pages)', () => {
     const names = read('lib', 'analytics', 'event-names.ts')
-    expect(names).toContain("'page_view'"); expect(names).not.toMatch(/gift_|effect_view|curator_view/)
+    expect(names).toContain("'page_view'"); expect(names).not.toMatch(/effect_view|curator_view/)
   })
 })

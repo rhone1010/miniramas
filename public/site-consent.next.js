@@ -5,7 +5,7 @@ var key='liten_consent_v1',version=1,choice=null,returnFocus=null;
 function read(){try{var v=JSON.parse(localStorage.getItem(key));return v&&v.version===version&&typeof v.analytics==='boolean'&&typeof v.marketing==='boolean'?v:null}catch(_){return null}}
 choice=read();
 function allowed(category){return !!(choice&&choice[category]===true&&navigator.globalPrivacyControl!==true)}
-function clearOptional(){['liten_utm'].forEach(function(n){document.cookie=n+'=;Max-Age=0;Path=/;SameSite=Lax'});try{['liten_sess','liten_sess_ts'].forEach(function(n){sessionStorage.removeItem(n)})}catch(_){}}
+function clearOptional(){['liten_utm'].forEach(function(n){document.cookie=n+'=;Max-Age=0;Path=/;SameSite=Lax'});try{['liten_sess','liten_sess_ts','liten_seq','liten_gift'].forEach(function(n){sessionStorage.removeItem(n)})}catch(_){}}
 function set(analytics,marketing){choice={version:version,analytics:!!analytics,marketing:!!marketing,updatedAt:new Date().toISOString()};if(navigator.globalPrivacyControl===true){choice.analytics=false;choice.marketing=false}try{localStorage.setItem(key,JSON.stringify(choice))}catch(_){}if(!allowed('analytics'))clearOptional();window.dispatchEvent(new CustomEvent('liten:consentchange'));if(banner.open)banner.close();banner.hidden=true;close();}
 window.LitenConsent={allows:allowed,open:function(){open()},get:function(){return choice?Object.assign({},choice):null}};
 if(!allowed('analytics'))clearOptional();
