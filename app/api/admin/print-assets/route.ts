@@ -11,6 +11,8 @@
 
 import { NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/admin/auth'
+import { adminEnv, adminWritesAllowed } from '@/lib/admin/env'
+import { AuditUnavailableError, beginAudit, markAuditFailed, recordAuditOutcome } from '@/lib/admin/audit'
 import { supabaseAdmin } from '@/lib/supabase'
 import { assetRuntime } from '@/lib/v1/print/upscale/runtime'
 import { resumeStatusFor } from '@/lib/v1/print/upscale/process'
@@ -52,6 +54,9 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  // Approving a job places a real print order and rejecting or retrying changes shared state. Preview and local
+  // development share the Production database, so these are Production actions: same rule as /api/admin/settings.
+  if (!adminWritesAllowed()) return NextResponse.json({ error: 'writes_disabled', env: adminEnv() }, { status: 403 })
   let body: Record<string, unknown>
   try { body = await req.json() } catch { return NextResponse.json({ error: 'invalid_json' }, { status: 400 }) }
   const id = typeof body.job_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.job_id) ? body.job_id : null
@@ -64,24 +69,44 @@ export async function POST(req: Request) {
     const decision = body.decision
     if (decision !== 'approved' && decision !== 'rejected') return NextResponse.json({ error: 'invalid_decision' }, { status: 400 })
     if (decision === 'approved' && (!job.final_path || !job.final_sha256)) return NextResponse.json({ error: 'no_file_to_approve' }, { status: 409 })
+    const note = typeof body.note === 'string' ? body.note : ''
+    // Audit first (see lib/admin/audit.ts): an approval or rejection that cannot be recorded is not made.
+    const audit = {
+      action: 'print_assets.review', target: id,
+      before: { status: job.status, order_id: job.order_id, item_index: job.item_index, sku: job.sku },
+      after: { decision, note: note.slice(0, 500) },
+    }
+    let handle
+    try { handle = await beginAudit(audit) } catch (e) { if (e instanceof AuditUnavailableError) return NextResponse.json({ error: 'audit_unavailable' }, { status: 503 }); throw e }
     try {
-      const done = await store.review(id, decision, 'control-panel', typeof body.note === 'string' ? body.note : '')
+      const done = await store.review(id, decision, 'control-panel', note)
       const order = decision === 'approved' ? await completePrintOrder(done.order_id).catch(e => ({ status: 'blocked', reason: String(e?.message ?? e) })) : null
+      // Placing the order is the consequential part of an approval: record what happened to it.
+      await recordAuditOutcome(handle, audit, { status: done.status, order_status: (order as { status?: string } | null)?.status ?? null })
       return NextResponse.json({ ok: true, status: done.status, order })
     } catch (e: any) {
+      await markAuditFailed(handle, audit, String(e?.message ?? 'review_failed'))
       return NextResponse.json({ error: String(e?.message ?? '').includes('job_not_in_review') ? 'job_not_in_review' : 'review_failed' }, { status: 409 })
     }
   }
 
   if (body.action === 'reset') {
     if (job.status !== 'failed') return NextResponse.json({ error: 'job_not_failed' }, { status: 409 })
+    const audit = {
+      action: 'print_assets.reset', target: id,
+      before: { status: job.status, order_id: job.order_id, item_index: job.item_index, sku: job.sku, attempts: job.attempts },
+      after: { status: resumeStatusFor(job) },
+    }
+    let handle
+    try { handle = await beginAudit(audit) } catch (e) { if (e instanceof AuditUnavailableError) return NextResponse.json({ error: 'audit_unavailable' }, { status: 503 }); throw e }
     // A person has chosen to try again. Attempt counters restart; any extra provider charge is theirs to accept.
     const reset = await store.reset(id, {
       status: resumeStatusFor(job), error: null, attempts: 0, submit_attempts: 0, notified_at: null,
       prediction_id: job.output_path ? job.prediction_id : null, submit_state: job.output_path ? job.submit_state : 'none',
       events: [...(job.events ?? []), { at: new Date().toISOString(), step: 'admin_reset', note: `from ${job.error ?? 'failed'}` }].slice(-60),
     })
-    return reset ? NextResponse.json({ ok: true, status: reset.status }) : NextResponse.json({ error: 'reset_failed' }, { status: 409 })
+    if (!reset) { await markAuditFailed(handle, audit, 'reset_failed'); return NextResponse.json({ error: 'reset_failed' }, { status: 409 }) }
+    return NextResponse.json({ ok: true, status: reset.status })
   }
 
   return NextResponse.json({ error: 'unknown_action' }, { status: 400 })
