@@ -101,6 +101,52 @@ export type Controls = {
   prompts: Array<{ engine_id: string; created_at: string; score: number | null; iterations: number | null }>
 }
 
+// ── Phase 2: operational intelligence (migration 064; aggregates only, no identifiers) ──
+
+/** Live activity from public.events. "Page views" count loads; "visitors" count each anon_id once. */
+export type Activity = {
+  days: number
+  headline: {
+    visitors: number; sessions: number; page_views: number
+    registrants: number; signed_in_users: number; returning_visitors: number
+    active_now: number; last_24h: number
+    /** Paid commerce: kept apart from beta activity. */
+    reached_checkout: number; purchasers: number
+  }
+  daily:     Array<{ day: string; visitors: number; sessions: number; page_views: number; registrants: number }>
+  devices:   Array<{ device: string; visitors: number; sessions: number }>
+  pages:     Array<{ path: string; page_views: number; visitors: number }>
+  countries: Array<{ country: string; visitors: number }>
+  pages_tracked: number
+}
+
+type Timing = { timed: number; p50_ms: number | null; p95_ms: number | null }
+
+/** AI operations. Everything is a recorded count or timing EXCEPT portraits_qa[].est_cost_cents (an estimate; see lib/admin/ai-rates.ts). */
+export type AiOps = {
+  days: number
+  portraits_qa: Array<{
+    series: string; requests: number; passed: number; failed: number; errored: number
+    rejected: number; redirected: number; stuck: number; first_pass: number; attempts: number
+    p50_ms: number | null; p95_ms: number | null; est_cost_cents: number
+  }>
+  /** One craft_started row per effect requested, every Series. */
+  crafts:    Array<{ series: string; requested: number; people: number; credits_spent: number }>
+  /** Pieces saved to collections (the only success record for Pets and Groups). */
+  delivered: Array<{ series: string; pieces: number }>
+  gift: {
+    generations: {
+      requests: number; ready: number; failed: number; in_flight: number
+      free_kind: number; paid_kind: number; correction_kind: number; attempts: number
+    } & Timing
+    previews: { requests: number; ready: number; failed: number; in_flight: number; attempts: number } & Timing
+  }
+  errors: Array<{ area: string; incidents: number; occurrences: number }>
+}
+
+/** 'not_installed' = migration 064 has not been applied yet. The section says so; nothing else changes. */
+export type SectionState = 'ok' | 'not_installed' | 'error'
+
 /** Everything the panel renders, in one object. */
 export type PanelData = {
   overview:   Overview   | null
@@ -110,4 +156,8 @@ export type PanelData = {
   fulfilment: Fulfilment | null
   health:     Health     | null
   controls:   Controls   | null
+  /** Phase 2. Optional so the original seven fields stay the contract for everything that predates it. */
+  activity?:  Activity   | null
+  aiOps?:     AiOps      | null
+  sections?:  { activity: SectionState; aiOps: SectionState }
 }

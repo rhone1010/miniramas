@@ -7,6 +7,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import type {
   Overview, Engine, Marketing, Customers, Fulfilment, Health, Controls,
+  Activity, AiOps, SectionState,
 } from './panel-types'
 
 export type * from './panel-types'
@@ -20,6 +21,23 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   return data as T
 }
 
+/**
+ * Like rpc(), but says WHY there is no data. A function that does not exist yet (migration 064 not applied)
+ * is an expected state, reported as 'not_installed'; anything else is an 'error'. Either way the caller gets
+ * null data and the rest of the panel is unaffected.
+ */
+export async function rpcState<T>(fn: string, args: Record<string, unknown> = {}): Promise<{ data: T | null; state: SectionState }> {
+  const { data, error } = await supabaseAdmin.rpc(fn, args)
+  if (!error) return { data: (data as T) ?? null, state: 'ok' }
+  const missing = error.code === 'PGRST202' || error.code === '42883' || /could not find the function|does not exist/i.test(error.message ?? '')
+  if (missing) console.warn(`[panel] ${fn} is not installed yet (migration 064)`)
+  else console.error(`[panel] ${fn} failed:`, error.message)
+  return { data: null, state: missing ? 'not_installed' : 'error' }
+}
+
+export const getActivity = (days = 7) => rpcState<Activity>('panel_activity', { days })
+export const getAiOps    = (days = 7) => rpcState<AiOps>('panel_ai_ops',    { days })
+
 export const getOverview   = (days = 7)  => rpc<Overview>('panel_overview',   { days })
 export const getEngine     = (days = 30) => rpc<Engine>('panel_engine',       { days })
 export const getMarketing  = (days = 7)  => rpc<Marketing>('panel_marketing', { days })
@@ -29,12 +47,17 @@ export const getHealth     = (days = 7)  => rpc<Health>('panel_health',       { 
 export const getControls   = ()          => rpc<Controls>('panel_controls')
 
 export async function getAll(days = 7) {
-  const [overview, engine, marketing, customers, fulfilment, health, controls] =
+  const [overview, engine, marketing, customers, fulfilment, health, controls, activity, aiOps] =
     await Promise.all([
       getOverview(days), getEngine(30), getMarketing(days),
       getCustomers(), getFulfilment(), getHealth(days), getControls(),
+      getActivity(days), getAiOps(days),
     ])
-  return { overview, engine, marketing, customers, fulfilment, health, controls }
+  return {
+    overview, engine, marketing, customers, fulfilment, health, controls,
+    activity: activity.data, aiOps: aiOps.data,
+    sections: { activity: activity.state, aiOps: aiOps.state },
+  }
 }
 
 

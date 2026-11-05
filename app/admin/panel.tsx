@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation'
 import type { PanelData } from '@/lib/admin/panel-types'
 import { money, num, pct, secs, delta } from '@/lib/admin/format'
 import PrintAssets from './print-assets'
+import { ActivitySection, AiOpsSection } from './ops-sections'
 import type { AdminEnvInfo } from '@/lib/admin/env'
 
 type Tab = 'overview'|'engine'|'marketing'|'customers'|'fulfilment'|'health'|'controls'
@@ -79,8 +80,8 @@ export default function Panel({
 
       <div className="wrap">
         {tab === 'overview'   && <Overview   d={data} days={days} router={router} />}
-        {tab === 'engine'     && <Engine     d={data} />}
-        {tab === 'marketing'  && <Marketing  d={data} />}
+        {tab === 'engine'     && <><AiOpsSection o={data.aiOps} state={data.sections?.aiOps} /><Engine d={data} /></>}
+        {tab === 'marketing'  && <><ActivitySection a={data.activity} state={data.sections?.activity} /><Marketing d={data} /></>}
         {tab === 'customers'  && <Customers  d={data} />}
         {tab === 'fulfilment' && <Fulfilment d={data} />}
         {tab === 'health'     && <Health     d={data} />}
@@ -889,6 +890,10 @@ section > .panel + .coffee, section > .coffee + .coffee{margin-top:40px}
   font-size:1.6rem;line-height:1}
 .readonly{margin-left:auto;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
   color:var(--taupe);font-weight:500}
+.tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;font-weight:600;vertical-align:middle;border:1px solid currentColor}
+.tag.recorded{color:var(--taupe)}
+.tag.estimate{color:#9a6b12}
 
 .stat{font-size:2.9rem;font-weight:700;letter-spacing:-.03em;line-height:1;margin-top:14px;
   font-variant-numeric:tabular-nums lining-nums}
