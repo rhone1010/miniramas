@@ -64,7 +64,11 @@ export type ThrottleResult = {
   ipHash: string
 }
 
-export async function registerLoginAttempt(h: Headers): Promise<ThrottleResult> {
+/**
+ * `distributed: false` is for Google sign-in: there is no secret to guess, so the password-guessing global limit
+ * does not apply to it (and a password attack must not block a Google sign-in). The per-client limit always applies.
+ */
+export async function registerLoginAttempt(h: Headers, opts: { distributed?: boolean } = {}): Promise<ThrottleResult> {
   const store = adminStore()
   const ipHash = clientHash(clientAddress(h))
   const clientBucket = `ip:${ipHash}`
@@ -77,7 +81,7 @@ export async function registerLoginAttempt(h: Headers): Promise<ThrottleResult> 
     return { allowed: false, retryAfterSeconds, reason: 'client_limit', clientBucket, ipHash }
   }
 
-  if ((await store.countAttempts(GLOBAL_FAILURE_BUCKET, since)) >= LOGIN_LIMITS.globalFailures) {
+  if (opts.distributed !== false && (await store.countAttempts(GLOBAL_FAILURE_BUCKET, since)) >= LOGIN_LIMITS.globalFailures) {
     const known = await store.hasRecentSessionFromClient(ipHash, new Date(now - LOGIN_LIMITS.knownClientMs).toISOString())
     if (!known) return { allowed: false, retryAfterSeconds, reason: 'distributed_limit', clientBucket, ipHash }
   }

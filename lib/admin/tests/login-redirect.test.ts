@@ -15,12 +15,12 @@ describe('admin login redirect', () => {
     expect(fs.existsSync(routeFile(ADMIN_LOGIN))).toBe(true)
   })
   it('the login page uses the constant, not the deleted /admin/store route', () => {
-    const src = fs.readFileSync(routeFile(ADMIN_LOGIN), 'utf8')
+    const src = fs.readFileSync(path.join(path.dirname(routeFile(ADMIN_LOGIN)), 'login-form.tsx'), 'utf8')
     expect(src).toContain('router.push(ADMIN_HOME)')
     expect(src).not.toContain('/admin/store')
   })
   it('no stale bundle-catalog or miniRama wording', () => {
-    const src = fs.readFileSync(routeFile(ADMIN_LOGIN), 'utf8')
+    const src = fs.readFileSync(path.join(path.dirname(routeFile(ADMIN_LOGIN)), 'login-form.tsx'), 'utf8')
     expect(src).not.toMatch(/bundle catalog|mini<em>Rama/i)
   })
 })

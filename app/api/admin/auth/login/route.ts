@@ -9,9 +9,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkPassword, startAdminSession } from '@/lib/admin/auth'
 import { securityV2Active } from '@/lib/admin/security-mode'
+import { adminLoginMethods } from '@/lib/admin/login-methods'
 import { registerLoginAttempt, recordLoginFailure, clearClientAttempts, clientAddress, clientHash } from '@/lib/admin/login-throttle'
 
 export async function POST(req: NextRequest) {
+  // Once Google sign-in is available the password is an emergency fallback, off unless ADMIN_PASSWORD_LOGIN=1.
+  // Checked first: a disabled method learns nothing about the password and writes nothing.
+  if (!(await adminLoginMethods()).password) {
+    return NextResponse.json({ error: 'password_login_disabled' }, { status: 403 })
+  }
+
   let body: { password?: string }
   try {
     body = await req.json()
