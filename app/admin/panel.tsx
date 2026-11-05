@@ -230,6 +230,8 @@ function Overview({ d, days, router }:{ d:PanelData; days:number; router:ReturnT
 
 /* ══════════ ENGINE ══════════ */
 
+export { Engine as EngineTab }
+
 function Engine({ d }:{ d:PanelData }) {
   const e = d.engine
   if (!e) return <Empty what="" />
@@ -242,9 +244,10 @@ function Engine({ d }:{ d:PanelData }) {
       <div className="grid g4">
         <Card label="Renders" value={num(e.renders_all_time)} sub="all time" />
         <Card label="First-pass rate" value={pct(e.first_pass_pct)} sub="accepted without a retry" />
-        <Card label="Cost per kept piece" value={e.cost_per_kept != null ? `$${e.cost_per_kept}` : '—'} sub="every attempt included" />
-        <Card label="Renders per kept piece" value={String(e.renders_per_kept ?? '—')}
-              sub={`${num(e.renders_all_time)} renders · ${num(e.kept_pieces)} pieces`} />
+        <Card label="Cost per render" value={e.cost_per_render != null ? `$${e.cost_per_render}` : '—'}
+              sub={`$${e.cost_per_passed ?? '—'} per passed render`} />
+        <Card label="Kept pieces" value={num(e.kept_pieces)}
+              sub={`${num(e.renders_all_time)} renders · ${num(e.attributed)} attributed`} />
       </div>
 
       <div className="grid g2">
@@ -561,13 +564,15 @@ function EnvBanner({ info }:{ info: AdminEnvInfo }) {
   const prod = info.env === 'production'
   const label = prod ? 'Production' : info.env === 'preview' ? 'Preview' : 'Local'
   const db = info.database ? ` · database ${info.database}` : ''
+  const sess = info.sessions === 'flag_on_migration_missing' ? ' · SECURE SESSIONS NOT ACTIVE: migration 063 is not installed'
+    : info.sessions === 'active' ? ' · secure sessions on' : ''
   let msg: string, bg: string, fg: string
   if (prod) {
-    msg = `Production${db}`; bg = '#1f2a1f'; fg = '#d9e6d2'
+    msg = `Production${db}${sess}`; bg = '#1f2a1f'; fg = '#d9e6d2'
   } else if (info.writesAllowed) {
-    msg = `${label}${db} · this uses the live Production data and settings changes are ENABLED by override`; bg = '#7a1f1f'; fg = '#fff'
+    msg = `${label}${db}${sess} · this uses the live Production data and settings changes are ENABLED by override`; bg = '#7a1f1f'; fg = '#fff'
   } else {
-    msg = `${label}${db} · live Production data, settings are read-only here`; bg = '#8a5a00'; fg = '#fff3d6'
+    msg = `${label}${db}${sess} · live Production data, settings are read-only here`; bg = '#8a5a00'; fg = '#fff3d6'
   }
   return (
     <div role="status" data-testid="env-banner" data-env={info.env}

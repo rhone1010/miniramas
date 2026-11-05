@@ -19,6 +19,8 @@ export type AdminEnvInfo = {
   overridden: boolean
   /** Masked Supabase project reference, e.g. "dqct…yfv". Not a secret; shown so the operator can see WHICH database. */
   database: string | null
+  /** Secure sessions: 'off' (original), 'active', or 'flag_on_migration_missing' (flag set but 063 not installed, so still original). */
+  sessions?: 'off' | 'active' | 'flag_on_migration_missing'
 }
 
 export function adminEnv(): AdminEnvName {
