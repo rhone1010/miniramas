@@ -110,9 +110,9 @@ export function ActivitySection({ a, state }: { a: Activity | null | undefined; 
       </div>
 
       <div className="note"><span className="gold-rule" /><span>
-        Coverage: tracking runs on the creation pages (Portraits, Pets, Groups, Wallpapers and the foyers). The homepage, gallery,
-        community pages and the Gift Shop do not load the tracker, so their visits are not in these numbers. Gift Shop activity is
-        reported from its own records under Engine.
+        Coverage: tracking runs on the creation pages (Portraits, Pets, Groups, Wallpapers and the foyers) and, from 5 November 2026,
+        on the homepage, gallery, community pages and the Gift Shop wizard. Earlier visits to those four were not recorded. Visitors
+        who decline analytics are never counted. Gift Shop activity is also reported from its own records under Engine.
       </span></div>
     </section>
   )

@@ -86,7 +86,10 @@ describe('Live activity section', () => {
     expect(html).toContain('Recorded'); expect(html).not.toContain('>Estimate<')
   })
   it('states the tracking coverage gap honestly', () => {
-    expect(html).toMatch(/homepage, gallery,\s+community pages and the Gift Shop do not load the tracker/)
+    expect(html).toMatch(/from 5 November 2026,\s+on the homepage, gallery, community pages and the Gift Shop wizard/)
+    expect(html).toMatch(/Earlier visits to those four were not recorded/)
+    expect(html).toMatch(/decline analytics are never counted/)
+    expect(html).not.toMatch(/do not load the tracker/)
   })
   it('shows a plain not-installed message before migration 064, and an error message otherwise', () => {
     expect(renderToStaticMarkup(createElement(ActivitySection, { a: null, state: 'not_installed' }))).toContain('migration 064')
