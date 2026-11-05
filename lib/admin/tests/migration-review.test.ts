@@ -8,7 +8,7 @@ const dir = path.resolve(__dirname, '../../../supabase/migrations')
 const all = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
 const text = (f: string) => fs.readFileSync(path.join(dir, f), 'utf8').split(String.fromCharCode(13)).join('')
 const code = (f: string) => text(f).replace(/--[^\n]*/g, '')
-const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql']
+const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql', '067_gift_schema_tolerance.sql']
 
 /** table -> columns, from every create table and every "add column" in the repo's migrations. */
 function columns(): Map<string, Set<string>> {
@@ -63,13 +63,13 @@ describe('migration review: dependencies', () => {
 })
 
 describe('migration review: schema changes, collisions, numbering', () => {
-  it('numbering is contiguous: 063 is the last migration before these three, and nothing else is numbered 064 or higher', () => {
+  it('numbering is contiguous: 063 is the last migration before these four, and nothing else is numbered 064 or higher', () => {
     const numbered = all.filter(f => /^\d{3}_/.test(f))
     const above = numbered.filter(f => Number(f.slice(0, 3)) >= 63).map(f => f.slice(0, 3))
     expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual(OURS)
-    expect(above).toEqual(['063', '064', '065', '066'])
+    expect(above).toEqual(['063', '064', '065', '066', '067'])
   })
-  it('no earlier migration defines any function these create, except panel_marketing, which 066 deliberately replaces', () => {
+  it('no migration outside these four defines any function they create, except panel_marketing, which 066 deliberately replaces', () => {
     const created = new Set<string>()
     for (const f of OURS) for (const m of code(f).matchAll(/create or replace function public\.(\w+)\(/g)) created.add(m[1])
     const earlier = all.filter(f => !OURS.includes(f))

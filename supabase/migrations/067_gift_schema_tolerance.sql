@@ -7,6 +7,7 @@
 -- panel_ai_ops has the same exposure. This migration changes nothing else: both functions keep their signatures, return shape and
 -- grants; only the Gift parts move into two helpers that look at what exists (to_regclass) and read the recorded verdict through
 -- to_jsonb(row), so a missing column or table gives zeros instead of an error. Where 058/059 ARE applied the numbers are the same.
+-- NOT APPLIED until you run it. Apply AFTER 064, 065 and 066. Safe on a database that already has 058/059, and safe to re-run.
 -- Functions only: no table, column, policy or data is touched. Re-runnable. service_role only.
 begin;
 
