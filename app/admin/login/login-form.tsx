@@ -90,7 +90,7 @@ export default function AdminLoginForm({ google, password: passwordEnabled, init
 
           {passwordEnabled && (
             <button className="login-btn" type="submit" disabled={submitting || !password}>
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? 'Signing inâ€¦' : 'Sign in'}
             </button>
           )}
         </form>
