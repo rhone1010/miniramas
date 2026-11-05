@@ -20,6 +20,7 @@ import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabase'
 import { EVENT_NAMES } from '@/lib/analytics/event-names'
+import { storedProps } from '@/lib/analytics/ingest'
 
 export const runtime = 'nodejs'
 
@@ -38,6 +39,8 @@ type Incoming = {
   referrer?: unknown
   utm?: unknown
   ts?: unknown
+  eid?: unknown
+  seq?: unknown
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -109,7 +112,9 @@ export async function POST(req: Request) {
         session_id: sess,
         owner_key: str(e.owner_key, 128),
         series: str(e.series, 64),
-        props,
+        // Journey intelligence: action events are whitelisted, and the browser's event id, sequence and time are
+        // stored under reserved keys so retries count once and journeys order correctly (lib/analytics/ingest.ts).
+        props: storedProps(name, props, { eid: e.eid, seq: e.seq, ts: e.ts }),
         path: str(e.path, 512),
         referrer: str(e.referrer, 512),
         utm,

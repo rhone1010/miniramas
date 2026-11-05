@@ -24,6 +24,7 @@
   var UTM_KEY    = 'liten_utm'
   var SESS_KEY   = 'liten_sess'
   var SESS_TS    = 'liten_sess_ts'
+  var SEQ_KEY    = 'liten_seq'
   var SESSION_MS = 30 * 60 * 1000
   var YEAR_S     = 60 * 60 * 24 * 365
 
@@ -68,7 +69,7 @@
     } catch (e) { return uuid() }
     if (!id || !ts || (now - ts) > SESSION_MS) {
       id = uuid()
-      try { sessionStorage.setItem(SESS_KEY, id) } catch (e) {}
+      try { sessionStorage.setItem(SESS_KEY, id); sessionStorage.setItem(SEQ_KEY, '0') } catch (e) {}
     }
     try { sessionStorage.setItem(SESS_TS, String(now)) } catch (e) {}
     return id
@@ -149,13 +150,25 @@
     timer = setTimeout(function () { timer = null; flush(false) }, FLUSH_MS)
   }
 
+  /* Per-session event counter. With the timestamp it lets reports order a batch exactly. */
+  function nextSeq () {
+    try {
+      var n = parseInt(sessionStorage.getItem(SEQ_KEY) || '0', 10) + 1
+      sessionStorage.setItem(SEQ_KEY, String(n))
+      return n
+    } catch (e) { return null }
+  }
+
   function track (name, props) {
     try {
       if (!name || !permitted()) return
+      var sid = sessionId()           /* first: a new session resets the counter */
       queue.push({
         name: name,
+        eid: uuid(),                  /* the same event sent twice (retry) carries the same eid, so it is counted once */
+        seq: nextSeq(),
         anon_id: anonId,
-        session_id: sessionId(),
+        session_id: sid,
         owner_key: ownerKey(),
         series: (props && props.series) || null,
         props: props || {},
@@ -170,6 +183,76 @@
 
   window.addEventListener('liten:consentchange',function(){if(!permitted()){queue=[];clearTimeout(timer);timer=null}});
   window.track = track
+
+  /* ---- action capture ----
+   * The pages are single-page apps, so a page_view says nothing about what a visitor DID. The app's own API
+   * calls are the reliable record of that, so we watch them: which endpoint, the HTTP status, and (for the
+   * credit gate only, whose body holds no photograph) the Series and effect ids chosen.
+   *
+   * It never alters, delays or reads a request or response: the original fetch is called first, unchanged, and
+   * its promise returned untouched. It never reads a response body and never clones a response. Photographs,
+   * prompts and results are never touched. Every step is guarded; a failure here is silent and harmless.
+   * Same consent gate as everything else in this file. Off switch: window.LITEN_ACTION_CAPTURE = false.
+   */
+  function classify (method, path) {
+    if (method !== 'POST') return null
+    var m = path.match(/^\/api\/v1\/(portraits|pets|groups)\/(analyze|generate)$/)
+    if (m && m[2] === 'analyze') return { start: 'upload_start', ok: 'upload_complete', series: m[1] }
+    if (m && m[2] === 'generate') return { ok: 'craft_complete', fail: 'craft_fail', series: m[1] }
+    if (/^\/api\/v1\/portraits\/curate-(effects|upper-body)$/.test(path)) return { ok: 'suggestions_shown', series: 'portraits' }
+    if (path === '/api/v1/credits/gate') return { ok: 'craft_start', gate: true }
+    if (path === '/api/v1/print/checkout') return { ok: 'print_checkout_open' }
+    if (path === '/api/v1/checkout' || path === '/api/v1/baskets' || path === '/api/v1/credits/purchase') return { ok: 'checkout_open' }
+    return null
+  }
+
+  function withStatus (props, status) {
+    var out = {}
+    for (var k in props) if (Object.prototype.hasOwnProperty.call(props, k)) out[k] = props[k]
+    out.status = status
+    return out
+  }
+
+  function watch (input, init, promise) {
+    var url = typeof input === 'string' ? input : (input && input.url) || ''
+    var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase()
+    var u = new URL(url, location.href)
+    if (u.origin !== location.origin) return
+    var rule = classify(method, u.pathname)
+    if (!rule) return
+    var props = rule.series ? { series: rule.series } : {}
+    if (rule.gate && init && typeof init.body === 'string' && init.body.length <= 4000) {
+      try {
+        var b = JSON.parse(init.body)
+        if (b && typeof b.series === 'string') props.series = b.series
+        if (b && Array.isArray(b.presets)) props.effects = b.presets.filter(function (x) { return typeof x === 'string' }).slice(0, 12)
+        if (b && typeof b.count === 'number') props.n = b.count
+      } catch (e) {}
+    }
+    if (rule.start) track(rule.start, props)
+    promise.then(function (res) {
+      var status = res && typeof res.status === 'number' ? res.status : 0
+      if (status >= 200 && status < 300) track(rule.ok, withStatus(props, status))
+      else if (rule.fail) track(rule.fail, withStatus(props, status))
+    }, function () {
+      if (rule.fail) track(rule.fail, withStatus(props, 0))
+    })
+  }
+
+  function observeActions () {
+    try {
+      if (window.LITEN_ACTION_CAPTURE === false) return
+      if (window.__litenFetchObserved || typeof window.fetch !== 'function') return
+      window.__litenFetchObserved = true
+      var original = window.fetch
+      window.fetch = function (input, init) {
+        var result = original.apply(this, arguments)
+        try { watch(input, init, result) } catch (e) {}
+        return result
+      }
+    } catch (e) {}
+  }
+  observeActions()
 
   /* ---- automatic events ---- */
 

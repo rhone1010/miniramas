@@ -37,6 +37,8 @@ export const EVENT_NAMES = new Set<string>([
 
   // delivery (intent/engagement only — outcomes live in craft_events)
   'craft_start',
+  'craft_complete',    // request-level outcome of the generate call (HTTP status), not the QA verdict
+  'craft_fail',
   'piece_download',
   'lightbox_open',
   'make_more',

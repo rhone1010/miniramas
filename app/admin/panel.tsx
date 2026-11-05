@@ -16,6 +16,7 @@ import type { PanelData } from '@/lib/admin/panel-types'
 import { money, num, pct, secs, delta } from '@/lib/admin/format'
 import PrintAssets from './print-assets'
 import { ActivitySection, AiOpsSection } from './ops-sections'
+import JourneyExplorer from './journey-explorer'
 import type { AdminEnvInfo } from '@/lib/admin/env'
 
 type Tab = 'overview'|'engine'|'marketing'|'customers'|'fulfilment'|'health'|'controls'
@@ -81,7 +82,7 @@ export default function Panel({
       <div className="wrap">
         {tab === 'overview'   && <Overview   d={data} days={days} router={router} />}
         {tab === 'engine'     && <><AiOpsSection o={data.aiOps} state={data.sections?.aiOps} /><Engine d={data} /></>}
-        {tab === 'marketing'  && <><ActivitySection a={data.activity} state={data.sections?.activity} /><Marketing d={data} /></>}
+        {tab === 'marketing'  && <><ActivitySection a={data.activity} state={data.sections?.activity} /><JourneyExplorer /><Marketing d={data} /></>}
         {tab === 'customers'  && <Customers  d={data} />}
         {tab === 'fulfilment' && <Fulfilment d={data} />}
         {tab === 'health'     && <Health     d={data} />}

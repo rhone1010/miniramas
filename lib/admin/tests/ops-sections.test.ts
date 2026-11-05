@@ -166,7 +166,9 @@ describe('authorization and scope', () => {
     expect(page.indexOf("if (!(await isAdmin())) redirect('/admin/login')")).toBeGreaterThan(-1)
     expect(page.indexOf('isAdmin()')).toBeLessThan(page.indexOf('getAll('))
     const routes = fs.readdirSync(path.join(root, 'app', 'api', 'admin'))
-    expect(routes.sort()).toEqual(['auth', 'incidents', 'print-assets', 'rejection-patterns', 'settings'])
+    // 'journeys' is the one endpoint added after increment 1 (Phase 2 journey explorer); its Admin-first check is tested in journey-model.test.ts.
+    expect(routes.sort()).toEqual(['auth', 'incidents', 'journeys', 'print-assets', 'rejection-patterns', 'settings'])
+    expect(read('app', 'api', 'admin', 'journeys', 'route.ts').indexOf('isAdmin()')).toBeLessThan(read('app', 'api', 'admin', 'journeys', 'route.ts').indexOf('loadJourney('))
   })
   it('the client bundle never imports Supabase through the new section', () => {
     expect(read('app', 'admin', 'ops-sections.tsx')).not.toMatch(/@\/lib\/supabase|panel-data/)
