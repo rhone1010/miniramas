@@ -18,7 +18,7 @@ import { styleIdForPreset } from '@/lib/store/portraits-style-lookup'
 import { analyzeUploadRouting } from '@/lib/shared/upload-routing'
 import { detectFaceVisibility } from '@/lib/v1/portraits/portraits-refine'
 import { analyzeSourceSet } from '@/lib/v1/groups/groups-refine'
-import { GROUPS_DEFAULT_FORMATS, GROUPS_EFFECTS, groupsFormatAllowed } from '@/lib/v1/groups/groups-effects'
+import { GROUPS_DEFAULT_FORMATS, GROUPS_EFFECTS, GROUPS_FORMATS, groupsFormatAllowed } from '@/lib/v1/groups/groups-effects'
 import { groupsAgeDecision, groupsAgeEvidence, MAX_SUBJECTS, MIN_SUBJECTS } from '@/lib/v1/groups/groups-shared'
 import { bakeFoyerWatermark } from '@/lib/v1/foyer/foyer-watermark'
 import { supabaseGiftStore } from './store'
@@ -79,7 +79,15 @@ export interface GenerateInput { series: 'portraits' | 'pets' | 'groups'; source
 /** The framing a Groups effect is generated with for a mug panorama: the first of its own formats its head count allows (the experiment's rule). The 21:9 shape itself is requested from NB2.1 separately. */
 export function groupsMugFormat(effectId: string, peopleCount: number | null): string {
   const formats = ((GROUPS_EFFECTS as Record<string, { formats?: readonly string[] }>)[effectId]?.formats ?? GROUPS_DEFAULT_FORMATS) as readonly string[]
-  return formats.find(f => groupsFormatAllowed(peopleCount ?? 0, f as never)) ?? formats[0]
+  const own = formats.find(f => groupsFormatAllowed(peopleCount ?? 0, f as never))
+  if (own) return own
+  // None of the effect's own formats suits this head count. Every Groups effect defaults to 3:2, which the engine refuses for 3 or fewer people
+  // (format_not_allowed, before any render), so a mug for a photo of 1 to 3 people used to fail every time. Take the WIDEST framing the engine
+  // does allow for that head count (1:1 for 3 or fewer): the 21:9 mug shape itself is requested from NB2.1 separately. With no head count at all,
+  // nothing is allowed and the first format is kept, as before.
+  const ratio = (f: string) => { const [w, h] = f.split(':').map(Number); return w / h }
+  const widest = GROUPS_FORMATS.filter(f => groupsFormatAllowed(peopleCount ?? 0, f)).sort((a, b) => ratio(b) - ratio(a))[0]
+  return widest ?? formats[0]
 }
 
 /** The request body for the series' generate route. Pure, so tests pin exactly what is sent. */

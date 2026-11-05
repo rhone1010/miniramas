@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import sharp from 'sharp'
 import { MUG_PANORAMA_BRONZE, MUG_PANORAMA_MODIFIER, MUG_PANORAMA_REQUEST, mugPanoramaPrompt } from './mug-panorama'
 import { buildEffectPrompt } from '../portraits/portraits-bodies'
-import { GROUPS_EFFECTS, buildGroupsPrompt } from '../groups/groups-effects'
+import { GROUPS_EFFECTS, buildGroupsPrompt, groupsFormatAllowed } from '../groups/groups-effects'
 import { generateBody, groupsMugFormat } from '../gift/real'
 import { styleIdForPreset } from '@/lib/store/portraits-style-lookup'
 
@@ -69,6 +69,24 @@ describe('the Gift request for a mug panorama', () => {
     const e = Object.values(GROUPS_EFFECTS).find(x => (x.formats ?? ['3:2']).includes('3:2'))!
     expect(groupsMugFormat(e.id, 12)).toBe(['3:2', '4:3', '16:9'].find(f => ((e.formats ?? ['3:2']) as readonly string[]).includes(f)))
     expect(groupsMugFormat('no_such_effect', 5)).toBe('3:2')
+  })
+  it('a photo of 1 to 3 people gets a framing the Groups engine accepts, for EVERY effect (it refused 3:2 and the mug failed: format_not_allowed)', () => {
+    for (const e of Object.values(GROUPS_EFFECTS)) for (const n of [1, 2, 3]) {
+      const f = groupsMugFormat(e.id, n)
+      expect(groupsFormatAllowed(n, f as never), `${e.id} x${n} -> ${f}`).toBe(true)
+      expect(f).toBe('1:1')
+    }
+  })
+  it('every effect and every head count from 1 to 12 yields an accepted framing; larger groups keep the effect\'s own first allowed format', () => {
+    for (const e of Object.values(GROUPS_EFFECTS)) for (let n = 1; n <= 12; n++) expect(groupsFormatAllowed(n, groupsMugFormat(e.id, n) as never), `${e.id} x${n}`).toBe(true)
+    expect(groupsMugFormat('marionettes', 4)).toBe('3:2'); expect(groupsMugFormat('designer_vinyl', 10)).toBe('3:2')
+  })
+  it('with no head count the first format is kept (unchanged)', () => {
+    expect(groupsMugFormat('marionettes', null)).toBe('3:2')
+  })
+  it('the mug request for a 3-person photo (the failing case) names 1:1, still flagged and unoutpainted', () => {
+    const g = generateBody({ series: 'groups', sourceB64: 'PHOTO', effectId: 'marionettes', aspect: '21:9', peopleCount: 3, exactAspect: true, mugPanorama: true }) as Record<string, unknown>
+    expect(g).toMatchObject({ format: '1:1', subject_count: 3, skip_outpaint: true, mug_panorama: true })
   })
 })
 
