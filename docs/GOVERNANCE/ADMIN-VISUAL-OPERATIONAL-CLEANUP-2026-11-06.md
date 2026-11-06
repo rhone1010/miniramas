@@ -74,3 +74,19 @@ except this page, which then falls back to the limited view). Theme choice lives
 * Print "slower than usual" uses a 10-day threshold because provider lead times vary; adjust `placedNoShipWarnDays`.
 * The Fulfilment order table lists the latest 40 orders; an alert for an older order shows its details and says it is not in that list.
 * Gift quality and some Gift figures read zero where Gift migrations 058 and 059 are not applied (067 makes this safe).
+
+## Validation (2026-11-06, branch `cc/admin-ui-cleanup`)
+
+| Check | Result |
+|---|---|
+| Admin test suite | 22 files, all passing; 128 new tests (alert rules, theme, overview, contrast) on top of the existing ones |
+| Whole repository vs the previous commit | 49 files / 219 tests failing before and after, the **same files** (pre-existing: Gift wizard and store tests that cannot load on this baseline). 2,722 passing (was 2,594). No new failure. |
+| Mutation checks | 8 of 9 deliberate breakages caught (payment inferred from status, no grace period, refunded packs alerting, no dedupe, AI Solver made live, theme not persisted, white-on-light status text); the ninth was an equivalent mutation |
+| `tsc` | no errors in `app/admin`, `lib/admin`, `app/api/admin` |
+| Production build | `next build --webpack` compiles; 109 pages generated (Turbopack cannot build in this worktree: its `node_modules` is a link outside the project root, a pre-existing environment limit) |
+| Migration 068 on a scratch Postgres | 17 checks: every alert case present, every healthy case absent, payment/provider ids never returned, missing tables reported as unavailable, grants service_role only, nothing written |
+| 068 performance | about 0.3 s at 50,000 purchases and orders plus 200,000 events (in-browser Postgres); the API statement timeout is 8 s |
+| Real browser, real client code, synthetic data | 36 renders (9 views x light/dark x desktop/phone): 0 contrast failures on computed text colours, 0 horizontal overflow. 35 interaction checks pass: Light/Dark/System follow the OS, persist across reload, alert links land on the right row, search and filters, inline save feedback, disabled AI Solver inert, all-clear state |
+
+Not verified here: the live Admin behind Google sign-in with Production data (no Admin credentials), and migration 068 on the real database
+(not applied).
