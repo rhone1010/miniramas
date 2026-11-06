@@ -1,0 +1,61 @@
+BETA / CC ADMIN INTEGRATION PREPARATION — 2026-11-05
+
+Candidate: D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration
+Branch: codex/beta-admin-integration
+Beta implementation commit: 2b036363
+Integrated CC merge: 0b618709
+CC source: E:/Dev/_recovery-staging/admin-journeys, cc/admin-ui-cleanup, a4312e6a.
+
+Integration
+Started from CC's 7a4730f7 and preserved its then-uncommitted Admin work and existing email assets byte-for-byte in 74161332. Applied only the beta app/lib/public patch from e686846b plus the approved preview notice, fail-closed default, and focused tests from the older Codex worktree. No wholesale merge of that older worktree.
+CC subsequently committed its Admin work as 52ebb4e7 and its validation document as a4312e6a. Merged those commits; the sole conflict was the validation document, resolved with CC's exact final file. Admin code, authentication, analytics, and migration files match CC. Existing CC email assets were preserved unchanged. Neither source worktree was modified. No direct CC chat handoff was available; coordination used the current branch/files, content hashes, and final commits.
+
+Commerce enforcement
+FREE_BETA_MODE allows normal commerce only when exactly 'false'; missing, invalid, or true blocks commerce. Runtime configuration is read-only/no-store. Local verification used true; no remote setting was read or changed.
+UI hides payment/cart navigation and dynamic purchase controls. Gift Shop uses Save My Gift and the existing approved-composition/session persistence. Gift cart-line writes remain available for that persistence; they are not a paid order or checkout.
+Twelve purchase POST routes refuse with HTTP 403/free_beta_commerce_disabled before authentication, database, or payment access: checkout, baskets, credits/purchase, portraits/unlock, wallpapers/purchase, print/checkout, collection/unlocks, collection/unlocks/all, portfolios, portfolios/{id}/unlock-checkout, gift/preview-pack/checkout, gift/sessions/{id}/checkout.
+Added the same early guard to the paid-only portfolios POST during integration; its low-level Stripe call was already blocked. GET portfolio reads remain unchanged.
+All active direct Stripe Checkout Session creation sites are guarded. Prodigi createOrder has a lowest-level guard, with fulfillment/retry/complete guards above it. Quotes and existing-order reads remain available. No fulfillment or billing requests were made.
+
+Preview notice
+The approved headline and paragraph are mounted once above the artwork on product-review views (generation, acceptance, compositions, focus, compare), after the existing responsive adapter. Normal mode removes it. No generation, rendering, pricing, model, prompt, or allowance code changed.
+
+Verification
+241 tests passed across 12 files using vitest.beta.next.config.ts. Includes beta/normal-mode switches; UI and dynamically added purchase controls; direct purchase API blocks; Stripe/Prodigi guards and normal behavior; existing gift pipeline, six versions, panorama, exact approved composition; Save My Gift configuration persistence, repeat idempotency, reload through getSessionView, no order or additional generation; CC Admin overview/theme/attention/Journeys.
+All tests used dummy credentials and blocked unexpected fetch calls. Provider dispatch responses and persistence stores in the focused tests are doubles: these are not claims of authenticated live generation or database verification.
+Production build: node ../../node_modules/next/dist/bin/next build --webpack completed, 109 static pages generated, build ID bV9yGRczr0rx2kQSM3EiM. First run hit a transient Google Fonts loader error; a direct public-font response check succeeded and the unchanged build succeeded on retry. No font/config/dependency changes. Dummy localhost service configuration; existing Next config skips TypeScript validation, so build success is not a full type-check result. Existing workspace-root and middleware-deprecation warnings remain.
+Built-server smoke: runtime freeBetaMode=true, 12/12 direct purchase POST routes returned 403, Gift wizard HTML returned 200.
+Chrome local layout/browser checks: 390x844, 768x1024, 1440x900; notice and Save My Gift visible, product selection visible, purchase controls hidden, crafting/variation controls preserved, no horizontal overflow or page errors. Uses existing layout-review fixtures with external traffic blocked; NOT authenticated end-to-end verification.
+Screenshots: .temp/beta-review/gift-preview-only-{390x844,768x1024,1440x900}.png
+Logs: .temp/integration-tests.log, .temp/production-build.log, .temp/built-beta-smoke.log, .temp/browser-check.log.
+Final merge changed only CC's validation document relative to the tested implementation; no executable changes followed the passing build/tests.
+
+Launch blockers and existing restrictions
+1. Cannot confirm payment-free crafting for new invitees in the main Portraits/Pets/Groups studio screens. Current Portraits and Pets startCheckout POST to /api/v1/portfolios; Groups runAll calls beginPurchase, which POSTs the same endpoint. That paid path is correctly blocked during beta. Existing invite code records a 50-credit grant, but this does not make those portfolio purchases free. Existing credit-gated legacy endpoints also retain balance requirements. No allowance, invitation, or generation-flow modification was made.
+   Evidence: public/discovery-consolidated-draft.next.html (startCheckout), public/pets.next.html (startCheckout), public/groups.next.html (runAll/beginPurchase), app/api/v1/portfolios/route.ts, lib/store/portfolio-checkout.ts, app/api/v1/invite/route.ts, app/api/v1/credits/gate/route.ts.
+2. Gift product-first generations retain configured defaults: six free per session, six per account/photo, eighteen per account/24h, sixty per account lifetime; six versions per effect/product configuration. Existing used allowance remains used and extra paid packs cannot be purchased in beta. Foyer free reveals retain three successful reveals per rolling 24h, limited by the existing IP/device claims. Actual account balances and remote settings were not queried.
+3. Previously issued Stripe Checkout Sessions are NOT revoked by this application flag. A customer already holding a hosted link or embedded client secret may still pay until Stripe expires it or an authorized operator explicitly expires it. The app blocks new sessions and future purchase API access, records existing payment confirmations, and blocks Prodigi submission; it cannot invalidate an already-issued external checkout just by hiding UI. No old session inventory was queried or expired. This must be resolved/confirmed before claiming that ALL purchases are impossible during launch.
+4. Authenticated real-service generation, preview delivery, Save My Gift, leaving and resuming still need a configured protected Preview and authorized signed-in account. No Preview deployment was authorized in this task; the isolated candidate intentionally has no live credentials. Service persistence tests and layout screenshots do not replace that verification.
+
+Migrations / deployment
+No beta migration. CC's existing optional 068_admin_attention.sql is preserved, not applied. No remote database writes, deployments, Production configuration changes, provider billing changes, promotion activation, manufacturing orders, or announcements.
+Candidate is prepared; full beta launch is NOT verified or approved. Stop before deployment.
+
+Verbatim port record
+Source: D:\lanes\canonical-2026-09-24\.temp\global-navigation-finish\public\free-beta.next.js | lines 1-36 | modified 2026-11-04T22:56:17.427Z
+Destination: D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration\public\free-beta.next.js | lines 1-36 | modified 2026-11-06T00:35:56.868Z
+Lines in/out: 36/36; byte-identical: true; deviations: none.
+
+Source: D:\lanes\canonical-2026-09-24\.temp\global-navigation-finish\public\gift-wizard\preview-only.next.js | lines 1-13 | modified 2026-11-05T23:58:39.479Z
+Destination: D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration\public\gift-wizard\preview-only.next.js | lines 1-13 | modified 2026-11-05T23:58:39.479Z
+Lines in/out: 13/13; byte-identical: true; deviations: none.
+
+Source: D:\lanes\canonical-2026-09-24\.temp\global-navigation-finish\public\gift-wizard\preview-only.next.css | lines 1-22 | modified 2026-11-05T23:58:39.719Z
+Destination: D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration\public\gift-wizard\preview-only.next.css | lines 1-22 | modified 2026-11-05T23:58:39.719Z
+Lines in/out: 22/22; byte-identical: true; deviations: none.
+
+Source: D:\lanes\canonical-2026-09-24\.temp\global-navigation-finish\lib\free-beta.next.ts | lines 1-8 | modified 2026-11-05T23:58:38.988Z
+Destination: D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration\lib\free-beta.next.ts | lines 1-8 | modified 2026-11-06T00:35:57.079Z
+Lines in/out: 8/8; byte-identical: true; deviations: none.
+
+Existing wizard and masthead changes are the targeted approved beta integration, not replacement UI: runtime-config import, purchase navigation guards, Save My Gift action binding, and notice mount/link. The integrated test config additionally includes existing CC Admin tests. No design block was recreated.
