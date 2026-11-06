@@ -3,6 +3,16 @@ Repo root. Applies to every session, every task, without exception.
 
 ---
 
+## 0 · RELEASES — one shared baseline, one way to deploy (CC and Codex)
+Production (litenco.com) is whatever `release/production` last shipped. Two agents deploying their own branches overwrote each other on 2026-11-06.
+- **Never run `vercel deploy --prod` yourself. Never push to `main`** (it is stale and Vercel treats it as the production branch).
+- Before you start and before you ship: `node scripts/release/release.mjs status`.
+- To ship: (1) `git merge release/production` into YOUR branch; (2) re-run your tests and build; (3) commit; (4) `node scripts/release/release.mjs ship --agent <cc|codex>` (add `--dry-run` first).
+- If `ship` stops you, do what its message says. Do not work around it. Never edit in `E:/Dev/_release/liten-release` (deploy-only).
+- Full procedure: `docs/GOVERNANCE/RELEASE-PROCESS.md`.
+
+---
+
 ## 1 · FIDELITY LAW — port, never recreate
 
 **You are not authorized to author UI.** Design is Rich's lane. Your job is to move approved markup, CSS, and copy into place unchanged.
