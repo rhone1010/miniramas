@@ -77,9 +77,9 @@ describe('migration review: schema changes, collisions, numbering', () => {
   it('numbering is contiguous: 063 is the last migration before these five, and nothing else is numbered 064 or higher', () => {
     const numbered = all.filter(f => /^\d{3}_/.test(f))
     const above = numbered.filter(f => Number(f.slice(0, 3)) >= 63).map(f => f.slice(0, 3))
-    // 069 is reserved by the unmerged beta studio branch; 070 (acknowledgements) deliberately skips it.
-    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual([...OURS, ACKS])
-    expect(above).toEqual(['063', '064', '065', '066', '067', '068', '070'])
+    // 069 belongs to the beta studio branch (not ours, not applied by us); 070 (acknowledgements) deliberately follows it.
+    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual([...OURS, '069_beta_studio_portfolios.sql', ACKS])
+    expect(above).toEqual(['063', '064', '065', '066', '067', '068', '069', '070'])
   })
   it('no migration outside these five defines any function they create, except panel_marketing, which 066 deliberately replaces', () => {
     const created = new Set<string>()
