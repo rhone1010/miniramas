@@ -1,3 +1,4 @@
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 import {supabaseAdmin as db} from '@/lib/supabase'
 import {getStripe} from './stripe-client'
 import {canFulfil,getPrintOrderById,type PrintOrderRow} from './db'
@@ -19,6 +20,7 @@ export async function verifyRetryPayment(order:PrintOrderRow){
 }
 
 export async function retryPrintFulfillment(userId:string,orderId:string,retryId:string){
+ assertCommerceEnabled()
  requireSandboxPrint()
  const order=await getPrintOrderById(orderId)
  if(!order||order.owner_key!==userId||!await canFulfil(userId))throw new Error('retry_not_authorized')

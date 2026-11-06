@@ -1,3 +1,4 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 // app/api/v1/portfolios/[portfolioId]/unlock-checkout/route.ts
 //
 // The additional Discovery unlock, $2.99, one piece. Phase 1 A4.
@@ -38,6 +39,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ portfolioId: string }> },
 ) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   const { portfolioId } = await params
 
   let body: { previewId?: unknown; returnUrl?: unknown }

@@ -1,3 +1,4 @@
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 // lib/store/stripe-branding.ts
 //
 // HOW OUR CHECKOUT IS BRANDED, in one place, for every Checkout Session we
@@ -104,5 +105,6 @@ export async function createBrandedSession(
   params: Stripe.Checkout.SessionCreateParams,
   options?: Stripe.RequestOptions,
 ): Promise<Stripe.Checkout.Session> {
+  assertCommerceEnabled()
   return await stripe.checkout.sessions.create({ ...params, branding_settings: brandingFor(params.ui_mode) }, options)
 }

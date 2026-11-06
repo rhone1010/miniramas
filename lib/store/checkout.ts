@@ -1,3 +1,4 @@
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 // store/checkout.ts
 // lib/store/checkout.ts
 //
@@ -81,6 +82,7 @@ export async function createCheckout(
   // ── 2. Stripe Checkout session ───────────────────────────────
   const appUrl = getAppUrl()
   const stripe = getStripe()
+  assertCommerceEnabled()
   const session = await stripe.checkout.sessions.create({
     mode:        'payment',
     line_items:  [{ price: sku.stripePriceId, quantity: 1 }],

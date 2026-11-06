@@ -1,3 +1,4 @@
+import { freeBetaMode } from '@/lib/free-beta.next'
 // lib/v1/print/complete.ts
 //
 // Places a paid order with Prodigi once every one of its pictures is approved. Called by the asset poller
@@ -61,6 +62,7 @@ async function giftGate(orderId: string) {
 }
 
 export async function completePrintOrder(orderId: string): Promise<CompleteResult> {
+  if (freeBetaMode()) return { status: 'skipped', reason: 'free_beta_commerce_disabled' }
   // The flag decides only whether work starts. With it off this returns before reading anything.
   const gate = await pipelineState()
   if (!gate.active) return { status: 'skipped', reason: `pipeline_${gate.reason}` }

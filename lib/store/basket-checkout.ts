@@ -1,3 +1,4 @@
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 // lib/store/basket-checkout.ts
 //
 // Discovery Collections purchase path ("Basket of Twenty" and its Groups/
@@ -128,6 +129,7 @@ export async function createBasketCheckout(
   const success = appendQuery(base, 'basket_paid=1&session_id={CHECKOUT_SESSION_ID}')
   const cancel  = appendQuery(base, 'basket_canceled=1')
 
+  assertCommerceEnabled()
   const session = await stripe.checkout.sessions.create({
     mode:        'payment',
     line_items:  [{ price: sku.stripePriceId, quantity: 1 }],

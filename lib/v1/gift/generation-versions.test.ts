@@ -78,7 +78,7 @@ async function pay(r: R, sid: string) {
 }
 let saved: Record<string, string | undefined>
 beforeEach(() => { saved = { APP_URL: process.env.APP_URL, CRON_SECRET: process.env.CRON_SECRET, VERCEL_ENV: process.env.VERCEL_ENV, GIFT_NEW_SESSION_FLOW: process.env.GIFT_NEW_SESSION_FLOW }; process.env.APP_URL = 'https://app.test'; process.env.CRON_SECRET = 'cron-test-secret'; delete process.env.VERCEL_ENV; process.env.GIFT_NEW_SESSION_FLOW = 'generations' })
-afterEach(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v }; vi.unstubAllGlobals() })
+afterEach(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v }; vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 import { addGenerationToCart, versionsOf, listGenerations, getGeneration } from './generations'
 import { createSessionFromCollection } from './service'
@@ -191,6 +191,22 @@ describe('the artwork stays private: watermarked comparison pictures, watermarke
 })
 
 describe('Approve & Add to Cart: one action, one approval, bound to the exact version', () => {
+  it('beta Save My Gift persists the chosen configuration without payment, order creation, or new generation', async () => {
+    vi.stubEnv('FREE_BETA_MODE', 'true')
+    const { r, sid } = await started()
+    const a = (await gen(r, sid, 'framed_canvas:12x18', 1)).generation
+    const calls = r.calls.length
+    await addGenerationToCart(r.gift, U1, sid, a.generationId, { productId: 'framed_canvas:12x18', frameColor: 'white', copies: 2 })
+    await addGenerationToCart(r.gift, U1, sid, a.generationId, { productId: 'framed_canvas:12x18', frameColor: 'white', copies: 2 })
+    const restored = await getSessionView(r.gift, U1, sid)
+    expect(restored.lines).toHaveLength(1)
+    expect(restored.lines[0]).toMatchObject({ productId: 'framed_canvas:12x18', frameColor: 'white', copies: 2, generationId: a.generationId })
+    expect(r.store.orders.size).toBe(0)
+    expect(r.stripe.checkout.sessions.create).not.toHaveBeenCalled()
+    expect(r.calls).toHaveLength(calls)
+    expect(r.store.compositions.filter(c => c.status === 'approved')).toHaveLength(1)
+  })
+
   it('binds the chosen version to the product line as its approved composition; a repeat changes nothing and makes no second line', async () => {
     const { r, sid } = await started()
     const a = (await gen(r, sid, 'fine_art:12x18', 1)).generation

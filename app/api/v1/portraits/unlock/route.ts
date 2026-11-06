@@ -1,3 +1,4 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 // app/api/v1/portraits/unlock/route.ts
 //
 // Unlock redemption (item 2, delivery side). A paid unlock re-delivers the
@@ -31,6 +32,7 @@ import { DISCOVERY_UNLOCK_LOCK } from '@/lib/store/discovery-unlock'
 export const runtime = 'nodejs'
 
 export async function POST(req: NextRequest) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   try {
     const body = await req.json().catch(() => ({} as any))
     const previewId = typeof body.preview_id === 'string' ? body.preview_id : ''

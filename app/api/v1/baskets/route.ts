@@ -1,3 +1,4 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 // app/api/v1/baskets/route.ts
 //
 // POST — create a Discovery Collection basket. Payment-first: returns a
@@ -25,6 +26,7 @@ const BASKET_BAD_REQUEST = [
 const VALID_SERIES = new Set<BasketSeries>(['portraits', 'halloween', 'groups', 'pets'])
 
 export async function POST(req: NextRequest) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   let body: any
   try {
     body = await req.json()

@@ -1,3 +1,4 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 // app/api/v1/wallpapers/purchase/route.ts
 //
 // POST - buy studio wallpapers with credits, in one call.
@@ -63,6 +64,7 @@ function svc() {
 }
 
 export async function POST(req: Request) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   try {
     const db = svc()
     if (!db) return NextResponse.json({ ok: false, reason: 'not_configured' }, { status: 500 })

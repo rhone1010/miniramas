@@ -1,3 +1,5 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 // app/api/v1/print/checkout/route.ts
 //
 // POST /api/v1/print/checkout
@@ -76,6 +78,7 @@ interface CheckoutBody {
 }
 
 export async function POST(req: Request) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   // Who is placing this. Never fatal — see the header note. A null owner is
   // recorded honestly and withheld at the webhook rather than refused here.
   const ownerKey = await getUser().then(u => u?.id ?? null).catch(() => null)
@@ -217,6 +220,7 @@ export async function POST(req: Request) {
   const stripe = getStripe()
   let session: Stripe.Checkout.Session
   try {
+    assertCommerceEnabled()
     session = await stripe.checkout.sessions.create({
       mode:                 'payment',
       payment_method_types: ['card'],

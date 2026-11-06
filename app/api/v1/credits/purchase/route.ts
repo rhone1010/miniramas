@@ -1,3 +1,4 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 // app/api/v1/credits/purchase/route.ts
 //
 // Buy a credit block. Creates a Stripe Checkout session and a pending
@@ -54,6 +55,7 @@ import { createBrandedSession } from '@/lib/store/stripe-branding'
 import { supabaseAdmin } from '@/lib/supabase'
 
 export async function POST(req: NextRequest) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   let body: any
   try {
     body = await req.json()

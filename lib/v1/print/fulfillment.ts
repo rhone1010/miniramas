@@ -1,3 +1,4 @@
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 import {createOrder as createProdigiOrder} from './prodigi-client'
 import {getSku} from './sku-map'
 import type {PrintOrderRow} from './db'
@@ -36,6 +37,7 @@ const SIGNED_URL_SECONDS = 7 * 24 * 60 * 60   // Prodigi fetches within minutes;
  * Nothing unapproved can reach Prodigi from here.
  */
 export async function prepareAndPlacePrint(order:PrintOrderRow,squareTest:boolean,beforePlacement?:()=>Promise<void>):Promise<string>{
+  assertCommerceEnabled()
   const prodigiItems: Array<{
     sku:    string
     copies: number

@@ -1,3 +1,4 @@
+import { assertCommerceEnabled } from '@/lib/free-beta.next'
 // lib/v1/print/prodigi-client.ts
 //
 // Thin fetch wrapper around the Prodigi Print API v4.
@@ -251,6 +252,7 @@ export async function getQuote(req: QuoteRequest): Promise<QuoteResponse> {
  * for human-readable tracking — it's reusable for reprints.
  */
 export async function createOrder(req: OrderRequest): Promise<OrderResponse> {
+  assertCommerceEnabled()
   return call<OrderResponse>('POST', '/Orders', req)
 }
 

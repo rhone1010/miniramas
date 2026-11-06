@@ -2,6 +2,7 @@
    menu treatment come from the existing Print Shop masthead; no commerce actions. */
 (function(){
 'use strict';
+import('/free-beta.next.js');
 var header=document.querySelector('.liten-masthead');if(!header)return;
 var data=[{label:'Create',items:[['Portraits','/portraits'],['Groups','/groups'],['Pets','/pets']]},{label:'Gifts',items:[['Gift Collection','/gifts.next.html'],['Print Shop','/discovery?print_pick=1']]},{label:'My Collection',href:'/collection?from=portraits'},{label:'More',items:[['Gallery','/gallery'],['Community','/community'],['Help','/help.next.html']]},{label:'Account',items:[['Account','/account'],['Paid Gifts','/gift-wizard.next.html?account=gifts'],['Orders','/account','orders'],['Sign in',null,'auth'],['Switch account',null,'switch-account']]}];
 var restoredSeries=new URLSearchParams(location.search).get('from');

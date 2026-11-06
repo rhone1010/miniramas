@@ -1,3 +1,6 @@
+import { freeBetaMode, betaReady } from '../free-beta.next.js';
+import { mountPreviewOnlyNotice } from './preview-only.next.js';
+await betaReady;
 import { giftProgress, giftContextTitle, mountGiftProgress, savedGiftContext } from './gift-progress.next.js';
 import { styleGiftMobile } from './mobile-styling.next.js';
 import { isMugSingleLayout } from './backend-contracts/print/production-profiles.js';
@@ -73,7 +76,7 @@ function ownedStudio() { return live?.session?.entrance === 'collection' && !pur
 function stage() { if (ownedStudio())
     return view === 'generation' || view === 'acceptance' ? 2 : view === 'cart' ? 3 : view === 'checkout' ? 4 : studioState.step === 'product' ? 0 : 1; if (pivotMode)
     return view === 'acceptance' || view === 'generation' ? 4 : ['cart', 'checkout', 'compositions', 'payment', 'complete'].includes(view) ? 5 : ['entry', 'photo'].includes(view) ? 0 : view === 'effects' ? 1 : studioState.step === 'product' ? 2 : 3; return view === 'photo' ? 0 : view === 'effects' ? 1 : ['review', 'focus', 'compare', 'more'].includes(view) ? 2 : ['products', 'configuration', 'cart'].includes(view) ? 3 : view === 'compositions' ? 5 : 4; }
-function go(v, record = true) { if (busy || craftingImage())
+function go(v, record = true) { if (freeBetaMode !== false && ['cart', 'checkout', 'payment-loading'].includes(v)) return; if (busy || craftingImage())
     return; if (live?.session?.entrance === 'collection' && ['photo', 'effects', 'review', 'focus', 'compare', 'more'].includes(v))
     v = purchased(live.session) ? 'compositions' : 'products'; if (live?.session && purchased(live.session) && ['photo', 'products', 'configuration', 'cart', 'checkout'].includes(v)) {
     view = 'payment';
@@ -102,7 +105,7 @@ function back() { if (busy)
 } const v = history.pop() || { configuration: 'products', products: 'review', cart: 'products', checkout: 'cart', focus: 'review', compare: 'review', review: 'effects', effects: 'photo' }[view]; if (v)
     go(v, false); }
 function primary(label, fn, disabled = false) { const body = document.createElement('div'); body.className = 'context-body'; while ($('right').firstChild)
-    body.appendChild($('right').firstChild); $('right').appendChild(body); $('right').insertAdjacentHTML('beforeend', '<button id="primary" class="primary" ' + (busy || disabled ? 'disabled' : '') + '>' + label + ' →</button>'); $('primary').onclick = fn; if (pivotMode)
+    body.appendChild($('right').firstChild); $('right').appendChild(body); $('right').insertAdjacentHTML('beforeend', '<button id="primary" class="primary" ' + (busy || disabled ? 'disabled' : '') + '>' + label + ' →</button>'); $('primary').onclick = fn; if (label === 'Save My Gift') { $('primary').dataset.betaSave = 'true'; $('primary').disabled ||= freeBetaMode !== true; } if (pivotMode)
     body.querySelectorAll(':scope > button').forEach(b => $('right').append(b)); }
 function secondary(id, label) { return '<button id="' + id + '" class="secondary">' + label + '</button>'; }
 function photo(url, alt, cls = 'photo') { return '<img class="' + cls + '" src="' + esc(url) + '" alt="' + esc(alt) + '">'; }
@@ -132,6 +135,7 @@ function confirmGiftExit(destination) {
     location.assign(destination);
 }
 function render() {
+    if (freeBetaMode === true && ['cart', 'checkout', 'payment-loading'].includes(view)) { view = 'products'; studioState.step = 'product'; }
     document.getElementById('gift-context')?.remove();
     document.getElementById('mobile-progress')?.remove();
     document.querySelector('.gift-mobile-action')?.remove();
@@ -243,6 +247,7 @@ function render() {
         sharedStageLayout();
     if (mobileGift())
         adaptGiftMobile();
+    mountPreviewOnlyNotice(freeBetaMode, view);
     renderGiftContext();
     rememberView();
 }
@@ -945,7 +950,7 @@ function bindCart() {
         if (ownedStudio() && !live.session.compositions.some(c => c.lineId === line.id && c.status === 'approved')) {
             const review = document.createElement('button');
             review.type = 'button';
-            review.textContent = 'Approve & Add to Cart';
+            review.textContent = freeBetaMode === true ? 'Save My Gift' : 'Approve & Add to Cart';
             review.onclick = () => { editId = line.id; studioState = { ...studioState, productId: line.productId, size: line.size, copies: line.copies }; cartPreview = true; go('generation'); };
             thumbnail.closest('.cart-line')?.querySelector('.cart-details .row')?.append(review);
         }
@@ -1485,7 +1490,8 @@ async function approveOwnedProduct() {
         return;
     savingApproval = true;
     try {
-        await serverAction(() => c.status === 'approved' ? Promise.resolve(live.session) : live.api.approveComposition(live.id, c.compositionId), 'cart');
+        await serverAction(() => c.status === 'approved' ? Promise.resolve(live.session) : live.api.approveComposition(live.id, c.compositionId), freeBetaMode === true ? 'generation' : 'cart');
+        if (freeBetaMode === true && live.session.compositions.some(x => x.compositionId === c.compositionId && x.status === 'approved')) $('status').textContent = 'Save My Gift ✓';
     }
     finally {
         savingApproval = false;
@@ -1528,7 +1534,7 @@ function renderOwnedProductReview(approval) {
     $('screen').setAttribute('aria-busy', String(busy));
     $('right').innerHTML = '<h2>' + esc(p.label) + '</h2><p>' + esc(o.label) + ' · ' + priceHtml(o) + '</p><p>' + esc(Object.entries({ ...o.attributes, ...(selectedFinish(p, o) ? { color: selectedFinish(p, o) } : {}) }).map(([k, v]) => k + ': ' + v).join(' · ')) + '</p>';
     const ready = !busy && !$('screen').querySelector('.craft-progress') && !!c?.compositionId && ['ready', 'approved'].includes(c.status) && !!m && Date.parse(m.urlExpiresAt) > Date.now();
-    primary('Approve &amp; Add to Cart', () => void approveOwnedProduct(), !ready);
+    primary(freeBetaMode === true ? 'Save My Gift' : 'Approve &amp; Add to Cart', () => void approveOwnedProduct(), !ready);
     $('right').insertAdjacentHTML('beforeend', secondary('owned-change-product', 'Choose a Product'));
     $('owned-change-product').onclick = () => { cartPreview = false; editId = line && c?.status !== 'approved' ? line.id : null; studioState.step = 'product'; go('products'); };
     if (cartPreview)
@@ -1559,7 +1565,7 @@ function renderProductGeneration() {
     pivotRail('Your<br>Crafted Images');
     $('screen').innerHTML = g?.url ? generationPicture(g) : '<section class="craft-progress" role="status"><div class="craft-gears" aria-hidden="true">⚙<span>⚙</span></div><h2>' + (g?.status === 'failed' ? 'Crafting did not finish' : 'Crafting Your Image') + '</h2><p>' + (journeyDemo ? 'Development demonstration · no generation request.' : g?.status === 'failed' ? 'Your selections are here. Change Effect or Product to try again.' : 'Your selected effect is being prepared for your gift. This may take a little time.') + '</p></section>';
     $('right').innerHTML = generationDetails();
-    primary('Approve &amp; Add to Cart', () => void acceptProductGeneration(), !g || g.status !== 'ready' || !g.url || !g.sha256 || !generationPreviewReady(g));
+    primary(freeBetaMode === true ? 'Save My Gift' : 'Approve &amp; Add to Cart', () => void acceptProductGeneration(), !g || g.status !== 'ready' || !g.url || !g.sha256 || !generationPreviewReady(g));
     $('right').insertAdjacentHTML('beforeend', '<div class="actions">' + secondary('change-generation', 'Choose a Different Effect') + '</div>');
     $('change-generation').disabled = busy || craftingImage();
     $('change-generation').onclick = changeGenerationSelection;
@@ -1630,8 +1636,10 @@ async function acceptProductGeneration() {
     }
     if (!live)
         return;
+    let betaSaved = false;
     const color = selectedFinish(p, o), line = session.lines.find(l => l.id === editId && l.productId === p.id && l.size === o.size);
-    await serverAction(async () => { const r = await live.api.addGenerationToCart(live.id, g.generationId, { productId: p.id + ':' + o.size, ...(line ? { lineId: line.id } : {}), copies: studioState.copies, ...(color ? { frameColor: color } : {}) }); editId = null; return r.session; }, 'cart');
+    await serverAction(async () => { const r = await live.api.addGenerationToCart(live.id, g.generationId, { productId: p.id + ':' + o.size, ...(line ? { lineId: line.id } : {}), copies: studioState.copies, ...(color ? { frameColor: color } : {}) }); editId = null; betaSaved = true; return r.session; }, freeBetaMode === true ? 'generation' : 'cart');
+    if (freeBetaMode === true && betaSaved) $('status').textContent = 'Save My Gift ✓';
 }
 function giftSiloIcon(id) { const aliases = { portrait_collections: 'artists_gallery', crafted_collections: 'made_by_hand', sculpted: 'earth_ore', material_magic: 'light_glass', artists_studio: 'artists_gallery', curiosities: 'fantasy_future', cast_carved: 'earth_ore', by_hand: 'made_by_hand', painted: 'artists_gallery', another_time: 'another_age', make_believe: 'fantasy_future' }; return '<img src="/icons/discovery-filters/' + (aliases[id] || id) + '.png" alt="">'; }
 function renderPivotEffects() {
@@ -3075,6 +3083,7 @@ function primaryLive(fn, disabled) { const b = $('primary'); if (b) {
 } }
 let embeddedOrder = null;
 async function openCheckout() {
+    if (freeBetaMode !== false) return;
     if (!live || !checkoutReady())
         return;
     busy = true;
@@ -3142,6 +3151,7 @@ async function openCheckout() {
 }
 let embeddedPack = null;
 async function openPack() {
+    if (freeBetaMode !== false) return;
     if (busy || !(photoDraft?.packRequired || live?.session && ['none', 'checkout_open', 'awaiting_artwork'].includes(live.session.order.state) && packRequired()))
         return;
     busy = true;

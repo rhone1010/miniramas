@@ -1,8 +1,10 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 import { NextRequest, NextResponse } from 'next/server'
 import { getUser } from '@/lib/store/auth'
 import { createCollectionSetCheckout, fulfillCollectionSet } from '@/lib/store/collection-unlock-set'
 
 export async function POST(request: NextRequest) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   const user = await getUser()
   if (!user) return NextResponse.json({ error: 'unlock_requires_user' }, { status: 401 })
   const body = await request.json().catch(() => null)

@@ -1,3 +1,4 @@
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 // checkout-route.ts
 // app/api/v1/checkout/route.ts
 //
@@ -26,6 +27,7 @@ const CART_BAD_REQUEST = [
 ]
 
 export async function POST(req: NextRequest) {
+  const betaBlocked = betaCommerceResponse(); if (betaBlocked) return betaBlocked
   let body: any
   try {
     body = await req.json()

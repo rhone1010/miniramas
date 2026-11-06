@@ -5,6 +5,7 @@ import { PETS_35 } from '@/lib/v1/pets/pets-catalog-35'
 import { GROUPS_EFFECTS } from '@/lib/v1/groups/groups-effects'
 import { getUser } from '@/lib/store/auth'
 import { supabaseAdmin } from '@/lib/supabase'
+import { betaCommerceResponse } from '@/lib/free-beta.next'
 
 // GET: list the signed-in user's portfolios (id, series, status).
 // Used by My Collection to discover which portfolios to load.
@@ -36,6 +37,8 @@ const BAD_REQUEST = [
 const VALID_SERIES = new Set<PortfolioSeries>(['portraits', 'halloween', 'groups', 'pets'])
 
 export async function POST(req: NextRequest) {
+  const betaBlocked = betaCommerceResponse()
+  if (betaBlocked) return betaBlocked
   let body: any
   try {
     body = await req.json()
