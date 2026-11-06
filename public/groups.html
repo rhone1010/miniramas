@@ -8773,7 +8773,10 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
     });
 }
 
-  function beginPurchase(sku, fixedBundle){
+  var BETA_STUDIO_PENDING = false;
+  async function beginPurchase(sku, fixedBundle){
+    if (BETA_STUDIO_PENDING) return;
+
     if(!groupsShapeAllowed(SRC.subjectCount,ASPECT)){showAspect();return Promise.resolve(false);}
     if (!fixedBundle || !validCollection() || sku.count !== QUEUE.length) return Promise.resolve(false);
     var effectIds = reviewItems().filter(function(item){return !item.slot;}).map(function(item){
@@ -8783,6 +8786,21 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
       if (buyErr) buyErr.textContent = 'Sign in first and I will bring you straight back.';
       return;
     }
+    BETA_STUDIO_PENDING = true;
+    try {
+      var betaStudio = await import('/studio-beta.next.js');
+      var betaMode = await betaStudio.betaReady;
+      if (betaMode === null) throw Error('runtime_config_unavailable');
+      if (betaMode) {
+        var betaResult = await betaStudio.craftBetaPortfolio({ series: 'groups', selectedEffectIds: effectIds,
+          sourceImageRef: SRC.b64, aspect_ratio: ASPECT });
+        beginGroupsPaidRun(betaResult.portfolioId, effectIds);
+        return;
+      }
+    } catch (_) {
+      groupsNotice('unreachable');
+      return;
+    } finally { BETA_STUDIO_PENDING = false; }
     if (buyErr) buyErr.textContent = '';
     if (buyList) buyList.hidden = true;
     if (buyBack) buyBack.hidden = !!fixedBundle;

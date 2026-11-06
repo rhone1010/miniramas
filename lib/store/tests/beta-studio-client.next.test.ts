@@ -26,12 +26,12 @@ it('concurrent clicks share one request and retries reuse the same request ID', 
 it.each([false,null])('client refuses free submission when runtime config is %s', async mode => {
   const fetch = vi.fn(); await expect(helper(fetch,mode).craft(payload)).rejects.toThrow(); expect(fetch).not.toHaveBeenCalled()
 })
-it.each(['discovery-consolidated-draft.next.html','pets.next.html'])('%s beta Craft opens existing Collection without Stripe', async file => {
+it.each(['discovery-consolidated-draft.next.html','pets.next.html','discovery-consolidated-draft.html','pets.html'])('%s beta Craft opens existing Collection without Stripe', async file => {
   const html = fs.readFileSync('public/'+file,'utf8')
   const code = html.slice(html.indexOf('async function startCheckout(){'),html.indexOf('/* PAID IN THE MODAL.')).replace("import('/studio-beta.next.js')",'Promise.resolve(betaStudioStub)')
   const btn = { disabled:false,textContent:'Craft',classList:{ add:vi.fn(),remove:vi.fn() } }
   const c = vm.createContext({ document: { getElementById:(id:string)=>id==='btnCraft'?btn:null }, console,
-    ME:{id:'owner'}, SRC_B64:'photo', SELECTED:[{key:'bronze'}],VALID_SIZES:[1,4,8,16], requirePhoto:()=>false,openSlots:()=>0,
+    LitenSubjectGate:{pending:false,blocked:false}, ME:{id:'owner'}, SRC_B64:'photo', SELECTED:[{key:'bronze'}],VALID_SIZES:[1,4,8,16], requirePhoto:()=>false,openSlots:()=>0,
     POSE:'as_photographed',ASPECT:'landscape',SUBJECT:null,aspectRatioOf:()=> '4:3',window:{ location:{origin:'http://localhost',pathname:'/studio'} },SERVER_OFFER:null,SIZE_PRICE:{1:2.99},
     betaStudioStub:{ betaReady:Promise.resolve(true),craftBetaPortfolio:vi.fn().mockResolvedValue({beta:true,portfolioId:'pf'}) },
     resetCraftBtn:vi.fn(()=>{btn.disabled=false}),beginPaidRun:vi.fn(),showCheckoutError:vi.fn(), loadStripeJs:vi.fn(),fetch:vi.fn(),act:vi.fn(),
@@ -41,7 +41,7 @@ it.each(['discovery-consolidated-draft.next.html','pets.next.html'])('%s beta Cr
   expect(c.loadStripeJs).not.toHaveBeenCalled(); expect(c.fetch).not.toHaveBeenCalled(); expect(btn.disabled).toBe(false)
 })
 it('Groups beta Craft opens existing Collection before any checkout modal or Stripe code', async () => {
-  const html = fs.readFileSync('public/groups.next.html','utf8')
+  const html = fs.readFileSync('public/groups.html','utf8')
   const code = html.slice(html.indexOf('  var BETA_STUDIO_PENDING = false;'),html.indexOf('// ── Checkout modal DOM binding')).replace("import('/studio-beta.next.js')",'Promise.resolve(betaStudioStub)')
   const c = vm.createContext({ groupsShapeAllowed:()=>true, SRC:{subjectCount:4,b64:'photo'},ASPECT:'3:2',validCollection:()=>true,
     QUEUE:[{effectId:'marionettes',siloId:'toys'}],reviewItems:()=>[{key:'toys:marionettes'}],keyOf:(s:string,e:string)=>s+':'+e,ME:{id:'owner'},
