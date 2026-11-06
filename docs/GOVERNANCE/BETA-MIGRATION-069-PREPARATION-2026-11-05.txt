@@ -1,0 +1,51 @@
+069 BETA STUDIO PORTFOLIOS — PREPARED, NOT APPLIED
+
+Scope approved: prepare migration only. Application wiring is not changed.
+Branch: codex/beta-admin-integration, based on c5b0dd0a.
+CC branch inspected read-only: cc/admin-ui-cleanup at a4312e6a; no 069 present.
+068_admin_attention.sql remains untouched and is not a prerequisite.
+
+Change
+Replace only portfolios_origin_purchase_check, retaining the three existing
+discovery/Foyer/Gift branches. Add origin='beta' for an existing registered
+owner, no purchase, supported studio series, existing sizes 1/4/8/16,
+delivery='preview', and zero free unlocks. Existing foreign keys, constraints,
+RLS and grants remain unchanged. No data or credit balances are changed.
+The transaction rolls back if the prerequisite constraint is missing or the
+replacement cannot validate existing rows. Lock acquisition times out at 5s.
+
+Important limits
+This does not enable crafting by itself. The server must explicitly permit
+authenticated beta portfolio creation and prevent paid checkout. Existing
+dispatcher/renderer integration and idempotent creation still need completion
+and verification. The database cannot read FREE_BETA_MODE; it is a shape
+constraint, not a substitute for that application guard. No additional browser
+write privilege is granted. Check existing database write policies before apply.
+No beta portfolio should be marked purchased to bypass this preview restriction.
+
+Before any approved application
+Use an isolated PostgreSQL/Supabase database with the current schema to test
+the migration transaction. Confirm origin is text and inspect the current
+constraint definition with pg_get_constraintdef. If it differs from the three
+branches in migration 048, reconcile before applying; do not overwrite new work.
+Verify all three old branches retain their behavior. Verify beta sizes 1/4/8/16
+for portraits/pets/groups succeed with an existing owner and zero unlocks.
+Reject beta records with a purchase, missing owner, unsupported series/size,
+purchased delivery or nonzero unlocks. Verify missing prerequisite rollback,
+unchanged existing row counts, and unchanged browser/service-role privileges.
+
+Rollback / closing beta
+Close beta through application controls; do not delete saved artwork or records.
+Once beta rows exist, restoring the old constraint would reject those rows.
+Leave the additive exception in place to preserve them. Any future removal
+requires a separately reviewed data-preserving plan, not deletion.
+
+Verification available here
+Static tests: node --test test/beta-migration-069.test.mjs.
+These check preserved clauses, narrow beta scope and absence of data/privilege
+changes; they do not execute PostgreSQL. No local psql, Docker or configured
+isolated database was available. Execution testing remains pending.
+The previous 241 focused tests and production build passed on c5b0dd0a before
+this SQL-only preparation. No application behavior changed in this preparation.
+
+No deployment, migration application, billing change or beta activation.
