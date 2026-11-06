@@ -8,7 +8,7 @@ const dir = path.resolve(__dirname, '../../../supabase/migrations')
 const all = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
 const text = (f: string) => fs.readFileSync(path.join(dir, f), 'utf8').split(String.fromCharCode(13)).join('')
 const code = (f: string) => text(f).replace(/--[^\n]*/g, '')
-const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql', '067_gift_schema_tolerance.sql']
+const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql', '067_gift_schema_tolerance.sql', '068_admin_attention.sql']
 
 /** table -> columns, from every create table and every "add column" in the repo's migrations. */
 function columns(): Map<string, Set<string>> {
@@ -38,8 +38,17 @@ const READS: Record<string, string[]> = {
   collection_pieces: ['created_at', 'series'],
   error_log: ['last_seen', 'series', 'surface', 'count'],
   gift_sessions: ['id', 'created_at', 'status', 'order_id', 'expires_at', 'last_activity_at', 'pinned_at'],
-  gift_generations: ['session_id', 'status', 'accepted_at', 'created_at', 'generation', 'kind', 'attempts'],
+  gift_generations: ['id', 'session_id', 'user_id', 'product_id', 'effect_id', 'pack_id', 'status', 'accepted_at', 'created_at', 'updated_at', 'error', 'generation', 'kind', 'attempts'],
   gift_previews: ['session_id', 'status', 'created_at', 'generation', 'attempts'],
+  // 068 (Needs attention). Payment and provider identifiers are read only to be reported as booleans.
+  print_orders: ['id', 'status', 'created_at', 'paid_at', 'placed_at', 'shipped_at', 'updated_at', 'customer_email', 'owner_key', 'retail_total_cents', 'prodigi_order_id', 'stripe_payment_intent', 'error_message'],
+  purchases: ['id', 'user_id', 'guest_email', 'sku_id', 'stripe_session_id', 'stripe_charge_id', 'amount_cents', 'status', 'paid_at'],
+  skus: ['id', 'kind'],
+  identity_map: ['user_id', 'email'],
+  credit_ledger: ['reason', 'ref_id'],
+  entitlements: ['purchase_id'],
+  gift_preview_packs: ['id', 'status', 'paid_at'],
+  print_asset_jobs: ['order_id', 'item_index', 'revision', 'status', 'error', 'attempts', 'updated_at'],
 }
 
 describe('migration review: dependencies', () => {
@@ -63,13 +72,13 @@ describe('migration review: dependencies', () => {
 })
 
 describe('migration review: schema changes, collisions, numbering', () => {
-  it('numbering is contiguous: 063 is the last migration before these four, and nothing else is numbered 064 or higher', () => {
+  it('numbering is contiguous: 063 is the last migration before these five, and nothing else is numbered 064 or higher', () => {
     const numbered = all.filter(f => /^\d{3}_/.test(f))
     const above = numbered.filter(f => Number(f.slice(0, 3)) >= 63).map(f => f.slice(0, 3))
     expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual(OURS)
-    expect(above).toEqual(['063', '064', '065', '066', '067'])
+    expect(above).toEqual(['063', '064', '065', '066', '067', '068'])
   })
-  it('no migration outside these four defines any function they create, except panel_marketing, which 066 deliberately replaces', () => {
+  it('no migration outside these five defines any function they create, except panel_marketing, which 066 deliberately replaces', () => {
     const created = new Set<string>()
     for (const f of OURS) for (const m of code(f).matchAll(/create or replace function public\.(\w+)\(/g)) created.add(m[1])
     const earlier = all.filter(f => !OURS.includes(f))

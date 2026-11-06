@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import JourneyExplorer, { JourneyView } from '../../../app/admin/journey-explorer'
 import type { JourneyTree, JourneyTable } from '../journey-types'
+import { ADMIN_TABS } from '../tabs'
 
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -280,7 +281,9 @@ describe('the Marketing tab and the rest of the panel', () => {
   it('the explorer is added to the Marketing tab and all seven tabs are still there', () => {
     const src = fs.readFileSync(path.join(root2, 'app', 'admin', 'panel.tsx'), 'utf8')
     expect(src).toMatch(/tab === 'marketing'\s*&&\s*<>.*<JourneyExplorer \/>.*<Marketing d=\{data\} \/>/)
-    for (const t of ["'overview','Overview'", "'engine','Engine'", "'marketing','Marketing'", "'customers','Customers'", "'fulfilment','Fulfilment'", "'health','Health'", "'controls','Controls'"]) expect(src).toContain(t)
+    // The tab list now lives in lib/admin/tabs.ts (shared with the alert links); the panel must render exactly that list.
+    expect(ADMIN_TABS.map(([id, label]) => id + ':' + label)).toEqual(['overview:Overview', 'engine:Engine', 'marketing:Marketing', 'customers:Customers', 'fulfilment:Fulfilment', 'health:Health', 'controls:Controls'])
+    expect(src).toMatch(/ADMIN_TABS\.map\(/)
   })
   it('the client bundle never imports the database through the explorer', () => {
     const src = fs.readFileSync(path.join(root2, 'app', 'admin', 'journey-explorer.tsx'), 'utf8')

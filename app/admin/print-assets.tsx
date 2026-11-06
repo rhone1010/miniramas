@@ -93,10 +93,10 @@ export default function PrintAssets() {
         <p className="readonly">{pl?.active ? 'New print orders are queued, enlarged, inspected and sent to the lab once approved.' : pl?.reason === 'not_ready' ? 'The switch is on but these are missing, so nothing has started: ' + pl.problems.join(', ') : 'The switch (PRINT_UPSCALE_PIPELINE_ENABLED) is off: paid print orders are held, not prepared. It is an environment setting in Vercel, not changed from this panel.'}</p>
       </div>
 
-      <div className="coffee">
+      <div className="panel">
         <div className="panelhead"><h2>Print artwork waiting for you</h2><span className="readonly">{data.queue.length} held</span></div>
-        {data.queue.length === 0 ? <div className="empty dark">Nothing is waiting. Files that pass inspection go to the lab on their own.</div> : data.queue.map(j => (
-          <div key={j.id} style={{ borderTop: '1px solid rgba(255,255,255,.12)', padding: '14px 0' }}>
+        {data.queue.length === 0 ? <div className="empty">Nothing is waiting. Files that pass inspection go to the lab on their own.</div> : data.queue.map(j => (
+          <div key={j.id} style={{ borderTop: '1px solid var(--line)', padding: '14px 0' }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <span className={`pill ${j.status === 'failed' ? 'p-bad' : 'p-warn'}`}>{j.status}</span>
               <span className="mono">{j.sku}</span><span className="mono">order {j.order_id.slice(0, 8)}… line {j.item_index + 1}</span>
