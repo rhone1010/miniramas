@@ -27,6 +27,7 @@ const RELEASE_WT = path.resolve(process.env.RELEASE_WORKTREE || 'E:/Dev/_release
 const PROJECT = { projectId: 'prj_IWNxm1Qdkg9rE4XY5ikksjoAAbUn', orgId: 'team_SjoQHAkfWzquELC89oWbSn2o', projectName: 'miniramas' }
 const STALE_LOCK_MIN = 60
 
+process.noDeprecation = true      // Node warns about passing args through the Windows shell; the arguments here are fixed and quoted
 const out = (...a) => console.log(...a)
 let lockHeld = false
 // process.exit skips `finally`, so a refusal must free the lock itself or it would block the other agent.
@@ -43,16 +44,22 @@ const isAncestor = (a, b, cwd) => git(['merge-base', '--is-ancestor', a, b], { c
 const rev = (ref, cwd) => { const r = git(['rev-parse', '--verify', '--quiet', ref + '^{commit}'], { cwd, allowFail: true }); return r.ok ? r.out : '' }
 
 /** Run the Vercel CLI. RELEASE_VERCEL_BIN lets tests substitute a stub; otherwise `vercel`, else `npx vercel@latest`. */
-function vercel(args, opts = {}) {
+let cliPrefix = null
+/** Decide ONCE which Vercel CLI to use (a probe, so a real deploy failure is never retried through another command). */
+function pickCli() {
+  if (cliPrefix) return cliPrefix
   const stub = process.env.RELEASE_VERCEL_BIN
-  const tries = stub ? [[process.execPath, [stub, ...args]]] : [['vercel', args], ['npx', ['--yes', 'vercel@latest', ...args]]]
-  let last
-  for (const [cmd, a] of tries) {
-    const r = spawnSync(cmd, a, { encoding: 'utf8', cwd: opts.cwd, shell: process.platform === 'win32' && !stub, stdio: opts.inherit ? 'inherit' : 'pipe' })
-    if (r.error && r.error.code === 'ENOENT') { last = r; continue }
-    return r
-  }
-  return last
+  if (stub) return (cliPrefix = { cmd: process.execPath, pre: [stub], shell: false })
+  const shell = process.platform === 'win32'
+  const direct = spawnSync('vercel', ['--version'], { encoding: 'utf8', shell })
+  if (!direct.error && direct.status === 0) return (cliPrefix = { cmd: 'vercel', pre: [], shell })
+  return (cliPrefix = { cmd: 'npx', pre: ['--yes', 'vercel@latest'], shell })
+}
+function vercel(args, opts = {}) {
+  const c = pickCli()
+  // On Windows a shell is needed to launch .cmd files; arguments are quoted so `?` and `&` in an API path survive.
+  const a = [...c.pre, ...args].map(x => (c.shell && /[?&=]/.test(x) ? `"${x}"` : x))
+  return spawnSync(c.cmd, a, { encoding: 'utf8', cwd: opts.cwd, shell: c.shell, stdio: opts.inherit ? 'inherit' : 'pipe' })
 }
 
 /** The deployment that is live on litenco.com right now, from Vercel itself (not from anyone's memory or a branch name). */
