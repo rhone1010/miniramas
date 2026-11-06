@@ -4,7 +4,6 @@ import { NextRequest } from 'next/server'
 
 afterEach(() => vi.unstubAllEnvs())
 const routes = [
-  '../app/api/v1/portfolios/route',
   '../app/api/v1/checkout/route', '../app/api/v1/baskets/route',
   '../app/api/v1/credits/purchase/route', '../app/api/v1/portraits/unlock/route',
   '../app/api/v1/wallpapers/purchase/route', '../app/api/v1/print/checkout/route',

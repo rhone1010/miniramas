@@ -1,51 +1,130 @@
-069 BETA STUDIO PORTFOLIOS — PREPARED, NOT APPLIED
+BETA STUDIO PORTFOLIOS — MIGRATION 069 AND APPLICATION INTEGRATION
+2026-11-05 | codex/beta-admin-integration | based on c5b0dd0a + 8f53a792
+Supersedes the preparation-only status in this document's earlier revision.
 
-Scope approved: prepare migration only. Application wiring is not changed.
-Branch: codex/beta-admin-integration, based on c5b0dd0a.
-CC branch inspected read-only: cc/admin-ui-cleanup at a4312e6a; no 069 present.
-068_admin_attention.sql remains untouched and is not a prerequisite.
+IMPLEMENTATION
+The existing POST /api/v1/portfolios accepts beta:true only while FREE_BETA_MODE
+is enabled. Authentication supplies the owner; body user IDs are ignored.
+Ordinary purchase requests remain blocked in beta. An explicit beta request
+when beta is closed is rejected, never converted into a paid checkout.
+Normal-mode paid requests continue through the unchanged createPortfolioCheckout.
 
-Change
-Replace only portfolios_origin_purchase_check, retaining the three existing
-discovery/Foyer/Gift branches. Add origin='beta' for an existing registered
-owner, no purchase, supported studio series, existing sizes 1/4/8/16,
-delivery='preview', and zero free unlocks. Existing foreign keys, constraints,
-RLS and grants remain unchanged. No data or credit balances are changed.
-The transaction rolls back if the prerequisite constraint is missing or the
-replacement cannot validate existing rows. Lock acquisition times out at 5s.
+Portraits and Pets Craft, and Groups' existing Craft action, now use this
+explicit branch. They then open their existing Collection delivery/polling
+flow. No Stripe SDK/modal is started for beta crafting. Existing selection,
+photo, shape and sign-in guards remain. No new screen or design block was
+created; the changes are action wiring only. Existing error presentation is
+reused. No new credits, allowances, price changes or generation engine.
 
-Important limits
-This does not enable crafting by itself. The server must explicitly permit
-authenticated beta portfolio creation and prevent paid checkout. Existing
-dispatcher/renderer integration and idempotent creation still need completion
-and verification. The database cannot read FREE_BETA_MODE; it is a shape
-constraint, not a substitute for that application guard. No additional browser
-write privilege is granted. Check existing database write policies before apply.
-No beta portfolio should be marked purchased to bypass this preview restriction.
+Migration 069 remains UNAPPLIED outside the disposable local test database.
+The draft now includes a service-role-only atomic creation function, in addition
+to the constraint exception prepared in 8f53a792. It inserts the existing
+portfolio and item records in one transaction. A stable client request UUID
+uses the portfolio primary key to make lost-response retries idempotent.
+Reusing a key for another owner/configuration is refused. An item insert failure
+rolls back the parent portfolio. Browser roles cannot execute the function.
 
-Before any approved application
-Use an isolated PostgreSQL/Supabase database with the current schema to test
-the migration transaction. Confirm origin is text and inspect the current
-constraint definition with pg_get_constraintdef. If it differs from the three
-branches in migration 048, reconcile before applying; do not overwrite new work.
-Verify all three old branches retain their behavior. Verify beta sizes 1/4/8/16
-for portraits/pets/groups succeed with an existing owner and zero unlocks.
-Reject beta records with a purchase, missing owner, unsupported series/size,
-purchased delivery or nonzero unlocks. Verify missing prerequisite rollback,
-unchanged existing row counts, and unchanged browser/service-role privileges.
+New records are origin=beta, purchase_id=null, delivery=preview, free_unlocks=0.
+The existing renderer receives the selected configuration and produces the
+existing protected preview. The clean artwork is not marked purchased or
+unlocked. No purchase, entitlement or credit row is fabricated or modified.
+Paid portfolio composition/delivery behavior remains unchanged.
 
-Rollback / closing beta
-Close beta through application controls; do not delete saved artwork or records.
-Once beta rows exist, restoring the old constraint would reject those rows.
-Leave the additive exception in place to preserve them. Any future removal
-requires a separately reviewed data-preserving plan, not deletion.
+The existing dispatcher verifies ownership and refuses beta jobs after the flag
+is disabled. The shared worker independently checks origin and beta mode before
+calling the existing generator, covering cron and retry entry points. A closed
+beta item is marked failed with beta_studio_closed, without an AI call. Existing
+artwork remains readable. This cannot cancel a provider call already in flight;
+it prevents new starts, not retroactive cancellation.
 
-Verification available here
-Static tests: node --test test/beta-migration-069.test.mjs.
-These check preserved clauses, narrow beta scope and absence of data/privilege
-changes; they do not execute PostgreSQL. No local psql, Docker or configured
-isolated database was available. Execution testing remains pending.
-The previous 241 focused tests and production build passed on c5b0dd0a before
-this SQL-only preparation. No application behavior changed in this preparation.
+PRESERVED
+CC Admin code and 068_admin_attention.sql have no diff against c5b0dd0a.
+Gift generation, previews, Save My Gift, selected-composition persistence,
+pricing, Stripe/Prodigi guards and all unrelated files are unchanged.
+Gift's existing generation allowances remain enforced; beta does not replenish
+spent allowance. No account balances, production settings or billing changed.
 
-No deployment, migration application, billing change or beta activation.
+VERIFICATION
+335 passing tests / 18 files using vitest.beta.next.config.ts:
+- Real portfolio route beta/normal branches; unauthenticated, invalid selection,
+  explicit beta after closure, missing RPC, owner derived from authentication.
+- Shared worker and dispatcher, including closed-beta jobs and paid-mode work.
+- Client Craft handlers for all three series; no Stripe/modal in beta; concurrent
+  clicks/retries share request identity. These are executable logic tests, not
+  authenticated browser/provider verification.
+- Existing paid embedded checkout, pricing, renderer retry safety, Gift pipeline,
+  persistence/approval, commerce blocking and Admin regressions.
+
+12 passing checks from node --test test/beta-migration-069*.test.mjs:
+Migration 069 executed on disposable in-memory PostgreSQL 17.5 via PGlite
+@electric-sql/pglite 0.3.14, installed only under .temp/pg-harness. No application
+dependency or lockfile change. The database was closed after each test.
+Verified supported series/sizes, restricted roles, invalid owner/input,
+constraint restrictions, replay, rollback on child failure, legacy row
+preservation, re-execution and missing prerequisite rollback.
+The schema fixture models the relevant existing columns/keys and the exact 048
+constraint; it is NOT a complete Supabase project. PostgreSQL function/constraint
+execution is real. PGlite serializes concurrent submissions; this does not claim
+a separate multi-connection load test. ON CONFLICT on the existing primary key
+provides the database concurrency guarantee.
+
+Production webpack build passed: compiled, 109 static pages. Existing config
+skips TypeScript validation; not a full type-check result. Dummy local-only
+service settings were used. Build must be regenerated for the approved target.
+Built-server localhost smoke: runtime beta=true; all 12 purchase POST requests
+returned 403; Gift wizard returned 200. The portfolio purchase request is blocked;
+its authenticated explicit beta creation branch is tested separately above.
+No manufacturing submission or external AI generation was made.
+Logs: .temp/beta-wiring-tests.log, beta-postgres-tests.log,
+beta-wiring-build.log, beta-wiring-smoke.log.
+
+FINAL DEPLOYMENT SEQUENCE — NOT EXECUTED; APPROVAL REQUIRED
+1. Reconcile candidate with CC's latest approved Admin head before deploying;
+   do not overwrite intervening Admin/Journeys work. Identify the exact target
+   database and confirm current schema, portfolios constraints, table write
+   policies and service-role-only RPC permissions. This local fixture cannot
+   certify remote policies or migration state.
+2. In protected Preview first, apply unchanged 068 if missing and desired for
+   CC's Admin attention view, AFTER its documented prerequisites 064-067.
+   068 is independent of beta and has not been changed or applied here.
+3. Apply the FINAL 069 file, not the earlier constraint-only draft. It requires
+   the existing portfolio schema and the 048 origin constraint; it does not
+   depend on 068. Confirm old constraint branches match before replacement.
+   Check role permissions and preserved rows after application.
+4. Deploy the integrated candidate to protected Preview with explicitly approved
+   beta configuration, existing authentication and sandbox services. Do not
+   reuse the dummy-environment local build. Schema precedes code so free studio
+   creation cannot encounter a missing RPC. Missing RPC fails without checkout.
+5. Complete the authenticated Preview checklist below. Approve the tested commit,
+   exact Production migrations/configuration, deployment and activation separately.
+6. Only after Production approval, repeat target-specific preflight and apply
+   missing approved 068 and final 069 in that order, then deploy the tested code
+   with the expressly approved mode. Applying 069 alone does not activate beta.
+   Do not remove its constraint exception to close beta: that would invalidate
+   preserved beta rows. Close creation through application configuration.
+
+REMAINING AUTHENTICATED PREVIEW VERIFICATION
+- Use an authorized account without purchased credits. Record its existing
+  balances, then craft through Portraits, Pets and Groups. Verify real provider
+  result delivery, correct selected effect/shape and Collection ownership.
+- Reload and leave/return; verify existing results and no duplicate generation.
+  Confirm no purchase, entitlement or balance change. Verify second-account and
+  anonymous access are refused. Check 390x844 and 768x1024.
+- Gift: craft existing supported product preview; select a saved version, Save
+  My Gift, leave and resume. Confirm exact photo/effect/configuration/version,
+  no paid order, no purchase navigation and no re-generation on resume.
+- Direct purchase API refusal and blocked checkout creation; fulfillment guards
+  verified with isolated tests, never by submitting a manufacturing order.
+- Closed-beta behavior is locally tested. Do not toggle shared Production or
+  Preview into paid mode as an unapproved test. Existing saved work stays intact.
+
+OLD STRIPE LINKS REMAIN A LAUNCH BLOCKER
+App guards do not revoke already-issued hosted checkout links or client secrets.
+No live inventory was queried or changed. After separate approval, inventory
+open LITEN sessions in the correct Stripe account/mode, expire the specifically
+approved sessions, check reusable Payment Links and expiration recovery, and
+verify the old URLs cannot accept payment. Do not cancel/refund completed or
+processing payments. Resolve this before claiming all purchases are impossible.
+
+No Production migration, deployment, beta activation, live Stripe change,
+provider billing change, manufacturing order or announcement occurred.

@@ -26,6 +26,7 @@ import sharp from 'sharp'
 import { PETS_35 } from '@/lib/v1/pets/pets-catalog-35'
 import { GROUPS_EFFECTS } from '@/lib/v1/groups/groups-effects'
 import { bakeFoyerWatermark } from '@/lib/v1/foyer/foyer-watermark'
+import { assertBetaPortfolioActive } from './beta-portfolio.next'
 
 /**
  * WHO MAY MOVE AN ITEM. Both callers claim an item ('pending' -> 'rendering', stamping rendering_started_at) before they render it, and the cron poller
@@ -77,7 +78,7 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
 
     const { data: portfolio, error: portfolioErr } = await supabaseAdmin
       .from('portfolios')
-      .select('id, user_id, composition, series, source_image, delivery, pose, framing, subject, aspect_ratio')
+      .select('id, user_id, composition, series, source_image, delivery, pose, framing, subject, aspect_ratio, origin')
       .eq('id', item.portfolio_id)
       .maybeSingle()
     if (portfolioErr || !portfolio) {
@@ -95,8 +96,9 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
 
     /* Read once, used three times below. The column is the authority --
        nothing here counts items or tests size. */
+    assertBetaPortfolioActive(portfolio.origin)
     const purchased = portfolio.delivery === 'purchased'
-    let compositionPurchased = purchased
+    let compositionPurchased = purchased || portfolio.origin === 'beta'
     if (portfolio.composition?.remedy?.original_portfolio_id) {
       const {data:original,error:originalError}=await supabaseAdmin.from('portfolios').select('delivery')
         .eq('id',portfolio.composition.remedy.original_portfolio_id).eq('user_id',portfolio.user_id).maybeSingle()
@@ -120,6 +122,7 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
     let genResult: any
     let ok = false
     try {
+      assertBetaPortfolioActive(portfolio.origin)
       const res = await fetch(`${appUrl}/api/v1/${isGroups ? 'groups' : isPets ? 'pets' : 'portraits'}/generate`, {
         method: 'POST',
         /* generate returns clean output only to an authorized caller. This

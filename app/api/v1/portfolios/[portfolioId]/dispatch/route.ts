@@ -30,6 +30,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getUser } from '@/lib/store/auth'
 import { internalBaseUrl, internalHeaders } from '@/lib/store/internal-fetch'
+import { assertBetaPortfolioActive } from '@/lib/store/beta-portfolio.next'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -51,12 +52,15 @@ export async function POST(
 
   const { data: portfolio, error: portfolioErr } = await supabaseAdmin
     .from('portfolios')
-    .select('id, user_id, series, status')
+    .select('id, user_id, series, status, origin')
     .eq('id', portfolioId)
     .maybeSingle()
   if (portfolioErr) return NextResponse.json({ error: 'portfolio_query_failed' }, { status: 500 })
   if (!portfolio) return NextResponse.json({ error: 'portfolio_not_found' }, { status: 404 })
   if (portfolio.user_id !== user.id) return NextResponse.json({ error: 'wrong_owner' }, { status: 403 })
+  try { assertBetaPortfolioActive(portfolio.origin) } catch {
+    return NextResponse.json({ error: 'beta_studio_closed' }, { status: 403 })
+  }
 
   /* 'generating' is the only state worth dispatching, and it is the proof of
      payment: activatePortfolio sets it, and it only runs once confirmPurchase

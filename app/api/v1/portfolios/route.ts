@@ -6,6 +6,8 @@ import { GROUPS_EFFECTS } from '@/lib/v1/groups/groups-effects'
 import { getUser } from '@/lib/store/auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { betaCommerceResponse } from '@/lib/free-beta.next'
+import { freeBetaMode } from '@/lib/free-beta.next'
+import { createBetaPortfolio } from '@/lib/store/beta-portfolio.next'
 
 // GET: list the signed-in user's portfolios (id, series, status).
 // Used by My Collection to discover which portfolios to load.
@@ -37,13 +39,18 @@ const BAD_REQUEST = [
 const VALID_SERIES = new Set<PortfolioSeries>(['portraits', 'halloween', 'groups', 'pets'])
 
 export async function POST(req: NextRequest) {
-  const betaBlocked = betaCommerceResponse()
-  if (betaBlocked) return betaBlocked
   let body: any
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'invalid_json' }, { status: 400 })
+  }
+
+  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'invalid_json' }, { status: 400 })
+  if (body.beta === true && !freeBetaMode()) return NextResponse.json({ error: 'beta_studio_closed' }, { status: 403 })
+  if (body.beta !== true) {
+    const betaBlocked = betaCommerceResponse()
+    if (betaBlocked) return betaBlocked
   }
 
   const user = await getUser()
@@ -66,7 +73,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await createPortfolioCheckout({
+    const args = {
       userId: user.id,
       series: series as PortfolioSeries,
       skipRedirect: body.skip_redirect === true,
@@ -83,7 +90,9 @@ export async function POST(req: NextRequest) {
       pose: typeof body.pose === 'string' ? body.pose : null,
       aspectRatio: typeof body.aspect_ratio === 'string' ? body.aspect_ratio : null,
       subject: typeof body.subject === 'string' ? body.subject : null,
-    })
+    }
+    if (body.beta === true) return NextResponse.json(await createBetaPortfolio(args, typeof body.requestId === 'string' ? body.requestId : ''))
+    const result = await createPortfolioCheckout(args)
     /* The client mounts this in its own checkout modal instead of
        navigating to a Stripe page. The stage is a static HTML file with no
        build step, so the publishable key can only reach the browser in a
@@ -99,7 +108,8 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     console.error('[api/v1/portfolios] failed', msg)
-    if (BAD_REQUEST.some((p) => msg.startsWith(p))) {
+    if (BAD_REQUEST.some((p) => msg.startsWith(p)) ||
+        (body.beta === true && (msg.startsWith('portfolio_invalid_') || msg === 'format_not_allowed'))) {
       return NextResponse.json({ error: msg }, { status: 400 })
     }
     return NextResponse.json({ error: 'portfolio_checkout_failed', message: msg }, { status: 500 })

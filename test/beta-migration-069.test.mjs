@@ -22,10 +22,12 @@ test('adds only authenticated, no-purchase, no-unlock beta previews in supported
   assert.match(sql, /and delivery = 'preview' and free_unlocks = 0\), false\)/)
 })
 
-test('transactionally replaces one constraint without rows, privileges or other schema changes', () => {
+test('transactionally replaces one constraint and restricts atomic creation to service role', () => {
   assert.match(executable, /^\s*begin;/)
   assert.match(executable, /commit;\s*$/)
   assert.equal((executable.match(/alter table/g) || []).length, 2)
-  assert.doesNotMatch(executable, /\b(insert|update|delete|truncate|grant|revoke|create|if exists)\b/i)
-  assert.equal((executable.match(/public\.portfolios/g) || []).length, 2)
+  assert.doesNotMatch(executable, /\b(delete|truncate|if exists)\b/i)
+  assert.match(executable, /revoke all on function[\s\S]*from public,anon,authenticated/)
+  assert.match(executable, /grant execute on function[\s\S]*to service_role/)
+  assert.equal((executable.match(/public\.portfolios/g) || []).length, 5)
 })

@@ -7892,7 +7892,7 @@ function closeCheckout(){
   if (typeof releaseUnlockFlow === 'function' && UNLOCK_FLOW_PIECE) releaseUnlockFlow(UNLOCK_FLOW_PIECE);
 }
 
-function startCheckout(){
+async function startCheckout(){
   var btn = document.getElementById('btnCraft');
   if (!btn || btn.disabled) return;
 
@@ -7911,7 +7911,12 @@ function startCheckout(){
   /* Lock the button — real network call, prevent double-submit */
   btn.disabled = true;
   var origText = btn.textContent;
-  btn.textContent = 'Opening checkout…';
+  var betaStudio;
+  var betaMode;
+  try { betaStudio = await import('/studio-beta.next.js'); betaMode = await betaStudio.betaReady; }
+  catch (_) { resetCraftBtn(btn, origText); return; }
+  if (betaMode === null) { showCheckoutError('We couldn’t finish this piece. Please contact us.'); resetCraftBtn(btn, origText); return; }
+  btn.textContent = betaMode ? 'Crafting…' : 'Opening checkout…';
   btn.classList.add('is-loading');
 
   /* Clear any prior error */
@@ -7951,6 +7956,15 @@ function startCheckout(){
        Same count guard the price on the rail has always used (3256). */
     clientPriceUsd: (SERVER_OFFER && SERVER_OFFER.count === n && typeof SERVER_OFFER.priceUsd === 'number') ? SERVER_OFFER.priceUsd : SIZE_PRICE[n]
   };
+
+  if (betaMode) {
+    try {
+      var betaResult = await betaStudio.craftBetaPortfolio(payload);
+      beginPaidRun({ portfolioId: betaResult.portfolioId, series: payload.series, effectIds: payload.selectedEffectIds.slice() });
+    } catch (_) { showCheckoutError('We couldn’t finish this piece. Please contact us.'); }
+    finally { resetCraftBtn(btn, origText); }
+    return;
+  }
 
   act('checkout ' + n);
   console.log('[discovery] startCheckout →', endpoint, 'count=' + n);
