@@ -12,6 +12,7 @@ import { isAdmin } from '@/lib/admin/auth'
 import { getAll } from '@/lib/admin/panel-data'
 import { adminEnvInfo } from '@/lib/admin/env'
 import { securityStatus } from '@/lib/admin/security-mode'
+import { THEME_INIT_SCRIPT } from '@/lib/admin/theme'
 import Panel from './panel'
 
 export const dynamic = 'force-dynamic'
@@ -29,5 +30,11 @@ export default async function AdminPage({
 
   const data = await getAll(days)
 
-  return <Panel data={data} days={days} env={process.env.PRODIGI_ENV || 'sandbox'} adminEnv={{ ...adminEnvInfo(), sessions: await securityStatus() }} />
+  return (
+    <>
+      {/* Applies a saved Light/Dark choice before first paint, so the page never flashes the other theme. */}
+      <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      <Panel data={data} days={days} env={process.env.PRODIGI_ENV || 'sandbox'} adminEnv={{ ...adminEnvInfo(), sessions: await securityStatus() }} />
+    </>
+  )
 }

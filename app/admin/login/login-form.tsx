@@ -96,6 +96,11 @@ export default function AdminLoginForm({ google, password: passwordEnabled, init
         </form>
       </div>
       <style jsx global>{`
+        /* Dark values for the site tokens this page uses: the Admin theme choice (or the system setting) decides. */
+        @media (prefers-color-scheme: dark) {
+          :root:not([data-theme="light"]) { --bg:#141210; --surface:#1c1917; --surface-2:#221f1b; --border:#322d28; --border-strong:#4a423a; --ink:#f1ebe2; --ink-2:#c6bdb0; --ink-3:#a0968a; --accent:#c46a6a; --danger:#ff8f87; --danger-soft:#3a1815; color-scheme: dark; }
+        }
+        :root[data-theme="dark"] { --bg:#141210; --surface:#1c1917; --surface-2:#221f1b; --border:#322d28; --border-strong:#4a423a; --ink:#f1ebe2; --ink-2:#c6bdb0; --ink-3:#a0968a; --accent:#c46a6a; --danger:#ff8f87; --danger-soft:#3a1815; color-scheme: dark; }
         body {
           background: var(--bg);
           font-family: var(--sans);
@@ -186,7 +191,7 @@ export default function AdminLoginForm({ google, password: passwordEnabled, init
           margin-top: 18px;
           padding: 11px;
           background: var(--ink);
-          color: #fff;
+          color: var(--bg);
           border: none;
           border-radius: 6px;
           font-size: 13px;

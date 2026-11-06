@@ -7,7 +7,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import type {
   Overview, Engine, Marketing, Customers, Fulfilment, Health, Controls,
-  Activity, AiOps, SectionState,
+  Activity, AiOps, AttentionEvidence, SectionState,
 } from './panel-types'
 
 export type * from './panel-types'
@@ -37,6 +37,8 @@ export async function rpcState<T>(fn: string, args: Record<string, unknown> = {}
 
 export const getActivity = (days = 7) => rpcState<Activity>('panel_activity', { days })
 export const getAiOps    = (days = 7) => rpcState<AiOps>('panel_ai_ops',    { days })
+/** Migration 068. Read-only evidence of unresolved customer-impacting failures; deliberately has no date range. */
+export const getAttention = () => rpcState<AttentionEvidence>('panel_attention')
 
 export const getOverview   = (days = 7)  => rpc<Overview>('panel_overview',   { days })
 export const getEngine     = (days = 30) => rpc<Engine>('panel_engine',       { days })
@@ -47,16 +49,16 @@ export const getHealth     = (days = 7)  => rpc<Health>('panel_health',       { 
 export const getControls   = ()          => rpc<Controls>('panel_controls')
 
 export async function getAll(days = 7) {
-  const [overview, engine, marketing, customers, fulfilment, health, controls, activity, aiOps] =
+  const [overview, engine, marketing, customers, fulfilment, health, controls, activity, aiOps, attention] =
     await Promise.all([
       getOverview(days), getEngine(30), getMarketing(days),
       getCustomers(), getFulfilment(), getHealth(days), getControls(),
-      getActivity(days), getAiOps(days),
+      getActivity(days), getAiOps(days), getAttention(),
     ])
   return {
     overview, engine, marketing, customers, fulfilment, health, controls,
-    activity: activity.data, aiOps: aiOps.data,
-    sections: { activity: activity.state, aiOps: aiOps.state },
+    activity: activity.data, aiOps: aiOps.data, attention: attention.data,
+    sections: { activity: activity.state, aiOps: aiOps.state, attention: attention.state },
   }
 }
 

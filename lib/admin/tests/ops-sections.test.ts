@@ -62,7 +62,8 @@ describe('data layer: why there is no data', () => {
     expect(all.overview).toEqual({ fn: 'panel_overview' })
     expect(all.controls).toEqual({ fn: 'panel_controls' })
     expect(all.activity).toBeNull(); expect(all.aiOps).toBeNull()
-    expect(all.sections).toEqual({ activity: 'not_installed', aiOps: 'not_installed' })
+    expect(all.attention).toBeNull()
+    expect(all.sections).toEqual({ activity: 'not_installed', aiOps: 'not_installed', attention: 'not_installed' })
   })
 })
 

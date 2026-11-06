@@ -2,59 +2,66 @@
 
 // app/admin/panel.tsx
 //
-// The control panel surface. Built on the portraits.html system: espresso
-// masthead with gold underline navigation, limestone ground, Curator's Pick
-// treatment on metric cards, coffee panels where you act or where the
-// outside world touches the business.
-//
-// Cormorant is deliberately absent. Source Serif 4 carries the editorial
-// voice and renders at true optical size, so headings don't quietly shrink.
+// The control panel surface. A calm operational dashboard: Needs attention first, then the numbers, in a light or dark theme.
+// Presentation only: the same data, the same endpoints, the same permissions. Styles live in admin-styles.ts (tokens, both themes).
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { PanelData } from '@/lib/admin/panel-types'
 import { money, num, pct, secs, delta } from '@/lib/admin/format'
+import { buildAttention, formatAge, incidentsForCustomer, funnelAvailability, SEVERITY_RANK, type Attention, type Incident } from '@/lib/admin/attention'
+import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs'
 import PrintAssets from './print-assets'
 import { ActivitySection, AiOpsSection } from './ops-sections'
 import JourneyExplorer from './journey-explorer'
+import { AlertChip, NeedsAttention, SeverityPill, type GoTo } from './attention-ui'
+import ThemeSwitcher from './theme-switcher'
+import { ADMIN_CSS } from './admin-styles'
 import type { AdminEnvInfo } from '@/lib/admin/env'
 
-type Tab = 'overview'|'engine'|'marketing'|'customers'|'fulfilment'|'health'|'controls'
-
-const TABS: Array<[Tab, string]> = [
-  ['overview','Overview'], ['engine','Engine'], ['marketing','Marketing'],
-  ['customers','Customers'], ['fulfilment','Fulfilment'], ['health','Health'],
-  ['controls','Controls'],
-]
+type Focus = { tab: AdminTab; focus?: string; query?: string; nonce: number } | null
 
 export default function Panel({
-  data, days, env, adminEnv,
-}: { data: PanelData; days: number; env: string; adminEnv?: AdminEnvInfo }) {
-  const [tab, setTab] = useState<Tab>('overview')
+  data, days, env, adminEnv, initialTab,
+}: { data: PanelData; days: number; env: string; adminEnv?: AdminEnvInfo; initialTab?: AdminTab }) {
+  const [tab, setTab] = useState<AdminTab>(initialTab ?? 'overview')
+  const [focus, setFocus] = useState<Focus>(null)
   const router = useRouter()
   const openIncidents = data.health?.open_incidents ?? 0
 
+  // "Now" for ages comes from the evidence's own timestamp when there is one, so the server and the browser print the same text.
+  const attention = useMemo(() => buildAttention({
+    evidence: data.attention ?? null, fulfilment: data.fulfilment, health: data.health, overview: data.overview,
+    now: new Date(data.attention?.generated_at ?? Date.now()),
+  }), [data])
+
+  const go: GoTo = l => { setTab(l.tab); setFocus({ ...l, nonce: Date.now() }) }
+
+  // After a link lands on a tab, bring the target row into view.
+  useEffect(() => {
+    if (!focus?.focus) return
+    const el = document.getElementById(focus.focus)
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [focus, tab])
+
+  const tabCount = (id: AdminTab) => (id === 'overview' ? attention.alertCount : 0)
+
   return (
     <>
-      <style>{CSS}</style>
-
-      <svg width="0" height="0" style={{position:'absolute'}} aria-hidden="true"><defs>
-        <filter id="curatorDeckle" x="-8%" y="-6%" width="116%" height="112%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.016" numOctaves={4} seed={7} result="n"/>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="5.5" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
-      </defs></svg>
+      <style>{ADMIN_CSS}</style>
 
       {adminEnv && <EnvBanner info={adminEnv} />}
 
       <header className="mh">
-        <div className="mh-mark">C</div>
+        <div className="mh-mark" aria-hidden="true">C</div>
         <div>
           <h1>Control Panel</h1>
           <div className="eyebrow">Liten &amp; Co</div>
         </div>
         <div className="mh-right">
+          <AlertChip a={attention} onClick={() => go({ tab: 'overview', focus: 'needs-attention' })} />
           <span className="envpill">Prodigi {env}</span>
+          <ThemeSwitcher />
           <button className="signout" onClick={async () => {
             await fetch('/api/admin/auth/logout', { method: 'POST' })
             router.push('/admin/login')
@@ -70,23 +77,23 @@ export default function Panel({
       </header>
 
       <nav className="tabs" role="tablist">
-        {TABS.map(([id, label]) => (
-          <button key={id} role="tab" className="tab"
-            aria-selected={tab === id} onClick={() => setTab(id)}>
+        {ADMIN_TABS.map(([id, label]) => (
+          <button key={id} role="tab" className="tab" aria-selected={tab === id} onClick={() => { setTab(id); setFocus(null) }}>
             {label}
-            {id === 'health' && openIncidents > 0 && <span className="dot" />}
+            {tabCount(id) > 0 && <span className={`count${attention.counts.critical ? ' crit' : ''}`} aria-label={`${tabCount(id)} need attention`}>{tabCount(id)}</span>}
+            {id === 'health' && openIncidents > 0 && <span className="dot" aria-label={`${openIncidents} open incidents`} />}
           </button>
         ))}
       </nav>
 
       <div className="wrap">
-        {tab === 'overview'   && <Overview   d={data} days={days} router={router} />}
+        {tab === 'overview'   && <Overview   d={data} days={days} router={router} attention={attention} go={go} />}
         {tab === 'engine'     && <><AiOpsSection o={data.aiOps} state={data.sections?.aiOps} /><Engine d={data} /></>}
         {tab === 'marketing'  && <><ActivitySection a={data.activity} state={data.sections?.activity} /><JourneyExplorer /><Marketing d={data} /></>}
-        {tab === 'customers'  && <Customers  d={data} />}
-        {tab === 'fulfilment' && <Fulfilment d={data} />}
-        {tab === 'health'     && <Health     d={data} />}
-        {tab === 'controls'   && <Controls   d={data} />}
+        {tab === 'customers'  && <Customers  d={data} attention={attention} focus={focus} />}
+        {tab === 'fulfilment' && <Fulfilment d={data} attention={attention} focus={focus} />}
+        {tab === 'health'     && <Health     d={data} attention={attention} go={go} focus={focus} />}
+        {tab === 'controls'   && <Controls   d={data} adminEnv={adminEnv} env={env} />}
       </div>
     </>
   )
@@ -94,9 +101,13 @@ export default function Panel({
 
 /* ══════════ shared pieces ══════════ */
 
-function Card({ label, value, sub, delta: dl }:{
-  label:string; value:string; sub?:string
-  delta?:{text:string;dir:'up'|'down'|'flat'}
+function PageHead({ title, sub }: { title: string; sub?: string }) {
+  return <div className="pagehead"><h2>{title}</h2>{sub && <span className="sub">{sub}</span>}</div>
+}
+
+function Card({ label, value, sub, delta: dl }: {
+  label: string; value: string; sub?: string
+  delta?: { text: string; dir: 'up' | 'down' | 'flat' }
 }) {
   return (
     <div className="card">
@@ -108,125 +119,191 @@ function Card({ label, value, sub, delta: dl }:{
   )
 }
 
-function Note({ children }:{ children: React.ReactNode }) {
-  return (
-    <div className="note">
-      <span className="gold-rule" />
-      <span>{children}</span>
-    </div>
-  )
+function Note({ children }: { children: React.ReactNode }) {
+  return <div className="note"><span className="gold-rule" /><span>{children}</span></div>
 }
 
-function Empty({ what }:{ what:string }) {
-  return <div className="empty">Nothing recorded yet. {what}</div>
+function Empty({ what, good }: { what: string; good?: boolean }) {
+  return <div className={`empty${good ? ' good' : ''}`}>Nothing recorded yet. {what}</div>
 }
 
-function Bar({ label, value, max, gold }:{
-  label:string; value:number; max:number; gold?:boolean
-}) {
+function Bar({ label, value, max, gold }: { label: string; value: number; max: number; gold?: boolean }) {
   const w = max > 0 ? Math.max(1, Math.round((value / max) * 100)) : 0
   return (
     <div className="bar">
-      <span className="n">{label}</span>
-      <div className="track"><div className={`fill${gold ? ' gold' : ''}`} style={{width:`${w}%`}} /></div>
+      <span className="n" title={label}>{label}</span>
+      <div className="track"><div className={`fill${gold ? ' gold' : ''}`} style={{ width: `${w}%` }} /></div>
       <span className="v">{num(value)}</span>
     </div>
   )
 }
 
+/** One stacked bar plus a legend that states every count, so colour is never the only signal. */
+function Outcomes({ parts }: { parts: Array<{ label: string; value: number; cls: string }> }) {
+  const total = parts.reduce((s, p) => s + p.value, 0)
+  if (total === 0) return <div className="empty" style={{ padding: '8px 0' }}>No outcomes recorded in this range.</div>
+  return (
+    <div>
+      <div className="stackbar" role="img" aria-label={parts.map(p => `${p.label} ${p.value}`).join(', ')}>
+        {parts.filter(p => p.value > 0).map(p => <span key={p.label} className={p.cls} style={{ flexGrow: p.value }} title={`${p.label}: ${p.value}`} />)}
+      </div>
+      <div className="legend">
+        {parts.map(p => <span key={p.label}><i className={`sw ${p.cls}`} />{p.label}<b>{num(p.value)}</b>{total >= 20 && p.value > 0 ? ` (${Math.round((100 * p.value) / total)}%)` : ''}</span>)}
+      </div>
+    </div>
+  )
+}
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
 /* ══════════ OVERVIEW ══════════ */
 
-function Overview({ d, days, router }:{ d:PanelData; days:number; router:ReturnType<typeof useRouter> }) {
+// A funnel step is a recorded event. "Not tracked" (never recorded) is shown differently from a real zero.
+const FUNNEL: Array<{ key: 'visited' | 'series' | 'uploaded' | 'chose' | 'checkout' | 'paid'; label: string; event: string }> = [
+  { key: 'visited',  label: 'Sessions started',  event: 'session_start' },
+  { key: 'series',   label: 'Opened a Series',   event: 'series_view' },
+  { key: 'uploaded', label: 'Uploaded a photo',  event: 'upload_complete' },
+  { key: 'chose',    label: 'Chose a finish',    event: 'effect_add' },
+  { key: 'checkout', label: 'Reached checkout',  event: 'checkout_open' },
+  { key: 'paid',     label: 'Paid',              event: 'purchase_complete' },
+]
+const MIN_FOR_PERCENT = 30
+
+function Overview({ d, days, router, attention, go }: { d: PanelData; days: number; router: ReturnType<typeof useRouter>; attention: Attention; go: GoTo }) {
   const o = d.overview
-  if (!o) return <Empty what="The reporting functions may not be installed." />
-  const f = o.funnel
-  const top = f.visited || 1
+  const ai = d.aiOps
+  const act = d.activity
+  const label = days === 1 ? 'today' : days === 365 ? 'all time' : `last ${days} days`
 
   return (
     <section>
-      <div className="range">
-        <span className="lbl">Range</span>
-        {[[1,'Today'],[7,'7 days'],[30,'30 days'],[365,'All']].map(([v,l]) => (
-          <button key={String(v)} className={`rbtn${days === v ? ' on' : ''}`}
-            onClick={() => router.push(`/admin?days=${v}`)}>{l}</button>
-        ))}
-      </div>
-
-      <div className="grid g4">
-        <Card label="Revenue" value={money(o.revenue_cents)}
-              delta={delta(o.revenue_cents, o.revenue_prior_cents)} />
-        <Card label="Crafts" value={num(o.crafts)}
-              delta={delta(o.crafts, o.crafts_prior)} />
-        <Card label="Prints ordered" value={num(o.prints)}
-              delta={delta(o.prints, o.prints_prior, 'n')} />
-        <Card label="New customers" value={num(o.customers)}
-              delta={delta(o.customers, o.customers_prior, 'n')} />
-      </div>
-
-      <div className="grid g23">
-        <div className="panel">
-          <div className="panelhead"><h2>Where the {days === 1 ? 'day' : 'period'} went</h2></div>
-          {f.visited === 0 ? (
-            <Empty what="Visits appear once track.js is firing on the live site." />
-          ) : (
-            <>
-              <div>
-                {[
-                  ['Visited', f.visited], ['Opened a Series', f.series],
-                  ['Uploaded a photo', f.uploaded], ['Chose a finish', f.chose],
-                  ['Reached checkout', f.checkout], ['Paid', f.paid],
-                ].map(([label, v]) => {
-                  const val = v as number
-                  const w = Math.max(0.4, (val / top) * 100)
-                  return (
-                    <div className="fstep" key={label as string}>
-                      <span className="n">{label as string}</span>
-                      <div className="track"><div className="fill" style={{width:`${w}%`}} /></div>
-                      <span className="v">
-                        <b>{num(val)}</b>
-                        {label !== 'Visited' && ` · ${Math.round((val / top) * 1000) / 10}%`}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-              <Note>
-                Every step here is a real person who got that far and no
-                further. The widest gap is where the work is.
-              </Note>
-            </>
-          )}
-        </div>
-
-        <div className="coffee needs">
-          <div className="panelhead"><h2>Needs you</h2></div>
-          {o.orders_in_error === 0 && o.credits_held === 0 && (
-            <div className="empty dark">Nothing is asking for you right now.</div>
-          )}
-          {o.orders_in_error > 0 && (
-            <div className="needitem">
-              <span className="pill p-bad">Fulfilment</span>
-              <div className="t">{o.orders_in_error} print {o.orders_in_error === 1 ? 'order' : 'orders'} sitting in error</div>
-              <div className="sublabel">Paid for, nothing printed.</div>
-            </div>
-          )}
-          {o.credits_held > 0 && (
-            <div className="needitem">
-              <span className="pill p-warn">Credits</span>
-              <div className="t">{num(o.credits_held)} credits bought but unused</div>
-              <div className="sublabel">Value you hold that isn&apos;t yours yet.</div>
-            </div>
-          )}
-          {(d.health?.open_incidents ?? 0) > 0 && (
-            <div className="needitem">
-              <span className="pill p-warn">Engine</span>
-              <div className="t">{d.health!.open_incidents} open {d.health!.open_incidents === 1 ? 'incident' : 'incidents'}</div>
-              <div className="sublabel">See the Health tab.</div>
-            </div>
-          )}
+      <div className="pagehead" style={{ justifyContent: 'space-between' }}>
+        <div className="pagehead"><h2>Overview</h2><span className="sub">Business and activity, {label}</span></div>
+        <div className="range" role="group" aria-label="Date range">
+          <span className="lbl">Range</span>
+          {[[1, 'Today'], [7, '7 days'], [30, '30 days'], [365, 'All']].map(([v, l]) => (
+            <button key={String(v)} className={`rbtn${days === v ? ' on' : ''}`} aria-pressed={days === v}
+              onClick={() => router.push(`/admin?days=${v}`)}>{l}</button>
+          ))}
         </div>
       </div>
+
+      <NeedsAttention a={attention} onGo={go} />
+
+      {!o ? <div className="card"><Empty what="The reporting functions may not be installed." /></div> : (
+        <>
+          <div className="grid g3">
+            <Card label="Revenue" value={money(o.revenue_cents)} delta={delta(o.revenue_cents, o.revenue_prior_cents)}
+                  sub={`Paid credit purchases and paid print orders, ${label}. Free beta use is not revenue.`} />
+            <Card label="Paid print orders" value={num(o.prints)} delta={delta(o.prints, o.prints_prior, 'n')} sub={`Orders with a recorded payment, ${label}`} />
+            <Card label="New customers" value={num(o.customers)} delta={delta(o.customers, o.customers_prior, 'n')} sub={`First seen ${label}`} />
+          </div>
+
+          <AiCreation d={d} label={label} />
+
+          <div className="grid g23">
+            <div className="panel">
+              <div className="panelhead"><h2>Visitors and conversion</h2><span className="readonly">{label} · visitors who accepted analytics</span></div>
+              <FunnelBlock o={o} tracked={d.attention?.tracked ?? null} />
+            </div>
+            <div className="panel">
+              <div className="panelhead"><h2>Visitor activity</h2><span className="readonly">{label}</span></div>
+              {!act ? <div className="empty">Live activity is not available yet.</div> : (
+                <>
+                  <div className="g3 grid" style={{ gap: 10 }}>
+                    <div><div className="sublabel" style={{ marginTop: 0 }}>Visitors</div><div className="stat sm">{num(act.headline.visitors)}</div></div>
+                    <div><div className="sublabel" style={{ marginTop: 0 }}>Sessions</div><div className="stat sm">{num(act.headline.sessions)}</div></div>
+                    <div><div className="sublabel" style={{ marginTop: 0 }}>Page views</div><div className="stat sm">{num(act.headline.page_views)}</div></div>
+                  </div>
+                  <DailyBars rows={act.daily.map(x => ({ day: x.day, n: x.sessions }))} />
+                  <div className="sublabel">Sessions per day. Full detail in Marketing.</div>
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </section>
+  )
+}
+
+function DailyBars({ rows }: { rows: Array<{ day: string; n: number }> }) {
+  if (!rows.length) return null
+  const max = Math.max(...rows.map(r => r.n), 1)
+  return (
+    <div className="minibars" role="img" aria-label={`Sessions per day: ${rows.map(r => `${r.day} ${r.n}`).join(', ')}`}>
+      {rows.map(r => <div className="mb" key={r.day} title={`${r.day}: ${r.n}`}><i style={{ height: `${Math.max(4, (r.n / max) * 100)}%` }} /><span>{r.day.slice(5)}</span></div>)}
+    </div>
+  )
+}
+
+function FunnelBlock({ o, tracked }: { o: NonNullable<PanelData['overview']>; tracked: Record<string, string> | null }) {
+  const f = o.funnel
+  const avail = funnelAvailability(tracked)
+  const top = f.visited
+  if (top === 0 && avail('session_start') !== 'tracked') return <Empty what="Sessions appear once visitors accept analytics on the live site." />
+  const showPct = top >= MIN_FOR_PERCENT
+  return (
+    <>
+      <div>
+        {FUNNEL.map(s => {
+          const val = f[s.key]
+          const a = avail(s.event)
+          const notTracked = a === 'not_tracked'
+          return (
+            <div className={`fstep${notTracked ? ' na' : ''}`} key={s.key}>
+              <span className="n">{s.label}</span>
+              <div className="track"><div className="fill" style={{ width: notTracked || !top ? '0%' : `${Math.max(val ? 1 : 0, (val / top) * 100)}%` }} /></div>
+              <span className="v">
+                {notTracked ? 'Not tracked yet' : <><b>{num(val)}</b>{s.key !== 'visited' && showPct && top ? ` · ${Math.round((val / top) * 1000) / 10}%` : ''}</>}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <Note>
+        Only visitors who accepted analytics are counted, so these are floors, not totals. A step marked &ldquo;Not tracked yet&rdquo; has never been
+        recorded, which is different from zero.{!showPct && ` Percentages appear once there are at least ${MIN_FOR_PERCENT} sessions.`}
+      </Note>
+    </>
+  )
+}
+
+function AiCreation({ d, label }: { d: PanelData; label: string }) {
+  const ai = d.aiOps
+  const o = d.overview!
+  if (!ai) {
+    return (
+      <div className="grid g3">
+        <Card label="Portrait render requests" value={num(o.crafts)} delta={delta(o.crafts, o.crafts_prior)}
+              sub={`From the Portraits render log, ${label}. Pets and Groups are not in this count, and a request is not a finished piece.`} />
+      </div>
+    )
+  }
+  const requested = ai.crafts.reduce((s, c) => s + c.requested, 0)
+  const saved = ai.delivered.reduce((s, c) => s + c.pieces, 0)
+  const q = ai.portraits_qa.reduce((s, r) => ({ passed: s.passed + r.passed, failed: s.failed + r.failed, errored: s.errored + r.errored, rejected: s.rejected + r.rejected, redirected: s.redirected + r.redirected }), { passed: 0, failed: 0, errored: 0, rejected: 0, redirected: 0 })
+  const gg = ai.gift.generations
+  return (
+    <div className="grid g23">
+      <div className="panel">
+        <div className="panelhead"><h2>AI creation</h2><span className="readonly">{label}</span></div>
+        <div className="grid g3" style={{ gap: 12 }}>
+          <div><div className="sublabel" style={{ marginTop: 0 }}>AI creation requests</div><div className="stat sm">{num(requested)}</div><div className="sublabel">Effects requested, every Series</div></div>
+          <div><div className="sublabel" style={{ marginTop: 0 }}>Pieces saved</div><div className="stat sm">{num(saved)}</div><div className="sublabel">Finished artwork kept in collections</div></div>
+          <div><div className="sublabel" style={{ marginTop: 0 }}>Gift Shop generations</div><div className="stat sm">{num(gg.ready)}<span style={{ fontSize: 14, fontWeight: 500 }}> / {num(gg.requests)}</span></div><div className="sublabel">ready of requested{gg.failed ? ` · ${num(gg.failed)} failed` : ''}</div></div>
+        </div>
+        <Note>A request is not a finished piece: requests include retries, rejected photos and renders that failed. &ldquo;Pieces saved&rdquo; is the count of finished artwork.</Note>
+      </div>
+      <div className="panel">
+        <div className="panelhead"><h2>Portraits render outcomes</h2><span className="readonly">{label}</span></div>
+        <Outcomes parts={[
+          { label: 'Passed', value: q.passed, cls: 'seg-ok' }, { label: 'Failed', value: q.failed + q.errored, cls: 'seg-bad' },
+          { label: 'Photo turned away', value: q.rejected, cls: 'seg-warn' }, { label: 'Sent to another Series', value: q.redirected, cls: 'seg-mute' },
+        ]} />
+        <div className="sublabel">Only Portraits keeps a pass/fail log. Pets and Groups are measured by pieces saved. More in Engine.</div>
+      </div>
+    </div>
   )
 }
 
@@ -234,15 +311,15 @@ function Overview({ d, days, router }:{ d:PanelData; days:number; router:ReturnT
 
 export { Engine as EngineTab }
 
-function Engine({ d }:{ d:PanelData }) {
+function Engine({ d }: { d: PanelData }) {
   const e = d.engine
   if (!e) return <Empty what="" />
   const out = e.outcomes
-  const outMax = Math.max(out.passed, out.failed, out.rejected, out.redirected, 1)
   const finishMax = Math.max(...e.by_finish.map(f => f.crafted), 1)
 
   return (
     <section>
+      <PageHead title="Portraits render log" sub="Per-render detail for the Portraits Series: the only Series that records pass/fail and cost per render" />
       <div className="grid g4">
         <Card label="Renders" value={num(e.renders_all_time)} sub="all time" />
         <Card label="First-pass rate" value={pct(e.first_pass_pct)} sub="accepted without a retry" />
@@ -256,19 +333,16 @@ function Engine({ d }:{ d:PanelData }) {
         <div className="panel">
           <div className="panelhead"><h2>Finishes crafted</h2><span className="readonly">Last {e.days} days</span></div>
           {e.by_finish.length === 0 ? <Empty what="" /> : (
-            <div>{e.by_finish.slice(0,8).map(f =>
-              <Bar key={f.finish} label={f.finish} value={f.crafted} max={finishMax} />)}</div>
+            <div>{e.by_finish.slice(0, 8).map(f => <Bar key={f.finish} label={f.finish} value={f.crafted} max={finishMax} />)}</div>
           )}
         </div>
 
         <div className="panel">
-          <div className="panelhead"><h2>Where renders end</h2></div>
-          <div>
-            <Bar label="Passed"                 value={out.passed}     max={outMax} />
-            <Bar label="Failed"                 value={out.failed}     max={outMax} gold />
-            <Bar label="Photo turned away"      value={out.rejected}   max={outMax} gold />
-            <Bar label="Sent to another Series" value={out.redirected} max={outMax} gold />
-          </div>
+          <div className="panelhead"><h2>Where renders end</h2><span className="readonly">All renders recorded</span></div>
+          <Outcomes parts={[
+            { label: 'Passed', value: out.passed, cls: 'seg-ok' }, { label: 'Failed', value: out.failed, cls: 'seg-bad' },
+            { label: 'Photo turned away', value: out.rejected, cls: 'seg-warn' }, { label: 'Sent to another Series', value: out.redirected, cls: 'seg-mute' },
+          ]} />
           {out.redirected > 0 && (
             <Note>
               {out.redirected} {out.redirected === 1 ? 'photograph belonged' : 'photographs belonged'} in
@@ -281,7 +355,7 @@ function Engine({ d }:{ d:PanelData }) {
       <div className="panel">
         <div className="panelhead"><h2>Cost and quality by finish</h2><span className="readonly">Last {e.days} days</span></div>
         {e.by_finish.length === 0 ? <Empty what="" /> : (
-          <table>
+          <div className="tablewrap"><table>
             <thead><tr>
               <th>Finish</th><th className="num">Crafted</th><th className="num">First pass</th>
               <th className="num">Avg attempts</th><th className="num">Likeness</th><th className="num">Cost each</th>
@@ -298,8 +372,12 @@ function Engine({ d }:{ d:PanelData }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
+        <Note>
+          First pass: accepted on the first attempt. Likeness: the quality score out of 10. Costs are the generator&apos;s per-call estimates, not invoices.
+          This panel&apos;s counts cover Portraits only.
+        </Note>
       </div>
     </section>
   )
@@ -307,7 +385,7 @@ function Engine({ d }:{ d:PanelData }) {
 
 /* ══════════ MARKETING ══════════ */
 
-function Marketing({ d }:{ d:PanelData }) {
+function Marketing({ d }: { d: PanelData }) {
   const m = d.marketing
   if (!m) return <Empty what="" />
   const h = m.headline
@@ -315,23 +393,24 @@ function Marketing({ d }:{ d:PanelData }) {
 
   return (
     <section>
+      <PageHead title="Traffic and sources" sub="Where visitors came from and what they opened" />
       <div className="grid g4">
         <Card label="Visits" value={num(h.visits)} sub={`sessions · ${num(h.people)} distinct visitors`} />
         <Card label="Series opened" value={num(h.series_views)} />
         <Card label="Print Shop opened" value={num(h.printshop)}
               sub={`${num(h.print_checkout)} reached checkout`} />
-        <Card label="Print intent" value={h.printshop ? `${Math.round(100*h.print_checkout/h.printshop)}%` : '—'}
+        <Card label="Print intent" value={h.printshop ? `${Math.round(100 * h.print_checkout / h.printshop)}%` : '—'}
               sub="opened → checkout" />
       </div>
 
       {noData ? (
-        <div className="panel"><Empty what="Wire track() into portraits.html and this fills within a day." /></div>
+        <div className="panel"><Empty what="Visits appear once visitors accept analytics on the live site." /></div>
       ) : (
         <>
           <div className="grid g2">
-            <div className="coffee">
+            <div className="panel">
               <div className="panelhead"><h2>Where they came from</h2></div>
-              <table>
+              <div className="tablewrap"><table>
                 <thead><tr><th>Source</th><th className="num">Visits</th><th className="num">Paid</th><th className="num">Rate</th></tr></thead>
                 <tbody>
                   {m.sources.map(s => (
@@ -339,29 +418,30 @@ function Marketing({ d }:{ d:PanelData }) {
                       <td>{s.source}</td>
                       <td className="num">{num(s.visits)}</td>
                       <td className="num">{num(s.paid)}</td>
-                      <td className="num">{s.visits ? `${Math.round(1000*s.paid/s.visits)/10}%` : '—'}</td>
+                      <td className="num">{s.visits >= 20 ? `${Math.round(1000 * s.paid / s.visits) / 10}%` : <span title="Too few visits for a rate">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
+              <div className="sublabel">A rate is shown only from 20 visits, so a single visit never reads as 100%.</div>
             </div>
 
-            <div className="coffee">
+            <div className="panel">
               <div className="panelhead"><h2>By campaign</h2></div>
               {m.campaigns.length === 0 ? (
-                <div className="empty dark">No tagged traffic yet. Ad URLs need utm_campaign and utm_content.</div>
+                <div className="empty">No tagged traffic yet. Ad URLs need utm_campaign and utm_content.</div>
               ) : (
-                <table>
+                <div className="tablewrap"><table>
                   <thead><tr><th>Campaign</th><th>Creative</th><th className="num">Visits</th><th className="num">Paid</th></tr></thead>
                   <tbody>
-                    {m.campaigns.map((c,i) => (
+                    {m.campaigns.map((c, i) => (
                       <tr key={i}>
                         <td>{c.campaign}</td><td>{c.content}</td>
                         <td className="num">{num(c.visits)}</td><td className="num">{num(c.paid)}</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               )}
             </div>
           </div>
@@ -370,17 +450,13 @@ function Marketing({ d }:{ d:PanelData }) {
             <div className="panel">
               <div className="panelhead"><h2>Rooms entered</h2></div>
               {m.rooms.length === 0 ? <Empty what="" /> : (
-                <div>{m.rooms.map(r =>
-                  <Bar key={r.room} label={r.room} value={r.n}
-                       max={Math.max(...m.rooms.map(x=>x.n),1)} />)}</div>
+                <div>{m.rooms.map(r => <Bar key={r.room} label={r.room} value={r.n} max={Math.max(...m.rooms.map(x => x.n), 1)} />)}</div>
               )}
             </div>
             <div className="panel">
               <div className="panelhead"><h2>Pages opened</h2></div>
               {m.pages.length === 0 ? <Empty what="" /> : (
-                <div>{m.pages.map(p =>
-                  <Bar key={p.target} label={p.target} value={p.n}
-                       max={Math.max(...m.pages.map(x=>x.n),1)} gold />)}</div>
+                <div>{m.pages.map(p => <Bar key={p.target} label={p.target} value={p.n} max={Math.max(...m.pages.map(x => x.n), 1)} gold />)}</div>
               )}
             </div>
           </div>
@@ -392,94 +468,174 @@ function Marketing({ d }:{ d:PanelData }) {
 
 /* ══════════ CUSTOMERS ══════════ */
 
-function Customers({ d }:{ d:PanelData }) {
+type CustFilter = 'all' | 'crafted_only' | 'repeat' | 'issues'
+
+function Customers({ d, attention, focus }: { d: PanelData; attention: Attention; focus: Focus }) {
   const c = d.customers
+  const [q, setQ] = useState(focus?.tab === 'customers' ? focus.query ?? '' : '')
+  const [filter, setFilter] = useState<CustFilter>('all')
+  const [open, setOpen] = useState<string | null>(null)
+  useEffect(() => { if (focus?.tab === 'customers' && focus.query != null) setQ(focus.query) }, [focus])
+
+  const people = c?.people ?? []
+  const issuesBy = useMemo(() => {
+    const m = new Map<string, Incident[]>()
+    for (const p of people) { const list = incidentsForCustomer(attention.incidents, p.email); if (list.length) m.set(p.owner_key, list) }
+    return m
+  }, [people, attention.incidents])
+
   if (!c) return <Empty what="" />
+  const needle = q.trim().toLowerCase()
+  const rows = people.filter(p => {
+    if (needle && !((p.email ?? '').toLowerCase().includes(needle) || p.owner_key.toLowerCase().includes(needle))) return false
+    if (filter === 'crafted_only') return p.pieces > 0 && p.purchases === 0
+    if (filter === 'repeat') return p.purchases > 1
+    if (filter === 'issues') return issuesBy.has(p.owner_key)
+    return true
+  })
+  // Incidents for a searched customer who is not among the 200 listed people still deserve to be seen.
+  const orphan = needle ? attention.incidents.filter(i => i.customer && i.customer.toLowerCase().includes(needle) && !people.some(p => p.email && i.customer!.toLowerCase() === p.email.toLowerCase())) : []
+
   return (
     <section>
+      <PageHead title="Customers" sub="Who they are, what they bought and made, and anything that needs attention" />
       <div className="grid g4">
         <Card label="Known customers" value={num(c.total)} />
-        <Card label="Crafted, never bought" value={num(c.crafted_only)} />
+        <Card label="Crafted, never bought" value={num(c.crafted_only)} sub="made something, no paid purchase" />
         <Card label="Bought more than once" value={num(c.repeat)} />
-        <Card label="Credits held" value={num(c.credits_held)} sub="bought, not yet crafted" />
+        <Card label="Credits held" value={num(c.credits_held)} sub="bought, not yet used. A balance, not a problem." />
       </div>
 
       <div className="panel">
-        <div className="panelhead"><h2>Everyone</h2><span className="readonly">{num(c.people.length)} shown</span></div>
-        {c.people.length === 0 ? <Empty what="" /> : (
-          <table>
+        <div className="panelhead"><h2>Everyone</h2><span className="readonly">{num(rows.length)} of {num(people.length)} shown · most recent 200</span></div>
+        <div className="toolbar" style={{ marginBottom: 14 }}>
+          <input className="field" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by email or account" aria-label="Search customers" />
+          {([['all', 'Everyone'], ['crafted_only', 'Crafted, never bought'], ['repeat', 'Repeat buyers'], ['issues', 'With an open issue']] as Array<[CustFilter, string]>).map(([id, l]) => (
+            <button key={id} type="button" className="chip" aria-pressed={filter === id} onClick={() => setFilter(id)}>{l}{id === 'issues' ? ` (${issuesBy.size})` : ''}</button>
+          ))}
+        </div>
+
+        {orphan.length > 0 && (
+          <div className="banner warn" style={{ marginBottom: 14 }}>
+            <div><b>{orphan.length} open {orphan.length === 1 ? 'issue' : 'issues'} for this search</b> belong to a customer outside the latest 200 listed.
+              {orphan.map(i => <div key={i.key}>{i.title} · {i.customer} · <span suppressHydrationWarning>{formatAge(i.ageMinutes)}</span></div>)}</div>
+          </div>
+        )}
+
+        {rows.length === 0 ? <div className="empty">{people.length === 0 ? 'No customers yet.' : 'No customers match.'}</div> : (
+          <div className="tablewrap"><table>
             <thead><tr>
               <th>Customer</th><th>First seen</th>
               <th className="num">Pieces</th><th className="num">Credits</th>
-              <th className="num">Spent</th><th className="num">Prints</th>
+              <th className="num">Spent</th><th className="num">Prints</th><th></th>
             </tr></thead>
             <tbody>
-              {c.people.map(p => (
-                <tr key={p.owner_key}>
-                  <td>{p.email || <span className="mono">{p.owner_key.slice(0,10)}…</span>}</td>
-                  <td>{new Date(p.first_seen).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</td>
-                  <td className="num">{num(p.pieces)}</td>
-                  <td className="num">{num(p.credits)}</td>
-                  <td className="num">{money(p.spent_cents)}</td>
-                  <td className="num">{num(p.prints)}</td>
-                </tr>
-              ))}
+              {rows.map(p => {
+                const issues = issuesBy.get(p.owner_key) ?? []
+                const worst = issues.slice().sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity])[0]
+                const isOpen = open === p.owner_key
+                return (
+                  <FragmentRow key={p.owner_key}>
+                    <tr className="cust-row" onClick={() => setOpen(isOpen ? null : p.owner_key)} aria-expanded={isOpen}>
+                      <td>{p.email || <span className="mono">{p.owner_key.slice(0, 10)}…</span>}</td>
+                      <td>{shortDate(p.first_seen)}</td>
+                      <td className="num">{num(p.pieces)}</td>
+                      <td className="num">{num(p.credits)}</td>
+                      <td className="num">{money(p.spent_cents)}</td>
+                      <td className="num">{num(p.prints)}</td>
+                      <td>{worst && <SeverityPill s={worst.severity} />}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="cust-detail"><td colSpan={7}>
+                        <dl>
+                          <div><dt>Account</dt><dd className="mono" style={{ fontWeight: 500 }}>{p.owner_key}</dd></div>
+                          <div><dt>Purchases</dt><dd>{num(p.purchases)} · {money(p.spent_cents)}</dd></div>
+                          <div><dt>Artwork saved</dt><dd>{num(p.pieces)}</dd></div>
+                          <div><dt>Prints ordered</dt><dd>{num(p.prints)}</dd></div>
+                          <div><dt>Credits held</dt><dd>{num(p.credits)}</dd></div>
+                          <div><dt>First seen</dt><dd>{shortDate(p.first_seen)}</dd></div>
+                        </dl>
+                        {issues.length > 0 && (
+                          <div style={{ marginTop: 14 }}>
+                            <div className="a-hint" style={{ marginBottom: 6 }}>Open issues for this customer</div>
+                            {issues.map(i => <div key={i.key} style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6 }}><SeverityPill s={i.severity} /><span>{i.title}</span><span className="a-hint" suppressHydrationWarning>{formatAge(i.ageMinutes)}</span></div>)}
+                          </div>
+                        )}
+                      </td></tr>
+                    )}
+                  </FragmentRow>
+                )
+              })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </section>
   )
 }
 
+function FragmentRow({ children }: { children: React.ReactNode }) { return <>{children}</> }
+
 /* ══════════ FULFILMENT ══════════ */
 
-function Fulfilment({ d }:{ d:PanelData }) {
+function Fulfilment({ d, attention, focus }: { d: PanelData; attention: Attention; focus: Focus }) {
   const f = d.fulfilment
   if (!f) return <Empty what="" />
-  const status = (s:string) =>
+  const status = (s: string) =>
     s === 'error' ? 'p-bad'
     : s === 'delivered' || s === 'shipped' ? 'p-ok'
     : s === 'cancelled' ? 'p-mute' : 'p-warn'
+  const sevByOrder = new Map(attention.incidents.filter(i => i.key.startsWith('order:')).map(i => [i.key.slice(6), i]))
+  const target = focus?.tab === 'fulfilment' ? focus.focus : undefined
+  const missing = target?.startsWith('order-') && !f.recent.some(o => `order-${o.id}` === target)
+    ? attention.incidents.find(i => `order-${i.key.slice(6)}` === target) : undefined
 
   return (
     <section>
+      <PageHead title="Fulfilment" sub="Print orders, from payment to delivery" />
       <div className="grid g4">
         <Card label="Orders" value={num(f.orders)} sub="all time" />
-        <Card label="In error" value={num(f.in_error)} sub={f.in_error ? 'paid, not printed' : 'none'} />
+        <Card label="In error" value={num(f.in_error)} sub={f.in_error ? 'status error: check payment before contacting the customer' : 'none'} />
         <Card label="Print revenue" value={money(f.retail_cents)}
               sub={f.wholesale_cents ? `less ${money(f.wholesale_cents)} lab cost` : 'lab cost recorded when live'} />
         <Card label="Margin" value={pct(f.margin_pct)} />
       </div>
 
-      <div className="coffee">
-        <div className="panelhead"><h2>Orders</h2></div>
-        {f.recent.length === 0 ? <div className="empty dark">No print orders yet.</div> : (
-          <table>
+      {missing && (
+        <div className="banner warn"><div><b>That order is not among the 40 most recent shown below.</b> {missing.title} · {missing.customer ?? 'unknown customer'} · order {missing.refs[0]?.value}.</div></div>
+      )}
+
+      <div className="panel">
+        <div className="panelhead"><h2>Orders</h2><span className="readonly">Latest 40</span></div>
+        {f.recent.length === 0 ? <div className="empty">No print orders yet.</div> : (
+          <div className="tablewrap"><table>
             <thead><tr>
               <th>Order</th><th>Placed</th><th>Customer</th>
               <th className="num">Total</th><th>Status</th><th></th>
             </tr></thead>
             <tbody>
-              {f.recent.map(o => (
-                <tr key={o.id}>
-                  <td className="mono">{(o.prodigi_order_id || o.id).slice(0,10)}…</td>
-                  <td>{new Date(o.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td>
-                  <td>{o.customer_email}</td>
-                  <td className="num">{money(o.retail_total_cents)}</td>
-                  <td><span className={`pill ${status(o.status)}`}>{o.status.replace('_',' ')}</span></td>
-                  <td>{o.tracking_url
-                    ? <a className="btn ghost small" href={o.tracking_url} target="_blank" rel="noreferrer">Track</a>
-                    : o.error_message ? <span className="err">{o.error_message.slice(0,60)}</span> : null}</td>
-                </tr>
-              ))}
+              {f.recent.map(o => {
+                const inc = sevByOrder.get(o.id)
+                return (
+                  <tr key={o.id} id={`order-${o.id}`} className={target === `order-${o.id}` ? 'focus' : undefined}>
+                    <td className="mono">{(o.prodigi_order_id || o.id).slice(0, 10)}…</td>
+                    <td>{new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
+                    <td>{o.customer_email}</td>
+                    <td className="num">{money(o.retail_total_cents)}</td>
+                    <td><span className={`pill ${status(o.status)}`}>{o.status.replace('_', ' ')}</span>{inc && <> <SeverityPill s={inc.severity} /></>}</td>
+                    <td>{o.tracking_url
+                      ? <a className="btn ghost small" href={o.tracking_url} target="_blank" rel="noreferrer">Track</a>
+                      : o.error_message ? <span className="err">{o.error_message.slice(0, 60)}</span> : null}</td>
+                  </tr>
+                )
+              })}
             </tbody>
-          </table>
+          </table></div>
         )}
         {f.in_error > 0 && (
           <Note>
-            {f.in_error} {f.in_error === 1 ? 'order is' : 'orders are'} paid and stuck. The
-            customer has been charged and nothing has been printed.
+            {f.in_error} {f.in_error === 1 ? 'order has' : 'orders have'} status error. Whether the customer was charged is
+            confirmed in <b>Needs attention</b> on Overview, which checks the payment record. This table shows status only.
           </Note>
         )}
       </div>
@@ -491,65 +647,85 @@ function Fulfilment({ d }:{ d:PanelData }) {
 
 /* ══════════ HEALTH ══════════ */
 
-function Health({ d }:{ d:PanelData }) {
+function Health({ d, attention, go, focus }: { d: PanelData; attention: Attention; go: GoTo; focus: Focus }) {
   const h = d.health
+  const [all, setAll] = useState(false)
   if (!h) return <Empty what="" />
   const maxS = Math.max(...h.hourly.map(x => x.avg_s), 1)
+  const { critical, warning } = attention.counts
+  const state = critical > 0 ? { cls: 'bad', head: 'Customers are affected', body: `${critical} critical ${critical === 1 ? 'issue needs' : 'issues need'} attention now.` }
+    : warning > 0 || h.open_incidents > 0 ? { cls: 'warn', head: 'Warnings to review', body: 'Nothing is confirmed to be failing for a paying customer, but some items need a look.' }
+    : { cls: 'ok', head: 'Operating normally', body: 'No open incidents and nothing needs attention.' }
+  const shown = all ? h.incidents : h.incidents.slice(0, 5)
+  const target = focus?.tab === 'health' ? focus.focus : undefined
 
   return (
     <section>
+      <PageHead title="Health" sub="Is the engine working, and is any customer affected?" />
+      <div className={`banner ${state.cls}`}>
+        <div><b>{state.head}.</b> {state.body}{' '}
+          {(critical > 0 || warning > 0) && <button type="button" className="btn small" style={{ marginLeft: 6 }} onClick={() => go({ tab: 'overview', focus: 'needs-attention' })}>See Needs attention</button>}
+        </div>
+      </div>
+
       <div className="grid g4">
         <Card label="Typical craft time" value={secs(h.median_ms)} sub="median" />
         <Card label="Slowest 1 in 20" value={secs(h.p95_ms)} sub="95th percentile" />
-        <Card label="Failure rate" value={pct(h.failure_pct)} sub={`last ${h.days} days`} />
-        <Card label="Open incidents" value={num(h.open_incidents)} />
+        <Card label="Failure rate" value={pct(h.failure_pct)} sub={`Portraits renders, last ${h.days} days`} />
+        <Card label="Open incidents" value={num(h.open_incidents)} sub="logged system errors" />
       </div>
 
       <div className="panel">
-        <div className="panelhead"><h2>Craft time through the day</h2><span className="readonly">Hour, UTC</span></div>
+        <div className="panelhead"><h2>Craft time through the day</h2><span className="readonly">Hour, UTC · Portraits renders</span></div>
         {h.hourly.length === 0 ? <Empty what="" /> : (
           <div className="hours">
             {h.hourly.map(x => (
               <div className="hcol" key={x.hour} title={`${x.hour}:00 — ${x.avg_s}s over ${x.n} renders`}>
-                <div className="hbar" style={{height:`${Math.max(3,(x.avg_s/maxS)*100)}%`}} />
-                <span className="hl">{String(x.hour).padStart(2,'0')}</span>
+                <div className="hbar" style={{ height: `${Math.max(3, (x.avg_s / maxS) * 100)}%` }} />
+                <span className="hl">{String(x.hour).padStart(2, '0')}</span>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      <div className="coffee">
+      <div className="panel">
         <div className="panelhead"><h2>Open incidents</h2><span className="readonly">{num(h.incidents.length)} shown</span></div>
         {h.incidents.length === 0 ? (
-          <div className="empty dark">Nothing has failed. Incidents appear here once logIncident() is wired.</div>
-        ) : h.incidents.map(i => (
-          <div className="incident" key={i.incident_id}>
-            <div className="top">
-              <span className={`pill ${i.severity === 'fatal' || i.severity === 'error' ? 'p-bad' : 'p-warn'}`}>{i.severity}</span>
-              <span className="pill p-mute">{i.surface}</span>
-              <span className="id">{i.incident_id}{i.count > 1 ? ` · \u00d7${i.count}` : ''}</span>
+          <div className="empty good">Nothing has failed. Logged incidents appear here.</div>
+        ) : shown.map(i => {
+          const sev = i.severity === 'fatal' || i.severity === 'error' ? 'warning' : 'info'
+          return (
+            <div className={`incident sev-${sev}${target === `inc-${i.incident_id}` ? ' focus' : ''}`} key={i.incident_id} id={`inc-${i.incident_id}`}>
+              <div className="top">
+                <span className={`pill ${sev === 'warning' ? 'p-warn' : 'p-info'}`}>{i.severity}</span>
+                <span className="pill p-mute">{i.surface}</span>
+                <span className="id">{i.incident_id}{i.count > 1 ? ` · ×${i.count}` : ''}</span>
+                <span className="a-hint">{i.status}</span>
+              </div>
+              <div className="sum">{i.summary}</div>
+              <div className="meta">
+                {i.component} · first {new Date(i.first_seen).toLocaleString('en-GB')} ·
+                last {new Date(i.last_seen).toLocaleString('en-GB')}
+              </div>
+              <div className="acts">
+                <button className="btn small" onClick={() => copyIncident(i.incident_id)}>Copy for Claude</button>
+              </div>
             </div>
-            <div className="sum">{i.summary}</div>
-            <div className="meta">
-              {i.component} · first {new Date(i.first_seen).toLocaleString('en-GB')} ·
-              last {new Date(i.last_seen).toLocaleString('en-GB')}
-            </div>
-            <div className="acts">
-              <button className="btn small" onClick={() => copyIncident(i.incident_id)}>Copy for Claude</button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
+        {h.incidents.length > 5 && <div style={{ marginTop: 12 }}><button type="button" className="btn ghost small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${h.incidents.length}`}</button></div>}
         <Note>
           Incidents are written to <code>logs/incidents/</code> too, so Claude
-          Code can read them straight from the repo.
+          Code can read them straight from the repo. A logged incident is a system error; it is rated Critical on Overview only when a
+          paying customer is verifiably affected.
         </Note>
       </div>
     </section>
   )
 }
 
-async function copyIncident(id:string) {
+async function copyIncident(id: string) {
   try {
     const res = await fetch(`/api/admin/incidents/${id}`)
     const text = await res.text()
@@ -562,75 +738,79 @@ async function copyIncident(id:string) {
 
 /* ══════════ ENVIRONMENT ══════════ */
 
-function EnvBanner({ info }:{ info: AdminEnvInfo }) {
+function EnvBanner({ info }: { info: AdminEnvInfo }) {
   const prod = info.env === 'production'
   const label = prod ? 'Production' : info.env === 'preview' ? 'Preview' : 'Local'
   const db = info.database ? ` · database ${info.database}` : ''
   const sess = info.sessions === 'flag_on_migration_missing' ? ' · SECURE SESSIONS NOT ACTIVE: migration 063 is not installed'
     : info.sessions === 'active' ? ' · secure sessions on' : ''
-  let msg: string, bg: string, fg: string
+  let msg: string, tone: 'ok' | 'bad' | 'warn'
   if (prod) {
-    msg = `Production${db}${sess}`; bg = '#1f2a1f'; fg = '#d9e6d2'
+    msg = `Production${db}${sess}`; tone = 'ok'
   } else if (info.writesAllowed) {
-    msg = `${label}${db}${sess} · this uses the live Production data and settings changes are ENABLED by override`; bg = '#7a1f1f'; fg = '#fff'
+    msg = `${label}${db}${sess} · this uses the live Production data and settings changes are ENABLED by override`; tone = 'bad'
   } else {
-    msg = `${label}${db}${sess} · live Production data, settings are read-only here`; bg = '#8a5a00'; fg = '#fff3d6'
+    msg = `${label}${db}${sess} · live Production data, settings are read-only here`; tone = 'warn'
   }
   return (
-    <div role="status" data-testid="env-banner" data-env={info.env}
-      style={{ background: bg, color: fg, padding: '6px 16px', fontSize: 12, letterSpacing: '.04em', fontWeight: 600 }}>
-      {msg}
-    </div>
+    <div role="status" data-testid="env-banner" data-env={info.env} className={`envbar ${tone}`}>{msg}</div>
   )
 }
 
 /* ══════════ CONTROLS ══════════ */
 
-function Controls({ d }:{ d:PanelData }) {
+type Msg = { kind: 'ok' | 'bad'; text: string } | null
+
+function Controls({ d, adminEnv, env }: { d: PanelData; adminEnv?: AdminEnvInfo; env: string }) {
   const c = d.controls
   const [rows, setRows] = useState(c?.qa_settings ?? [])
   const [flags, setFlags] = useState(c?.flags ?? [])
   const [saving, setSaving] = useState<string | null>(null)
-  const [saved, setSaved] = useState<string | null>(null)
+  const [msg, setMsg] = useState<Record<string, Msg>>({})
+  const [flagMsg, setFlagMsg] = useState<Msg>(null)
 
   if (!c) return <Empty what="" />
 
-  async function saveSeries(series:string) {
+  const failText = (status: number) => status === 403 ? 'Settings are read-only in this environment. Nothing was changed.' : 'Save failed. Nothing was changed.'
+
+  async function saveSeries(series: string) {
     const row = rows.find(r => r.series === series)
     if (!row) return
-    setSaving(series); setSaved(null)
+    setSaving(series); setMsg(m => ({ ...m, [series]: null }))
     const res = await fetch('/api/admin/settings', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ kind:'qa', ...row }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'qa', ...row }),
     })
     setSaving(null)
-    setSaved(res.ok ? series : null)
-    if (!res.ok) alert(res.status === 403 ? 'Settings are read-only in this environment. Nothing was changed.' : 'Save failed. Nothing was changed.')
+    setMsg(m => ({ ...m, [series]: res.ok ? { kind: 'ok', text: `Saved at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Takes effect on the next upload.` } : { kind: 'bad', text: failText(res.status) } }))
   }
 
-  async function saveFlag(owner_key:string, fulfilment:boolean) {
-    setFlags(f => f.map(x => x.owner_key === owner_key ? {...x, fulfilment} : x))
+  async function saveFlag(owner_key: string, fulfilment: boolean) {
+    setFlags(f => f.map(x => x.owner_key === owner_key ? { ...x, fulfilment } : x)); setFlagMsg(null)
     const res = await fetch('/api/admin/settings', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ kind:'flag', owner_key, fulfilment }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'flag', owner_key, fulfilment }),
     })
     if (!res.ok) {
-      setFlags(f => f.map(x => x.owner_key === owner_key ? {...x, fulfilment: !fulfilment} : x))
-      alert(res.status === 403 ? 'Settings are read-only in this environment. Nothing was changed.' : 'Save failed. Nothing was changed.')
-    }
+      setFlags(f => f.map(x => x.owner_key === owner_key ? { ...x, fulfilment: !fulfilment } : x))
+      setFlagMsg({ kind: 'bad', text: failText(res.status) })
+    } else setFlagMsg({ kind: 'ok', text: `Saved. ${fulfilment ? 'Prints will now be sent to the lab' : 'Prints will no longer be sent to the lab'} for that account.` })
   }
 
-  const set = (series:string, key:'source_strictness'|'render_strictness'|'qa_enabled', v:number|boolean) =>
-    setRows(r => r.map(x => x.series === series ? {...x, [key]: v} : x))
+  const set = (series: string, key: 'source_strictness' | 'render_strictness' | 'qa_enabled', v: number | boolean) =>
+    setRows(r => r.map(x => x.series === series ? { ...x, [key]: v } : x))
 
   return (
     <section>
+      <PageHead title="Controls" sub="Operational settings you can change, and read-only information about what is running" />
       <div className="grid g2">
         <div className="stack">
+          <div className="pagehead"><h2 style={{ fontSize: 15 }}>Operational controls</h2><span className="sub">Changes apply to live traffic</span></div>
           {rows.map(r => (
             <div className="panel" key={r.series}>
               <div className="panelhead">
                 <h2>{r.series}</h2>
+                <span className={`pill ${r.qa_enabled ? 'p-ok' : 'p-warn'}`}>{r.qa_enabled ? 'Quality check on' : 'Quality check off'}</span>
                 <span className="readonly">Live</span>
               </div>
 
@@ -638,8 +818,8 @@ function Controls({ d }:{ d:PanelData }) {
                 <div className="ctrl-head"><span className="t">How fussy about the photograph</span></div>
                 <div className="desc">Higher turns away more source photos before crafting. At 1, almost nothing is refused.</div>
                 <div className="sliderow">
-                  <input type="range" min={1} max={10} value={r.source_strictness}
-                    onChange={e => set(r.series,'source_strictness',Number(e.target.value))} />
+                  <input type="range" min={1} max={10} value={r.source_strictness} aria-label={`${r.series}: source photo strictness`}
+                    onChange={e => set(r.series, 'source_strictness', Number(e.target.value))} />
                   <span className="sval">{r.source_strictness}</span>
                 </div>
               </div>
@@ -648,8 +828,8 @@ function Controls({ d }:{ d:PanelData }) {
                 <div className="ctrl-head"><span className="t">How fussy about the likeness</span></div>
                 <div className="desc">Higher retries more renders before accepting one. Costs more and takes longer.</div>
                 <div className="sliderow">
-                  <input type="range" min={1} max={10} value={r.render_strictness}
-                    onChange={e => set(r.series,'render_strictness',Number(e.target.value))} />
+                  <input type="range" min={1} max={10} value={r.render_strictness} aria-label={`${r.series}: likeness strictness`}
+                    onChange={e => set(r.series, 'render_strictness', Number(e.target.value))} />
                   <span className="sval">{r.render_strictness}</span>
                 </div>
               </div>
@@ -659,7 +839,7 @@ function Controls({ d }:{ d:PanelData }) {
                 <div className="desc">Off means every render ships without being scored.</div>
                 <label className="toggle">
                   <input type="checkbox" checked={r.qa_enabled}
-                    onChange={e => set(r.series,'qa_enabled',e.target.checked)} />
+                    onChange={e => set(r.series, 'qa_enabled', e.target.checked)} />
                   <span className="switch" />{r.qa_enabled ? 'On' : 'Off'}
                 </label>
               </div>
@@ -669,31 +849,32 @@ function Controls({ d }:{ d:PanelData }) {
                   onClick={() => saveSeries(r.series)}>
                   {saving === r.series ? 'Saving…' : `Save ${r.series}`}
                 </button>
-                <span className="sublabel">
-                  {saved === r.series ? 'Saved. Takes effect on the next upload.' : 'Takes effect on the next upload. No deploy.'}
-                </span>
+                {msg[r.series]
+                  ? <span className={`status ${msg[r.series]!.kind}`} role="status">{msg[r.series]!.text}</span>
+                  : <span className="sublabel">Takes effect on the next upload. No deploy.</span>}
               </div>
             </div>
           ))}
         </div>
 
         <div className="stack">
-          <div className="coffee">
-            <div className="panelhead"><h2>Fulfilment</h2></div>
-            <div className="desc dark">
+          <div className="pagehead"><h2 style={{ fontSize: 15 }}>Fulfilment access</h2><span className="sub">Changes apply to live traffic</span></div>
+          <div className="panel">
+            <div className="panelhead"><h2>Send to lab</h2></div>
+            <div className="desc">
               Prints only reach the lab for accounts switched on here.
-              Environment is <code>{'PRODIGI_ENV'}</code>, changed in Vercel — not from this panel.
+              Environment is <code>{'PRODIGI_ENV'}</code>, changed in Vercel, not from this panel.
             </div>
-            {flags.length === 0 ? <div className="empty dark">No accounts flagged yet.</div> : (
-              <table>
+            {flags.length === 0 ? <div className="empty">No accounts flagged yet.</div> : (
+              <div className="tablewrap"><table>
                 <thead><tr><th>Account</th><th className="num">Send to lab</th></tr></thead>
                 <tbody>
                   {flags.map(f => (
                     <tr key={f.owner_key}>
-                      <td className="mono">{f.owner_key.slice(0,22)}{f.owner_key.length>22?'…':''}</td>
+                      <td className="mono">{f.owner_key.slice(0, 22)}{f.owner_key.length > 22 ? '…' : ''}</td>
                       <td className="num">
                         <label className="toggle">
-                          <input type="checkbox" checked={f.fulfilment}
+                          <input type="checkbox" checked={f.fulfilment} aria-label={`Send prints to the lab for ${f.owner_key.slice(0, 22)}`}
                             onChange={e => saveFlag(f.owner_key, e.target.checked)} />
                           <span className="switch" />
                         </label>
@@ -701,8 +882,21 @@ function Controls({ d }:{ d:PanelData }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
+            {flagMsg && <div className={`status ${flagMsg.kind}`} role="status" style={{ marginTop: 12 }}>{flagMsg.text}</div>}
+          </div>
+
+          <div className="pagehead"><h2 style={{ fontSize: 15 }}>Information</h2><span className="sub">Read only</span></div>
+          <div className="panel">
+            <div className="panelhead"><h2>Environment and security</h2><span className="readonly">Read only</span></div>
+            <dl className="kv">
+              <dt>Print provider</dt><dd>Prodigi {env}</dd>
+              {adminEnv && <><dt>Admin environment</dt><dd>{adminEnv.env}</dd>
+                <dt>Database</dt><dd>{adminEnv.database ?? 'Not shown'}</dd>
+                <dt>Settings changes</dt><dd>{adminEnv.writesAllowed ? 'Allowed' : 'Read-only here'}</dd>
+                <dt>Secure sessions</dt><dd>{adminEnv.sessions === 'active' ? 'On' : adminEnv.sessions === 'flag_on_migration_missing' ? 'Not active (migration 063 missing)' : 'Off'}</dd></>}
+            </dl>
           </div>
 
           <div className="panel">
@@ -712,18 +906,18 @@ function Controls({ d }:{ d:PanelData }) {
               in the engine, never here.
             </div>
             {c.prompts.length === 0 ? <Empty what="" /> : (
-              <table>
+              <div className="tablewrap"><table>
                 <thead><tr><th>Engine</th><th>Active since</th><th className="num">Score</th></tr></thead>
                 <tbody>
                   {c.prompts.map(p => (
                     <tr key={p.engine_id}>
                       <td>{p.engine_id}</td>
-                      <td>{new Date(p.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</td>
+                      <td>{shortDate(p.created_at)}</td>
                       <td className="num">{p.score ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </div>
@@ -731,270 +925,3 @@ function Controls({ d }:{ d:PanelData }) {
     </section>
   )
 }
-
-/* ══════════ STYLE ══════════ */
-
-const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400;1,8..60,500&family=Manrope:wght@400;500;600;700&display=swap');
-
-.mh,.tabs,.wrap{--stage-gutter:44px}
-:root{
-  --mh-h:68px;
-  --stone:url("/textures/limestone.jpg");
-  --coffee-tex:url("/textures/coffee_leather.jpg");
-  --noise:url("/textures/noise.png");
-  --ink:#2a241e; --ink-soft:#5a5248; --taupe:#aba39a;
-  --vellum-100:#f8f4eb; --vellum-200:#f3ecdd; --vellum-300:#e9dec8;
-  --limestone:#f1ece3;
-  --oxblood:#7d4242; --gold:#b68a53; --series:#d7bd89;
-  --espresso:#26201a; --coffee-700:#332620;
-  --card-line:rgba(196,169,110,.28);
-  --hairline:rgba(123,92,58,.20);
-  --serif:'Source Serif 4',Georgia,serif;
-  --sans:'Manrope',system-ui,sans-serif;
-  --r-card:8px;
-  --data:#9a6060; --data-track:rgba(125,66,66,.12); --data-2:#b39a67;
-  --ok:#5f7a55; --warn:#8a6a2f; --bad:#8a3a3a;
-  --ok-d:#9db98f; --warn-d:#d7bd89; --bad-d:#cf8f8f;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-body{
-  min-height:100%;
-  background-color:var(--limestone);
-  background-image:
-    radial-gradient(1200px 640px at 50% -6%, rgba(255,253,248,.75), rgba(255,253,248,0) 66%),
-    linear-gradient(0deg, rgba(241,236,227,.62), rgba(241,236,227,.62)),
-    var(--stone);
-  background-repeat:no-repeat,repeat,repeat;
-  background-size:auto,auto,1100px 1100px;
-  background-attachment:fixed;
-  color:var(--ink); font-family:var(--sans); font-size:1rem; line-height:1.5;
-  overflow-x:hidden; -webkit-font-smoothing:antialiased;
-}
-button{font:inherit;border:none;background:none;color:inherit}
-a{color:inherit}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
-
-.mh{position:sticky;top:0;z-index:60;height:var(--mh-h);background:var(--espresso);
-  border-bottom:1px solid var(--card-line);display:flex;align-items:center;gap:18px;
-  padding-inline:var(--stage-gutter)}
-.mh-mark{width:30px;height:30px;border-radius:50%;border:1px solid var(--series);
-  color:var(--series);display:grid;place-items:center;font-family:var(--serif);
-  font-size:18px;font-style:italic;line-height:1}
-.mh h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.5rem;
-  line-height:1;color:var(--vellum-100)}
-.mh .eyebrow{font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-  color:var(--taupe);margin-top:4px}
-.mh-right{margin-left:auto;display:flex;align-items:center;gap:16px}
-.envpill{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;
-  padding:.34rem .78rem;border-radius:999px;background:var(--coffee-700);
-  border:1px solid var(--card-line);color:var(--series)}
-.signout{font-family:var(--serif);font-style:italic;font-size:1rem;padding:.34rem .9rem;
-  border-radius:999px;background:var(--coffee-700);border:1px solid var(--card-line);
-  color:var(--vellum-300);cursor:pointer;transition:background .16s,border-color .16s,color .16s}
-.signout:hover{background:#40302a;border-color:var(--gold);color:var(--vellum-100)}
-
-.tabs{position:sticky;top:var(--mh-h);z-index:59;display:flex;gap:32px;
-  padding-inline:var(--stage-gutter);background:var(--espresso);
-  border-bottom:1px solid var(--card-line);overflow-x:auto}
-.tab{position:relative;white-space:nowrap;cursor:pointer;font-family:var(--serif);
-  font-size:1.12rem;line-height:1;color:var(--vellum-300);padding:13px 0 12px;
-  transition:color .16s}
-.tab:hover{color:var(--vellum-100)}
-.tab[aria-selected="true"]{color:var(--gold)}
-.tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;
-  height:2px;background:var(--gold)}
-.tab .dot{display:inline-block;width:5px;height:5px;border-radius:50%;
-  background:var(--bad-d);margin-left:.42rem;vertical-align:middle}
-
-.wrap{padding:40px var(--stage-gutter) 88px;max-width:2200px;margin:0 auto}
-section > .grid + .grid, section > .grid + .panel, section > .grid + .coffee,
-section > .panel + .panel, section > .panel + .grid, section > .coffee + .panel,
-section > .panel + .coffee, section > .coffee + .coffee{margin-top:40px}
-
-.range{display:flex;gap:22px;align-items:baseline;margin-bottom:26px}
-.range .lbl{font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-  color:var(--taupe);font-weight:500}
-.rbtn{font-family:var(--serif);font-style:italic;font-size:1.02rem;padding:0 0 3px;
-  border-bottom:1.5px solid transparent;color:var(--ink-soft);cursor:pointer}
-.rbtn.on{color:var(--oxblood);border-bottom-color:var(--oxblood)}
-
-.grid{display:grid;gap:18px}
-.g4{grid-template-columns:repeat(4,1fr)}
-.g2{grid-template-columns:repeat(2,1fr)}
-.g23{grid-template-columns:2.1fr 1fr}
-@media(max-width:1400px){.g4{grid-template-columns:repeat(2,1fr)}.g23{grid-template-columns:1fr}}
-@media(max-width:900px){.g4,.g2{grid-template-columns:1fr}
-  .mh,.tabs,.wrap{--stage-gutter:18px}.wrap{padding-top:26px}}
-
-.card{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--r-card);
-  background-color:#fbf6ef;
-  background-image:
-    radial-gradient(circle at 12% 12%, rgba(255,255,255,.42), transparent 44%),
-    radial-gradient(circle at 88% 88%, rgba(121,83,44,.045), transparent 50%),
-    linear-gradient(180deg, rgba(255,255,255,.24), rgba(217,197,166,.05));
-  border:1px solid rgba(183,135,65,.34);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 .15rem .45rem rgba(62,41,23,.045);
-  padding:16px 18px 14px;display:flex;flex-direction:column}
-.card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background-image:var(--noise);background-repeat:repeat;background-size:14rem 14rem;
-  opacity:.04;mix-blend-mode:multiply}
-.card > *{position:relative;z-index:2}
-
-.panel{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--r-card);
-  background-color:#f8f4ea;
-  background-image:
-    radial-gradient(circle at 8% 6%, rgba(255,255,255,.5), transparent 46%),
-    linear-gradient(180deg, rgba(255,255,255,.2), rgba(217,197,166,.06)),
-    linear-gradient(0deg, rgba(248,244,234,.72), rgba(248,244,234,.72)),
-    var(--stone);
-  background-repeat:no-repeat,no-repeat,repeat,repeat;
-  background-size:auto,auto,auto,900px 900px;
-  border:1px solid var(--hairline);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 .12rem .4rem rgba(62,41,23,.04);
-  padding:24px 26px}
-.panel > *{position:relative;z-index:2}
-
-.coffee{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--r-card);
-  background-color:#1a1613;
-  background-image:
-    radial-gradient(circle at 18% 12%, rgba(255,255,255,.045), transparent 42%),
-    radial-gradient(circle at 82% 84%, rgba(255,255,255,.025), transparent 48%),
-    linear-gradient(180deg, rgba(255,255,255,.018), rgba(0,0,0,.04)),
-    linear-gradient(0deg, rgba(26,22,19,.42), rgba(26,22,19,.42)),
-    var(--coffee-tex);
-  background-repeat:no-repeat,no-repeat,no-repeat,repeat,repeat;
-  background-size:auto,auto,auto,auto,800px 800px;
-  border:1px solid rgba(174,133,78,.2);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 .8rem 1.8rem rgba(25,16,10,.18);
-  padding:24px 26px;color:var(--vellum-200)}
-.coffee::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background-image:var(--noise);background-repeat:repeat;background-size:13rem 13rem;
-  opacity:.12;mix-blend-mode:soft-light}
-.coffee > *{position:relative;z-index:2}
-.coffee .panelhead{border-bottom-color:rgba(215,189,137,.22)}
-.coffee .panelhead h2{color:var(--series)}
-.coffee .readonly,.coffee .sublabel,.coffee th{color:var(--taupe)}
-.coffee th{border-bottom-color:rgba(215,189,137,.22)}
-.coffee td{border-bottom-color:rgba(215,189,137,.12);color:var(--vellum-200)}
-.coffee code,.coffee .desc.dark{color:var(--vellum-300)}
-.needs::after{content:"";position:absolute;inset:.35rem;z-index:1;pointer-events:none;
-  border:1px solid rgba(215,189,137,.14);border-radius:inherit}
-.needitem + .needitem{margin-top:20px;padding-top:20px;border-top:1px solid rgba(215,189,137,.14)}
-.needitem .t{margin-top:9px;font-size:1rem;font-weight:600;color:var(--vellum-100)}
-
-.card h3,.panel h3{font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-  color:var(--taupe);font-weight:500}
-.panelhead{display:flex;align-items:baseline;gap:16px;padding-bottom:12px;
-  margin-bottom:16px;border-bottom:1px solid var(--hairline)}
-.panelhead h2{font-family:var(--serif);font-style:italic;font-weight:400;
-  font-size:1.6rem;line-height:1}
-.readonly{margin-left:auto;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--taupe);font-weight:500}
-.tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;font-size:9px;letter-spacing:.14em;
-  text-transform:uppercase;font-weight:600;vertical-align:middle;border:1px solid currentColor}
-.tag.recorded{color:var(--taupe)}
-.tag.estimate{color:#9a6b12}
-
-.stat{font-size:2.9rem;font-weight:700;letter-spacing:-.03em;line-height:1;margin-top:14px;
-  font-variant-numeric:tabular-nums lining-nums}
-.delta{font-size:11px;font-weight:600;letter-spacing:.06em;margin-top:6px}
-.up{color:var(--ok)} .down{color:var(--bad)} .flat{color:var(--taupe)}
-.sublabel{font-size:11px;color:var(--taupe);letter-spacing:.04em;margin-top:6px}
-
-.bar{display:grid;grid-template-columns:158px 1fr 66px;align-items:center;gap:16px;padding:9px 0}
-.bar + .bar{border-top:1px solid var(--hairline)}
-.bar .n{font-size:.95rem}
-.bar .track{height:4px;background:var(--data-track);border-radius:2px;overflow:hidden}
-.bar .fill{height:100%;background:var(--data);border-radius:2px}
-.bar .fill.gold{background:var(--data-2)}
-.bar .v{font-size:1rem;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-
-.fstep{display:grid;grid-template-columns:200px 1fr 116px;align-items:center;gap:20px;padding:11px 0}
-.fstep + .fstep{border-top:1px solid var(--hairline)}
-.fstep .track{height:6px;background:var(--data-track);border-radius:3px;overflow:hidden}
-.fstep .fill{height:100%;background:var(--data);border-radius:3px}
-.fstep .n{font-size:.95rem}
-.fstep .v{font-size:12px;color:var(--taupe);text-align:right;font-variant-numeric:tabular-nums}
-.fstep .v b{color:var(--ink);font-size:1rem;font-weight:600}
-
-table{width:100%;border-collapse:collapse;font-size:.95rem}
-th{text-align:left;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--taupe);font-weight:500;padding:0 14px 9px 0;border-bottom:1px solid var(--hairline)}
-td{padding:11px 14px 11px 0;border-bottom:1px solid var(--hairline);vertical-align:middle}
-tr:last-child td{border-bottom:none}
-.num{font-variant-numeric:tabular-nums lining-nums;text-align:right;padding-right:0;font-weight:600}
-th.num{text-align:right;padding-right:0;font-weight:500}
-.err{font-size:.8rem;color:var(--bad-d)}
-
-.pill{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.14em;
-  padding:.22rem .56rem;border-radius:999px;text-transform:uppercase}
-.p-ok{background:rgba(95,122,85,.12);color:var(--ok)}
-.p-warn{background:rgba(138,106,47,.12);color:var(--warn)}
-.p-bad{background:rgba(138,58,58,.12);color:var(--bad)}
-.p-mute{background:rgba(171,163,154,.16);color:var(--ink-soft)}
-.coffee .p-ok{background:rgba(157,185,143,.14);color:var(--ok-d)}
-.coffee .p-warn{background:rgba(215,189,137,.14);color:var(--warn-d)}
-.coffee .p-bad{background:rgba(207,143,143,.14);color:var(--bad-d)}
-.coffee .p-mute{background:rgba(233,222,200,.12);color:var(--vellum-300)}
-
-.note{position:relative;margin-top:24px;padding:16px 22px 16px 26px;
-  font-family:var(--serif);font-size:1.12rem;line-height:1.55;color:var(--ink-soft);
-  background:#fffefb;border-left:2px solid var(--gold);border-radius:0 4px 4px 0}
-.coffee .note{background:#2b211b;color:var(--vellum-200);
-  border-left-color:var(--series);border-radius:0 4px 4px 0}
-.note .gold-rule{display:none}
-.note code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em}
-
-.empty{padding:26px 0;color:var(--taupe);font-family:var(--serif);
-  font-style:italic;font-size:1.12rem}
-.empty.dark{color:var(--vellum-300)}
-
-.hours{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:8px}
-.hcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
-.hbar{width:100%;background:var(--data);border-radius:2px 2px 0 0;min-height:3px}
-.hl{font-size:9px;color:var(--taupe);margin-top:6px;font-variant-numeric:tabular-nums}
-
-.ctrl{padding:20px 0;border-bottom:1px solid var(--hairline)}
-.ctrl:first-of-type{padding-top:4px}
-.ctrl-head .t{font-family:var(--serif);font-style:italic;font-size:1.22rem}
-.ctrl .desc,.desc{font-size:.875rem;color:var(--ink-soft);max-width:60ch;margin:6px 0 16px}
-.sliderow{display:flex;align-items:center;gap:18px}
-input[type=range]{flex:1;max-width:400px;accent-color:var(--oxblood);height:20px}
-.sval{font-size:1.3rem;font-weight:700;min-width:34px;text-align:center;
-  font-variant-numeric:tabular-nums}
-.toggle{display:inline-flex;align-items:center;gap:11px;cursor:pointer;
-  font-family:var(--serif);font-style:italic;font-size:1.05rem}
-.switch{width:46px;height:25px;border-radius:999px;background:#ded3c1;position:relative;
-  transition:background .18s;flex:0 0 auto}
-.switch::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;
-  border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .18s}
-.toggle input{display:none}
-.toggle input:checked + .switch{background:var(--oxblood)}
-.toggle input:checked + .switch::after{transform:translateX(21px)}
-.saverow{margin-top:22px;display:flex;gap:14px;align-items:center}
-.saverow .sublabel{margin-top:0}
-
-.btn{display:inline-block;font-family:var(--serif);font-style:italic;font-size:1.05rem;
-  padding:.46rem 1.15rem;border-radius:999px;cursor:pointer;background:var(--oxblood);
-  color:var(--vellum-100);border:1px solid var(--oxblood);text-decoration:none;
-  transition:background .16s}
-.btn:hover{background:#6a3737}
-.btn:disabled{opacity:.6;cursor:default}
-.btn.ghost{background:none;color:var(--oxblood);border-color:rgba(125,66,66,.4)}
-.btn.small{font-size:.95rem;padding:.32rem .9rem}
-.coffee .btn.ghost{background:var(--coffee-700);color:var(--series);border-color:var(--card-line)}
-.coffee .btn.ghost:hover{background:#40302a;border-color:var(--gold)}
-
-.stack{display:flex;flex-direction:column;gap:18px}
-.incident{border:1px solid rgba(215,189,137,.16);border-radius:6px;padding:16px 18px;
-  background:rgba(51,38,32,.55)}
-.incident + .incident{margin-top:14px}
-.incident .top{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
-.incident .id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--taupe)}
-.incident .sum{font-size:1rem;font-weight:600;margin:9px 0 4px;color:var(--vellum-100)}
-.incident .meta{font-size:.8rem;color:var(--taupe)}
-.incident .acts{margin-top:14px;display:flex;gap:12px}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-`

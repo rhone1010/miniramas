@@ -147,6 +147,40 @@ export type AiOps = {
 /** 'not_installed' = migration 064 has not been applied yet. The section says so; nothing else changes. */
 export type SectionState = 'ok' | 'not_installed' | 'error'
 
+// ── Needs attention (migration 068; read-only EVIDENCE, severity is decided in lib/admin/attention.ts) ──
+
+export type AttentionBlock = 'orders' | 'purchases' | 'gift' | 'assets' | 'tracking'
+
+export type AttentionEvidence = {
+  generated_at: string
+  /** 'unavailable' = this database cannot read that source yet. Its rows are empty and the Admin must say "not checked", never "clear". */
+  blocks: Record<AttentionBlock, 'ok' | 'unavailable'>
+  orders: Array<{
+    id: string; status: string; created_at: string; paid_at: string | null; placed_at: string | null
+    shipped_at: string | null; updated_at: string | null; customer_email: string | null; owner_key: string | null
+    retail_total_cents: number | null
+    /** Booleans only: no payment or provider identifier ever leaves the database. */
+    has_provider_ref: boolean; has_payment_ref: boolean; error_message: string | null
+  }>
+  purchases: Array<{
+    id: string; paid_at: string; amount_cents: number; sku_id: string; sku_kind: string | null
+    has_charge: boolean; email: string | null; user_id: string | null
+    gap: 'credits_not_granted' | 'no_entitlement'
+  }>
+  gift: Array<{
+    generation_id: string; session_id: string; product_id: string; effect_id: string
+    kind: 'paid' | 'correction'; status: 'failed' | 'pending' | 'generating'
+    created_at: string; updated_at: string; error: string | null
+    pack_status: string | null; pack_paid_at: string | null; session_has_order: boolean; email: string | null
+  }>
+  assets: Array<{
+    order_id: string; item_index: number; status: string; error: string | null; updated_at: string
+    attempts: number | null; customer_email: string | null; has_payment_ref: boolean
+  }>
+  /** Event name -> when it was first ever recorded. A funnel step that is missing here has never been tracked. */
+  tracked: Record<string, string>
+}
+
 /** Everything the panel renders, in one object. */
 export type PanelData = {
   overview:   Overview   | null
@@ -159,5 +193,7 @@ export type PanelData = {
   /** Phase 2. Optional so the original seven fields stay the contract for everything that predates it. */
   activity?:  Activity   | null
   aiOps?:     AiOps      | null
-  sections?:  { activity: SectionState; aiOps: SectionState }
+  sections?:  { activity: SectionState; aiOps: SectionState; attention?: SectionState }
+  /** Migration 068. Null when it is not installed: the Overview then shows the limited view and says so. */
+  attention?: AttentionEvidence | null
 }
