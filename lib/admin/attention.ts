@@ -13,7 +13,7 @@
 //
 // Severity thresholds are constants here, so changing one is a code change with a test, not a migration.
 
-import type { AckRow, AttentionEvidence, AttentionBlock, Fulfilment, Health, Overview } from './panel-types'
+import { ACK_BUCKET, type AckRow, type AttentionEvidence, type AttentionBlock, type Fulfilment, type Health, type Overview } from './panel-types'
 import type { AdminTab } from './tabs'
 
 export type Severity = 'critical' | 'warning' | 'info'
@@ -77,15 +77,23 @@ export type Coverage = {
 export type Acknowledged = { incident: Incident; ack: AckRow }
 
 export type Attention = {
+  /** The ACTIVE queue: not acknowledged, or marked Urgent. Urgent first, then by severity. */
   incidents: Incident[]
-  /** Incidents a person marked as test / resolved / known. Not counted, but listed so nothing disappears. */
+  /** Marked known / testing / resolved: out of the active queue and the counts, still listed. */
   acknowledged: Acknowledged[]
-  /** Keys whose acknowledgement lapsed because the incident's status changed afterwards (they are back in `incidents`). */
-  lapsed: string[]
-  /** False when migration 070 is not installed: acknowledging is then not offered. */
+  /** Marked archived: history. */
+  archived: Acknowledged[]
+  /** key -> the current Urgent mark, for incidents that are in the active queue because a person marked them. */
+  urgent: Record<string, AckRow>
+  /** key -> the acknowledgement that stopped holding because the incident's status changed (so it is back in the active queue). */
+  reopened: Record<string, { ack: AckRow; nowStatus: string }>
+  /** key -> every workflow change ever made to it, newest first (the history). */
+  history: Record<string, AckRow[]>
+  /** False when migration 070 is not installed: workflow changes are then not offered. */
   ackAvailable: boolean
+  /** Active incidents by SEVERITY. Workflow status is separate from severity. */
   counts: { critical: number; warning: number; info: number }
-  /** What the persistent header/nav badge shows: critical + warning. Informational items never raise an alarm. */
+  /** What the persistent header/nav badge shows: active critical + warning, plus anything marked Urgent. */
   alertCount: number
   coverage: Coverage
   generatedAt: string | null
@@ -343,23 +351,37 @@ export function buildAttention(input: {
   for (const s of systemIncidents(health, now)) add(s)
   coverage.checked.push('Open system incidents')
 
-  const sorted = [...map.values()].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || b.ageMinutes - a.ageMinutes || a.key.localeCompare(b.key))
+  const sorted = [...map.values()].sort((x, y) => SEVERITY_RANK[x.severity] - SEVERITY_RANK[y.severity] || y.ageMinutes - x.ageMinutes || x.key.localeCompare(y.key))
 
-  // An acknowledgement only holds while the incident is in the status it was acknowledged in. A changed status is new information.
-  const ackByKey = new Map((input.acks ?? []).map(a => [a.incident_key, a]))
-  const incidents: Incident[] = []
-  const acknowledged: Acknowledged[] = []
-  const lapsed: string[] = []
-  for (const i of sorted) {
-    const a = ackByKey.get(i.key)
-    if (a && a.status_at_ack === i.status) acknowledged.push({ incident: i, ack: a })
-    else { if (a) lapsed.push(i.key); incidents.push(i) }
+  // History = every row; the CURRENT mark for a key is its un-revoked row. A mark only holds while the incident is in the status it
+  // was marked in: a changed status is new information, so the incident returns to the active queue (and says why).
+  const history: Record<string, AckRow[]> = {}
+  const current = new Map<string, AckRow>()
+  for (const a of input.acks ?? []) {
+    ;(history[a.incident_key] ??= []).push(a)
+    if (!a.revoked_at) current.set(a.incident_key, a)
   }
+  for (const k of Object.keys(history)) history[k].sort((p, q) => Date.parse(q.created_at) - Date.parse(p.created_at))
+
+  const active: Incident[] = [], acknowledged: Acknowledged[] = [], archived: Acknowledged[] = []
+  const urgent: Record<string, AckRow> = {}, reopened: Record<string, { ack: AckRow; nowStatus: string }> = {}
+  for (const i of sorted) {
+    const a = current.get(i.key)
+    if (!a) { active.push(i); continue }
+    if (a.status_at_ack !== i.status) { reopened[i.key] = { ack: a, nowStatus: i.status }; active.push(i); continue }
+    const bucket = ACK_BUCKET[a.reason]
+    if (bucket === 'active') { urgent[i.key] = a; active.push(i) }
+    else if (bucket === 'archived') archived.push({ incident: i, ack: a })
+    else acknowledged.push({ incident: i, ack: a })
+  }
+  // Urgent items stay prominent: first in the queue, in severity order among themselves.
+  const incidents = [...active.filter(i => urgent[i.key]), ...active.filter(i => !urgent[i.key])]
   const counts = { critical: 0, warning: 0, info: 0 }
   for (const i of incidents) counts[i.severity]++
+  const urgentInfo = incidents.filter(i => urgent[i.key] && i.severity === 'info').length
   return {
-    incidents, acknowledged, lapsed, ackAvailable: input.acks != null,
-    counts, alertCount: counts.critical + counts.warning, coverage, generatedAt: evidence?.generated_at ?? null,
+    incidents, acknowledged, archived, urgent, reopened, history, ackAvailable: input.acks != null,
+    counts, alertCount: counts.critical + counts.warning + urgentInfo, coverage, generatedAt: evidence?.generated_at ?? null,
   }
 }
 

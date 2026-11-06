@@ -26,7 +26,10 @@ describe('Overview leads with customer-impacting incidents', () => {
   it('Needs attention comes before every business metric, and the metrics are still there', () => {
     const at = html.indexOf('Needs attention')
     expect(at).toBeGreaterThan(-1)
-    for (const later of ['Revenue', 'Paid print orders', 'New customers', 'AI creation', 'Visitors and conversion']) expect(html.indexOf(later), later).toBeGreaterThan(at)
+    for (const later of ['Revenue', 'Paid print orders', 'New customers', 'Where are they dropping out?', 'AI creation detail']) expect(html.indexOf(later), later).toBeGreaterThan(at)
+    // the three questions, in order
+    const q1 = html.indexOf('Is something broken?'), q2 = html.indexOf('Are people using LITEN?'), q3 = html.indexOf('Where are they dropping out?')
+    expect(q1).toBeGreaterThan(-1); expect(q2).toBeGreaterThan(q1); expect(q3).toBeGreaterThan(q2)
   })
   it('shows each incident type from the evidence, worst first', () => {
     const t = textOf(html)
@@ -59,16 +62,16 @@ describe('Overview leads with customer-impacting incidents', () => {
 })
 
 describe('funnel: unavailable is not zero', () => {
-  it('a step whose event was never recorded says "Not tracked yet"; a tracked step with no one shows a real 0', () => {
+  it('a step whose event was never recorded says "Not tracked"; a tracked step with no one shows a real 0', () => {
     const html = render(samplePanel())   // sample: checkout_open and purchase_complete never recorded; every other step tracked
-    expect((html.match(/class="fstep na"/g) ?? []).length).toBe(2); expect(textOf(html)).toMatch(/Reached checkout Not tracked yet/)
+    expect((html.match(/class="fstep na"/g) ?? []).length).toBe(2); expect(textOf(html)).toMatch(/Reached checkout Not tracked/)
     const d = samplePanel(); d.attention!.tracked.checkout_open = SAMPLE_NOW; d.attention!.tracked.purchase_complete = SAMPLE_NOW
     const h2 = render(d); expect(h2).not.toContain('class="fstep na"'); expect(textOf(h2)).toMatch(/Reached checkout\s+0/)
   })
   it('percentages are withheld at low volume and shown with enough sessions', () => {
     expect(textOf(render(samplePanel()))).toMatch(/\d+(\.\d+)?%/)
     const low = samplePanel(); low.overview!.funnel = { visited: 7, series: 5, uploaded: 2, chose: 1, checkout: 0, paid: 0 }
-    const t = textOf(render(low)); expect(t).toMatch(/Percentages appear once there are at least 30 sessions/); expect(t).not.toMatch(/Opened a Series\s+5\s+·/)
+    const t = textOf(render(low)); expect(t).toMatch(/appears once there are at least 30 sessions/); expect(t).not.toMatch(/of sessions started/)
   })
 })
 

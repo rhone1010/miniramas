@@ -18,7 +18,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 
 export const runtime = 'nodejs'
 
-const REASONS = new Set(['test', 'resolved', 'known'])
+const REASONS = new Set(['urgent', 'known', 'test', 'resolved', 'archived'])
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
@@ -39,14 +39,21 @@ export async function POST(req: Request) {
     const note = typeof body.note === 'string' ? body.note.trim().slice(0, 500) : ''
     const status = typeof body.status === 'string' ? body.status.trim() : ''
     if (!status || status.length > 160) return NextResponse.json({ error: 'invalid_status' }, { status: 400 })
-    // A note is required for anything but a plain test, so the reason can be understood later.
-    if (reason !== 'test' && note.length < 3) return NextResponse.json({ error: 'note_required' }, { status: 400 })
+    // A note is required for 'known' and 'resolved', so the reason can be understood later.
+    if ((reason === 'known' || reason === 'resolved') && note.length < 3) return NextResponse.json({ error: 'note_required' }, { status: 400 })
 
     audit = { action: 'incident.ack', target: key, before: null, after: { reason, status, note: note || null } }
     const session = await getAdminSession().catch(() => null)
-    apply = () => supabaseAdmin.from('admin_incident_acks').insert({
-      incident_key: key, reason, note: note || null, status_at_ack: status, env: adminEnv(), session_id: session?.id ?? null,
-    })
+    // Changing the status replaces the current mark (it is kept, as history, with revoked_at set), then records the new one. If the
+    // second step fails the incident simply returns to the active queue: the safe direction.
+    apply = async () => {
+      const closed = await supabaseAdmin.from('admin_incident_acks').update({ revoked_at: new Date().toISOString() })
+        .eq('incident_key', key).is('revoked_at', null)
+      if (closed.error) return closed
+      return supabaseAdmin.from('admin_incident_acks').insert({
+        incident_key: key, reason, note: note || null, status_at_ack: status, env: adminEnv(), session_id: session?.id ?? null,
+      })
+    }
   } else if (body.action === 'revoke') {
     audit = { action: 'incident.unack', target: key, before: null, after: null }
     apply = () => supabaseAdmin.from('admin_incident_acks').update({ revoked_at: new Date().toISOString() })
@@ -62,8 +69,10 @@ export async function POST(req: Request) {
   }
   const { error } = await apply()
   if (error) {
-    // 23505 = already acknowledged (the partial unique index): not a failure the operator needs to see as one.
+    // 23505 = another change landed at the same moment (the one-current-mark index): nothing is lost, the page reload shows the result.
     if (error.code === '23505') return NextResponse.json({ ok: true, already: true })
+    // 23514 = the table does not yet allow this status (Urgent / Archived need migration 071).
+    if (error.code === '23514') { await markAuditFailed(handle, audit, 'needs_migration_071'); return NextResponse.json({ error: 'needs_migration_071' }, { status: 409 }) }
     const notInstalled = error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message)
     console.error('[admin/acks] failed:', error.message)
     await markAuditFailed(handle, audit, error.message)

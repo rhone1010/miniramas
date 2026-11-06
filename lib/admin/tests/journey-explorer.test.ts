@@ -280,7 +280,7 @@ describe('the Marketing tab and the rest of the panel', () => {
   const root2 = path.resolve(__dirname, '../../..')
   it('the explorer is added to the Marketing tab and all seven tabs are still there', () => {
     const src = fs.readFileSync(path.join(root2, 'app', 'admin', 'panel.tsx'), 'utf8')
-    expect(src).toMatch(/tab === 'marketing'\s*&&\s*<>.*<JourneyExplorer \/>.*<Marketing d=\{data\} \/>/)
+    expect(src).toMatch(/tab === 'marketing'\s*&&\s*<Marketing d=\{data\} \/>/); expect(src).toMatch(/<JourneyExplorer \/>/)
     // The tab list now lives in lib/admin/tabs.ts (shared with the alert links); the panel must render exactly that list.
     expect(ADMIN_TABS.map(([id, label]) => id + ':' + label)).toEqual(['overview:Overview', 'engine:Engine', 'marketing:Marketing', 'customers:Customers', 'fulfilment:Fulfilment', 'health:Health', 'controls:Controls'])
     expect(src).toMatch(/ADMIN_TABS\.map\(/)

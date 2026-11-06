@@ -10,20 +10,28 @@ import { useRouter } from 'next/navigation'
 import type { PanelData } from '@/lib/admin/panel-types'
 import { money, num, pct, secs, delta } from '@/lib/admin/format'
 import { buildAttention, formatAge, incidentsForCustomer, funnelAvailability, SEVERITY_RANK, type Attention, type Incident } from '@/lib/admin/attention'
+import { buildFunnel, type FunnelRow } from '@/lib/admin/funnel'
+import { ADMIN_TZ, ADMIN_TZ_LABEL, ORDER_FILTERS, defaultExpanded, groupOrders, matchesFilter, type OrderFilter, type Severityish } from '@/lib/admin/order-groups'
 import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs'
 import PrintAssets from './print-assets'
 import { ActivitySection, AiOpsSection } from './ops-sections'
 import JourneyExplorer from './journey-explorer'
-import { AlertChip, NeedsAttention, SeverityPill, type AckActions, type GoTo } from './attention-ui'
+import { AlertChip, AttentionSummary, NeedsAttention, SeverityPill, type AckActions, type GoTo } from './attention-ui'
+import { Section, SectionControls, SectionsProvider, revealElement, useSections } from './collapsible'
 import ThemeSwitcher from './theme-switcher'
 import { ADMIN_CSS } from './admin-styles'
 import type { AdminEnvInfo } from '@/lib/admin/env'
 
 type Focus = { tab: AdminTab; focus?: string; query?: string; nonce: number } | null
 
-export default function Panel({
-  data, days, env, adminEnv, initialTab,
-}: { data: PanelData; days: number; env: string; adminEnv?: AdminEnvInfo; initialTab?: AdminTab }) {
+type PanelProps = { data: PanelData; days: number; env: string; adminEnv?: AdminEnvInfo; initialTab?: AdminTab }
+
+export default function Panel(props: PanelProps) {
+  return <SectionsProvider><PanelInner {...props} /></SectionsProvider>
+}
+
+function PanelInner({ data, days, env, adminEnv, initialTab }: PanelProps) {
+  const sections = useSections()
   const [tab, setTab] = useState<AdminTab>(initialTab ?? 'overview')
   const [focus, setFocus] = useState<Focus>(null)
   const router = useRouter()
@@ -39,7 +47,8 @@ export default function Panel({
   // Acknowledging writes one note (migration 070), never an order or payment record. Offered only when the table exists.
   const ackError: Record<string, string> = {
     writes_disabled: 'Changes are only allowed from the Production Admin.', audit_unavailable: 'The change could not be audited, so it was not made.',
-    not_installed: 'Acknowledgements are not installed yet (migration 070).', note_required: 'A note is required for this reason.',
+    not_installed: 'Incident workflow is not installed yet (migration 070).', note_required: 'A note is required for this status.',
+    needs_migration_071: 'Urgent and Archived need migration 071, which has not been applied yet. The other statuses work.',
     unauthorized: 'Your session has ended. Sign in again.',
   }
   const postAck = async (body: Record<string, unknown>): Promise<string | null> => {
@@ -57,12 +66,18 @@ export default function Panel({
 
   const go: GoTo = l => { setTab(l.tab); setFocus({ ...l, nonce: Date.now() }) }
 
-  // After a link lands on a tab, bring the target row into view.
+  // After a link lands on a tab, bring the target row into view. If it sits inside a collapsed section, open that section first.
   useEffect(() => {
     if (!focus?.focus) return
-    const el = document.getElementById(focus.focus)
-    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [focus, tab])
+    let tries = 0
+    const attempt = () => {
+      const el = document.getElementById(focus.focus!)
+      if (!el) { if (tries++ < 4) setTimeout(attempt, 60); return }
+      if (revealElement(sections, el) && tries++ < 4) { setTimeout(attempt, 60); return }
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+    attempt()
+  }, [focus, tab])       // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabCount = (id: AdminTab) => (id === 'overview' ? attention.alertCount : 0)
 
@@ -108,8 +123,8 @@ export default function Panel({
 
       <div className="wrap">
         {tab === 'overview'   && <Overview   d={data} days={days} router={router} attention={attention} go={go} actions={ackActions} />}
-        {tab === 'engine'    && <><AiOpsSection o={data.aiOps} state={data.sections?.aiOps} /><Engine d={data} /></>}
-        {tab === 'marketing'  && <><ActivitySection a={data.activity} state={data.sections?.activity} /><JourneyExplorer /><Marketing d={data} /></>}
+        {tab === 'engine'     && <Engine d={data} />}
+        {tab === 'marketing'  && <Marketing d={data} />}
         {tab === 'customers'  && <Customers  d={data} attention={attention} focus={focus} />}
         {tab === 'fulfilment' && <Fulfilment d={data} attention={attention} focus={focus} />}
         {tab === 'health'     && <Health     d={data} attention={attention} go={go} focus={focus} />}
@@ -122,7 +137,7 @@ export default function Panel({
 /* ══════════ shared pieces ══════════ */
 
 function PageHead({ title, sub }: { title: string; sub?: string }) {
-  return <div className="pagehead"><h2>{title}</h2>{sub && <span className="sub">{sub}</span>}</div>
+  return <div className="pagehead" style={{ justifyContent: 'space-between' }}><div className="pagehead"><h2>{title}</h2>{sub && <span className="sub">{sub}</span>}</div><SectionControls /></div>
 }
 
 function Card({ label, value, sub, delta: dl }: {
@@ -178,69 +193,116 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { d
 
 /* ══════════ OVERVIEW ══════════ */
 
-// A funnel step is a recorded event. "Not tracked" (never recorded) is shown differently from a real zero.
-const FUNNEL: Array<{ key: 'visited' | 'series' | 'uploaded' | 'chose' | 'checkout' | 'paid'; label: string; event: string }> = [
-  { key: 'visited',  label: 'Sessions started',  event: 'session_start' },
-  { key: 'series',   label: 'Opened a Series',   event: 'series_view' },
-  { key: 'uploaded', label: 'Uploaded a photo',  event: 'upload_complete' },
-  { key: 'chose',    label: 'Chose a finish',    event: 'effect_add' },
-  { key: 'checkout', label: 'Reached checkout',  event: 'checkout_open' },
-  { key: 'paid',     label: 'Paid',              event: 'purchase_complete' },
-]
-const MIN_FOR_PERCENT = 30
+/** A headline number. A value that is missing is NEVER shown as 0: it says why it is missing. */
+function Kpi({ label, value, sub, missing }: { label: string; value: string | null; sub?: string; missing?: string }) {
+  return (
+    <div className="card kpi">
+      <h3>{label}</h3>
+      {value != null ? <div className="stat">{value}</div> : <div className="stat na" title={missing}>{missing ?? 'Not available'}</div>}
+      {sub && <div className="sublabel">{sub}</div>}
+    </div>
+  )
+}
+
+/** A status indicator: the colour is never the only signal, because the state is also written out. */
+function StatusTile({ label, value, state, tone, sub }: { label: string; value: string | null; state: string; tone: 'ok' | 'warn' | 'bad' | 'mute'; sub?: string }) {
+  return (
+    <div className={`card status-tile t-${tone}`}>
+      <h3><i className="sdot" aria-hidden="true" />{label}</h3>
+      {value != null ? <div className="stat">{value}</div> : <div className="stat na">Not available</div>}
+      <div className="sublabel"><b>{state}</b>{sub ? ` · ${sub}` : ''}</div>
+    </div>
+  )
+}
+
+const fmt = (v: number | null | undefined) => (v == null ? 'n/a' : num(v))
 
 function Overview({ d, days, router, attention, go, actions }: { d: PanelData; days: number; router: ReturnType<typeof useRouter>; attention: Attention; go: GoTo; actions?: AckActions }) {
   const o = d.overview
   const ai = d.aiOps
   const act = d.activity
   const label = days === 1 ? 'today' : days === 365 ? 'all time' : `last ${days} days`
+  const avail = funnelAvailability(d.attention?.tracked ?? null)
+  const fun = o ? buildFunnel(o.funnel, avail) : null
+  const row = (k: FunnelRow['key']) => fun?.rows.find(r => r.key === k) ?? null
+
+  // Question 1: is something broken?
+  const failedQa = ai ? ai.portraits_qa.reduce((n, r) => n + r.failed + r.errored + r.stuck, 0) : 0
+  const genFailed = ai ? failedQa + ai.gift.generations.failed : null
+  const activeBad = attention.counts.critical + attention.counts.warning
+  const ordersInError = o?.orders_in_error ?? d.fulfilment?.in_error ?? null
+  const logged = d.health?.open_incidents ?? null
+
+  // Question 2: are people using LITEN?
+  const requested = ai ? ai.crafts.reduce((s, c) => s + c.requested, 0) : null
+  const saved = ai ? ai.delivered.reduce((s, c) => s + c.pieces, 0) : null
+  const uploads = row('uploaded')
 
   return (
     <section>
       <div className="pagehead" style={{ justifyContent: 'space-between' }}>
         <div className="pagehead"><h2>Overview</h2><span className="sub">Business and activity, {label}</span></div>
-        <div className="range" role="group" aria-label="Date range">
-          <span className="lbl">Range</span>
-          {[[1, 'Today'], [7, '7 days'], [30, '30 days'], [365, 'All']].map(([v, l]) => (
-            <button key={String(v)} className={`rbtn${days === v ? ' on' : ''}`} aria-pressed={days === v}
-              onClick={() => router.push(`/admin?days=${v}`)}>{l}</button>
-          ))}
+        <div className="pagehead">
+          <SectionControls />
+          <div className="range" role="group" aria-label="Date range">
+            <span className="lbl">Range</span>
+            {[[1, 'Today'], [7, '7 days'], [30, '30 days'], [365, 'All']].map(([v, l]) => (
+              <button key={String(v)} className={`rbtn${days === v ? ' on' : ''}`} aria-pressed={days === v}
+                onClick={() => router.push(`/admin?days=${v}`)}>{l}</button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <NeedsAttention a={attention} onGo={go} actions={actions} />
+      <Section id="overview.broken" title="Is something broken?" anchor="needs-attention" tone={attention.counts.critical > 0 ? 'bad' : undefined} summary={<AttentionSummary a={attention} />}>
+        <div className="grid g4">
+          <StatusTile label="Customer-impacting incidents" value={num(attention.incidents.length)}
+            state={attention.counts.critical ? 'Critical' : activeBad ? 'Warnings' : attention.incidents.length ? 'Informational only' : 'None'}
+            tone={attention.counts.critical ? 'bad' : activeBad ? 'warn' : 'ok'} sub="active, any date" />
+          <StatusTile label="Generation failures" value={genFailed != null ? num(genFailed) : null}
+            state={genFailed == null ? 'Not available' : genFailed ? 'Review' : 'None'} tone={genFailed ? 'warn' : genFailed == null ? 'mute' : 'ok'}
+            sub={`Portraits + Gift Shop, ${label}`} />
+          <StatusTile label="Print orders in error" value={ordersInError != null ? num(ordersInError) : null}
+            state={ordersInError == null ? 'Not available' : ordersInError ? 'Check payment' : 'None'} tone={ordersInError ? 'bad' : ordersInError == null ? 'mute' : 'ok'} sub="all time" />
+          <StatusTile label="Logged system errors" value={logged != null ? num(logged) : null}
+            state={logged == null ? 'Not available' : logged ? 'Open' : 'None'} tone={logged ? 'warn' : logged == null ? 'mute' : 'ok'} sub="not necessarily customer-facing" />
+        </div>
+        <NeedsAttention a={attention} onGo={go} actions={actions} />
+      </Section>
 
       {!o ? <div className="card"><Empty what="The reporting functions may not be installed." /></div> : (
         <>
-          <div className="grid g3">
-            <Card label="Revenue" value={money(o.revenue_cents)} delta={delta(o.revenue_cents, o.revenue_prior_cents)}
-                  sub={`Paid credit purchases and paid print orders, ${label}. Free beta use is not revenue.`} />
-            <Card label="Paid print orders" value={num(o.prints)} delta={delta(o.prints, o.prints_prior, 'n')} sub={`Orders with a recorded payment, ${label}`} />
-            <Card label="New customers" value={num(o.customers)} delta={delta(o.customers, o.customers_prior, 'n')} sub={`First seen ${label}`} />
-          </div>
-
-          <AiCreation d={d} label={label} />
-
-          <div className="grid g23">
-            <div className="panel">
-              <div className="panelhead"><h2>Visitors and conversion</h2><span className="readonly">{label} · visitors who accepted analytics</span></div>
-              <FunnelBlock o={o} tracked={d.attention?.tracked ?? null} />
+          <Section id="overview.using" title="Are people using LITEN?" summary={<>Visitors <b>{fmt(act?.headline.visitors)}</b> · Sessions <b>{fmt(act?.headline.sessions)}</b> · Pieces saved <b>{fmt(saved)}</b></>}>
+            <div className="grid g3">
+              <Kpi label="Visitors" value={act ? num(act.headline.visitors) : null} missing="Not available" sub={`${label} · each browser once · analytics-consenting visitors only`} />
+              <Kpi label="Sessions" value={act ? num(act.headline.sessions) : null} missing="Not available" sub={act ? `${num(act.headline.page_views)} page views` : undefined} />
+              <Kpi label="Photo uploads" value={uploads?.value != null ? num(uploads.value) : null}
+                missing={uploads?.state === 'unknown' ? 'Unknown' : 'Not tracked'} sub="Visitors who finished uploading a photo" />
+              <Kpi label="AI creation requests" value={requested != null ? num(requested) : null} missing="Not available" sub="Effects requested, every Series. Retries and rejected photos included." />
+              <Kpi label="Pieces saved" value={saved != null ? num(saved) : null} missing="Not available" sub="Finished artwork kept in collections" />
+              <Kpi label="Generation failures" value={genFailed != null ? num(genFailed) : null} missing="Not available" sub="Portraits renders + Gift Shop generations" />
             </div>
-            <div className="panel">
-              <div className="panelhead"><h2>Visitor activity</h2><span className="readonly">{label}</span></div>
-              {!act ? <div className="empty">Live activity is not available yet.</div> : (
-                <>
-                  <div className="g3 grid" style={{ gap: 10 }}>
-                    <div><div className="sublabel" style={{ marginTop: 0 }}>Visitors</div><div className="stat sm">{num(act.headline.visitors)}</div></div>
-                    <div><div className="sublabel" style={{ marginTop: 0 }}>Sessions</div><div className="stat sm">{num(act.headline.sessions)}</div></div>
-                    <div><div className="sublabel" style={{ marginTop: 0 }}>Page views</div><div className="stat sm">{num(act.headline.page_views)}</div></div>
-                  </div>
-                  <DailyBars rows={act.daily.map(x => ({ day: x.day, n: x.sessions }))} />
-                  <div className="sublabel">Sessions per day. Full detail in Marketing.</div>
-                </>
-              )}
+            <div className="grid g3">
+              <Card label="Revenue" value={money(o.revenue_cents)} delta={delta(o.revenue_cents, o.revenue_prior_cents)}
+                    sub={`Paid credit purchases and paid print orders, ${label}. Free beta use is not revenue.`} />
+              <Card label="Paid print orders" value={num(o.prints)} delta={delta(o.prints, o.prints_prior, 'n')} sub={`Orders with a recorded payment, ${label}`} />
+              <Card label="New customers" value={num(o.customers)} delta={delta(o.customers, o.customers_prior, 'n')} sub={`First seen ${label}`} />
             </div>
-          </div>
+          </Section>
+
+          <Section id="overview.dropoff" title="Where are they dropping out?" summary={fun ? <FunnelSummary f={fun} /> : undefined}>
+            <div className="panel"><FunnelViz o={o} tracked={d.attention?.tracked ?? null} /></div>
+            {act && act.daily.length > 0 && (
+              <div className="panel">
+                <div className="panelhead"><h2>Sessions per day</h2><span className="readonly">{label}</span></div>
+                <DailyBars rows={act.daily.map(x => ({ day: x.day, n: x.sessions }))} />
+              </div>
+            )}
+          </Section>
+
+          <Section id="overview.detail" title="AI creation detail" defaultOpen={false} summary={ai ? <>Requests <b>{fmt(requested)}</b> · Saved <b>{fmt(saved)}</b> · Gift ready <b>{num(ai.gift.generations.ready)}</b>/{num(ai.gift.generations.requests)}</> : 'Not available'}>
+            <AiCreation d={d} label={label} />
+          </Section>
         </>
       )}
     </section>
@@ -257,33 +319,38 @@ function DailyBars({ rows }: { rows: Array<{ day: string; n: number }> }) {
   )
 }
 
-function FunnelBlock({ o, tracked }: { o: NonNullable<PanelData['overview']>; tracked: Record<string, string> | null }) {
-  const f = o.funnel
+/** One line for a collapsed funnel: the end-to-end rate only when both ends were recorded and there are enough sessions. */
+function FunnelSummary({ f }: { f: ReturnType<typeof buildFunnel> }) {
+  const first = f.rows[0], last = f.rows[f.rows.length - 1]
+  if (first.value == null) return <>Sessions <b>{first.state === 'not_tracked' ? 'Not tracked' : 'Unknown'}</b></>
+  if (!f.showPct || last.value == null) return <>Sessions <b>{num(first.value)}</b> · rates need 30+ sessions</>
+  return <>Sessions <b>{num(first.value)}</b> → Paid <b>{num(last.value)}</b>{first.value > 0 ? ` (${Math.round((last.value / first.value) * 1000) / 10}%)` : ''}</>
+}
+
+function FunnelViz({ o, tracked }: { o: NonNullable<PanelData['overview']>; tracked: Record<string, string> | null }) {
   const avail = funnelAvailability(tracked)
-  const top = f.visited
-  if (top === 0 && avail('session_start') !== 'tracked') return <Empty what="Sessions appear once visitors accept analytics on the live site." />
-  const showPct = top >= MIN_FOR_PERCENT
+  const f = buildFunnel(o.funnel, avail)
+  if (f.top === 0 && avail('session_start') !== 'tracked') return <Empty what="Sessions appear once visitors accept analytics on the live site." />
   return (
     <>
-      <div>
-        {FUNNEL.map(s => {
-          const val = f[s.key]
-          const a = avail(s.event)
-          const notTracked = a === 'not_tracked'
-          return (
-            <div className={`fstep${notTracked ? ' na' : ''}`} key={s.key}>
-              <span className="n">{s.label}</span>
-              <div className="track"><div className="fill" style={{ width: notTracked || !top ? '0%' : `${Math.max(val ? 1 : 0, (val / top) * 100)}%` }} /></div>
-              <span className="v">
-                {notTracked ? 'Not tracked yet' : <><b>{num(val)}</b>{s.key !== 'visited' && showPct && top ? ` · ${Math.round((val / top) * 1000) / 10}%` : ''}</>}
-              </span>
-            </div>
-          )
-        })}
+      <div className="funnel" role="list">
+        {f.rows.map(r => (
+          <div className={`fstep${r.state !== 'recorded' ? ' na' : ''}`} key={r.key} role="listitem">
+            <span className="n">{r.label}</span>
+            <div className="track" aria-hidden="true"><div className="fill" style={{ width: `${r.widthPct}%` }} /></div>
+            <span className="v">
+              {r.state === 'recorded' ? <b>{num(r.value!)}</b> : <span className="na-text">{r.state === 'not_tracked' ? 'Not tracked' : 'Unknown'}</span>}
+            </span>
+            <span className="step">
+              {r.stepPct != null ? <><b>{r.stepPct}%</b> of {r.fromLabel!.toLowerCase()}{r.lost ? <span className="lost"> · {num(r.lost)} dropped</span> : null}</> : null}
+            </span>
+          </div>
+        ))}
       </div>
       <Note>
-        Only visitors who accepted analytics are counted, so these are floors, not totals. A step marked &ldquo;Not tracked yet&rdquo; has never been
-        recorded, which is different from zero.{!showPct && ` Percentages appear once there are at least ${MIN_FOR_PERCENT} sessions.`}
+        Only visitors who accepted analytics are counted, so these are floors, not totals. &ldquo;Not tracked&rdquo; means that step has never been
+        recorded, which is different from zero, so no rate is calculated for it. A rate compares a step with the nearest earlier step that
+        was recorded{!f.showPct && ', and appears once there are at least 30 sessions'}.
       </Note>
     </>
   )
@@ -333,72 +400,89 @@ export { Engine as EngineTab }
 
 function Engine({ d }: { d: PanelData }) {
   const e = d.engine
-  if (!e) return <Empty what="" />
-  const out = e.outcomes
-  const finishMax = Math.max(...e.by_finish.map(f => f.crafted), 1)
+  const ai = d.aiOps
+  const aiSummary = ai
+    ? <>Requests <b>{num(ai.crafts.reduce((s, c) => s + c.requested, 0))}</b> · Pieces saved <b>{num(ai.delivered.reduce((s, c) => s + c.pieces, 0))}</b> · Failed <b>{num(ai.portraits_qa.reduce((n, r) => n + r.failed + r.errored + r.stuck, 0) + ai.gift.generations.failed)}</b></>
+    : 'Not available'
+  const out = e?.outcomes
+  const finishMax = Math.max(...(e?.by_finish.map(f => f.crafted) ?? []), 1)
 
   return (
     <section>
-      <PageHead title="Portraits render log" sub="Per-render detail for the Portraits Series: the only Series that records pass/fail and cost per render" />
-      <div className="grid g4">
-        <Card label="Renders" value={num(e.renders_all_time)} sub="all time" />
-        <Card label="First-pass rate" value={pct(e.first_pass_pct)} sub="accepted without a retry" />
-        <Card label="Cost per render" value={e.cost_per_render != null ? `$${e.cost_per_render}` : '—'}
-              sub={`$${e.cost_per_passed ?? '—'} per passed render`} />
-        <Card label="Kept pieces" value={num(e.kept_pieces)}
-              sub={`${num(e.renders_all_time)} renders · ${num(e.attributed)} attributed`} />
-      </div>
+      <PageHead title="Engine" sub="AI operations, and per-render detail for Portraits" />
 
-      <div className="grid g2">
-        <div className="panel">
-          <div className="panelhead"><h2>Finishes crafted</h2><span className="readonly">Last {e.days} days</span></div>
-          {e.by_finish.length === 0 ? <Empty what="" /> : (
-            <div>{e.by_finish.slice(0, 8).map(f => <Bar key={f.finish} label={f.finish} value={f.crafted} max={finishMax} />)}</div>
-          )}
-        </div>
+      <Section id="engine.ops" title="AI operations" summary={aiSummary}>
+        <AiOpsSection o={d.aiOps} state={d.sections?.aiOps} />
+      </Section>
 
-        <div className="panel">
-          <div className="panelhead"><h2>Where renders end</h2><span className="readonly">All renders recorded</span></div>
-          <Outcomes parts={[
-            { label: 'Passed', value: out.passed, cls: 'seg-ok' }, { label: 'Failed', value: out.failed, cls: 'seg-bad' },
-            { label: 'Photo turned away', value: out.rejected, cls: 'seg-warn' }, { label: 'Sent to another Series', value: out.redirected, cls: 'seg-mute' },
-          ]} />
-          {out.redirected > 0 && (
-            <Note>
-              {out.redirected} {out.redirected === 1 ? 'photograph belonged' : 'photographs belonged'} in
-              another room. Worth knowing which one.
-            </Note>
-          )}
-        </div>
-      </div>
+      {!e || !out ? <Section id="engine.log.empty" title="Portraits render log"><Empty what="" /></Section> : (
+        <>
+          <Section id="engine.log" title="Portraits render log"
+            summary={<>Renders <b>{num(e.renders_all_time)}</b> · First pass <b>{pct(e.first_pass_pct)}</b> · Cost per render <b>{e.cost_per_render != null ? `$${e.cost_per_render}` : '—'}</b></>}>
+            <div className="pagehead"><span className="sub">Per-render detail for the Portraits Series: the only Series that records pass/fail and cost per render</span></div>
+            <div className="grid g4">
+              <Card label="Renders" value={num(e.renders_all_time)} sub="all time" />
+              <Card label="First-pass rate" value={pct(e.first_pass_pct)} sub="accepted without a retry" />
+              <Card label="Cost per render" value={e.cost_per_render != null ? `$${e.cost_per_render}` : '—'}
+                    sub={`$${e.cost_per_passed ?? '—'} per passed render`} />
+              <Card label="Kept pieces" value={num(e.kept_pieces)}
+                    sub={`${num(e.renders_all_time)} renders · ${num(e.attributed)} attributed`} />
+            </div>
 
-      <div className="panel">
-        <div className="panelhead"><h2>Cost and quality by finish</h2><span className="readonly">Last {e.days} days</span></div>
-        {e.by_finish.length === 0 ? <Empty what="" /> : (
-          <div className="tablewrap"><table>
-            <thead><tr>
-              <th>Finish</th><th className="num">Crafted</th><th className="num">First pass</th>
-              <th className="num">Avg attempts</th><th className="num">Likeness</th><th className="num">Cost each</th>
-            </tr></thead>
-            <tbody>
-              {e.by_finish.map(f => (
-                <tr key={f.finish}>
-                  <td>{f.finish}</td>
-                  <td className="num">{num(f.crafted)}</td>
-                  <td className="num">{pct(f.first_pct)}</td>
-                  <td className="num">{f.avg_attempts ?? '—'}</td>
-                  <td className="num">{f.likeness ?? '—'}</td>
-                  <td className="num">{f.cost_each != null ? `$${f.cost_each}` : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-        )}
-        <Note>
-          First pass: accepted on the first attempt. Likeness: the quality score out of 10. Costs are the generator&apos;s per-call estimates, not invoices.
-          This panel&apos;s counts cover Portraits only.
-        </Note>
-      </div>
+            <div className="grid g2">
+              <div className="panel">
+                <div className="panelhead"><h2>Finishes crafted</h2><span className="readonly">Last {e.days} days</span></div>
+                {e.by_finish.length === 0 ? <Empty what="" /> : (
+                  <div>{e.by_finish.slice(0, 8).map(f => <Bar key={f.finish} label={f.finish} value={f.crafted} max={finishMax} />)}</div>
+                )}
+              </div>
+
+              <div className="panel">
+                <div className="panelhead"><h2>Where renders end</h2><span className="readonly">All renders recorded</span></div>
+                <Outcomes parts={[
+                  { label: 'Passed', value: out.passed, cls: 'seg-ok' }, { label: 'Failed', value: out.failed, cls: 'seg-bad' },
+                  { label: 'Photo turned away', value: out.rejected, cls: 'seg-warn' }, { label: 'Sent to another Series', value: out.redirected, cls: 'seg-mute' },
+                ]} />
+                {out.redirected > 0 && (
+                  <Note>
+                    {out.redirected} {out.redirected === 1 ? 'photograph belonged' : 'photographs belonged'} in
+                    another room. Worth knowing which one.
+                  </Note>
+                )}
+              </div>
+            </div>
+          </Section>
+
+          <Section id="engine.cost" title="Cost and quality by finish" summary={`Last ${e.days} days`}>
+            <div className="panel">
+              {e.by_finish.length === 0 ? <Empty what="" /> : (
+                <div className="tablewrap"><table>
+                  <thead><tr>
+                    <th>Finish</th><th className="num">Crafted</th><th className="num">First pass</th>
+                    <th className="num">Avg attempts</th><th className="num">Likeness</th><th className="num">Cost each</th>
+                  </tr></thead>
+                  <tbody>
+                    {e.by_finish.map(f => (
+                      <tr key={f.finish}>
+                        <td>{f.finish}</td>
+                        <td className="num">{num(f.crafted)}</td>
+                        <td className="num">{pct(f.first_pct)}</td>
+                        <td className="num">{f.avg_attempts ?? '—'}</td>
+                        <td className="num">{f.likeness ?? '—'}</td>
+                        <td className="num">{f.cost_each != null ? `$${f.cost_each}` : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></div>
+              )}
+              <Note>
+                First pass: accepted on the first attempt. Likeness: the quality score out of 10. Costs are the generator&apos;s per-call estimates, not invoices.
+                This panel&apos;s counts cover Portraits only.
+              </Note>
+            </div>
+          </Section>
+        </>
+      )}
     </section>
   )
 }
@@ -407,45 +491,69 @@ function Engine({ d }: { d: PanelData }) {
 
 function Marketing({ d }: { d: PanelData }) {
   const m = d.marketing
-  if (!m) return <Empty what="" />
-  const h = m.headline
-  const noData = h.visits === 0
+  const a = d.activity
+  const h = m?.headline
+  const noData = !m || h!.visits === 0
+  const maxVisits = Math.max(...(m?.sources.map(s => s.visits) ?? []), 1)
 
   return (
     <section>
-      <PageHead title="Traffic and sources" sub="Where visitors came from and what they opened" />
-      <div className="grid g4">
-        <Card label="Visits" value={num(h.visits)} sub={`sessions · ${num(h.people)} distinct visitors`} />
-        <Card label="Series opened" value={num(h.series_views)} />
-        <Card label="Print Shop opened" value={num(h.printshop)}
-              sub={`${num(h.print_checkout)} reached checkout`} />
-        <Card label="Print intent" value={h.printshop ? `${Math.round(100 * h.print_checkout / h.printshop)}%` : '—'}
-              sub="opened → checkout" />
-      </div>
+      <PageHead title="Traffic and sources" sub="Where visitors came from, what they opened, and where they drop out" />
 
-      {noData ? (
-        <div className="panel"><Empty what="Visits appear once visitors accept analytics on the live site." /></div>
-      ) : (
-        <>
-          <div className="grid g2">
+      {!m || !h ? <Empty what="" /> : (
+        <Section id="marketing.glance" title="Traffic at a glance" summary={<>Visits <b>{num(h.visits)}</b> · Visitors <b>{num(h.people)}</b></>}>
+          <div className="grid g4">
+            <Card label="Visits" value={num(h.visits)} sub={`sessions · ${num(h.people)} distinct visitors`} />
+            <Card label="Series opened" value={num(h.series_views)} />
+            <Card label="Print Shop opened" value={num(h.printshop)}
+                  sub={`${num(h.print_checkout)} reached checkout`} />
+            <Card label="Print intent" value={h.printshop ? `${Math.round(100 * h.print_checkout / h.printshop)}%` : '—'}
+                  sub="opened → checkout" />
+          </div>
+        </Section>
+      )}
+
+      {d.overview && (
+        <Section id="marketing.funnel" title="Where are they dropping out?" summary={<FunnelSummary f={buildFunnel(d.overview.funnel, funnelAvailability(d.attention?.tracked ?? null))} />}>
+          <div className="panel"><FunnelViz o={d.overview} tracked={d.attention?.tracked ?? null} /></div>
+        </Section>
+      )}
+
+      {m && (
+        <Section id="marketing.sources" title="Where visitors come from" summary={noData ? 'No visits yet' : <>Top source <b>{m.sources[0]?.source ?? '—'}</b></>}>
+          {noData ? (
+            <div className="panel"><Empty what="Visits appear once visitors accept analytics on the live site." /></div>
+          ) : (
             <div className="panel">
-              <div className="panelhead"><h2>Where they came from</h2></div>
-              <div className="tablewrap"><table>
-                <thead><tr><th>Source</th><th className="num">Visits</th><th className="num">Paid</th><th className="num">Rate</th></tr></thead>
-                <tbody>
-                  {m.sources.map(s => (
-                    <tr key={s.source}>
-                      <td>{s.source}</td>
-                      <td className="num">{num(s.visits)}</td>
-                      <td className="num">{num(s.paid)}</td>
-                      <td className="num">{s.visits >= 20 ? `${Math.round(1000 * s.paid / s.visits) / 10}%` : <span title="Too few visits for a rate">—</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
-              <div className="sublabel">A rate is shown only from 20 visits, so a single visit never reads as 100%.</div>
+              <div className="srcs" role="list">
+                {m.sources.map(s => (
+                  <div className="src" key={s.source} role="listitem">
+                    <span className="n" title={s.source}>{s.source}</span>
+                    <div className="track" aria-hidden="true"><div className="fill" style={{ width: `${Math.max(2, (s.visits / maxVisits) * 100)}%` }} /></div>
+                    <span className="v"><b>{num(s.visits)}</b> visits</span>
+                    <span className="p">{num(s.paid)} paid{s.visits >= 20 ? ` · ${Math.round(1000 * s.paid / s.visits) / 10}%` : ''}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="sublabel">A conversion rate is shown only from 20 visits, so a single visit never reads as 100%.</div>
             </div>
+          )}
+        </Section>
+      )}
 
+      <Section id="marketing.activity" title="Live activity" defaultOpen={false}
+        summary={a ? <>Visitors <b>{num(a.headline.visitors)}</b> · Sessions <b>{num(a.headline.sessions)}</b> · Active now <b>{num(a.headline.active_now)}</b></> : 'Not available'}>
+        <ActivitySection a={d.activity} state={d.sections?.activity} />
+      </Section>
+
+      <Section id="marketing.journeys" title="Visitor journeys" defaultOpen={false} summary="How visitors move through the site">
+        <JourneyExplorer />
+      </Section>
+
+      {m && !noData && (
+        <Section id="marketing.details" title="Campaigns, rooms and pages" defaultOpen={false}
+          summary={<>{m.campaigns.length} {m.campaigns.length === 1 ? 'campaign' : 'campaigns'} · {m.rooms.length} rooms · {m.pages.length} pages</>}>
+          <div className="grid g2">
             <div className="panel">
               <div className="panelhead"><h2>By campaign</h2></div>
               {m.campaigns.length === 0 ? (
@@ -464,23 +572,20 @@ function Marketing({ d }: { d: PanelData }) {
                 </table></div>
               )}
             </div>
-          </div>
-
-          <div className="grid g2">
             <div className="panel">
               <div className="panelhead"><h2>Rooms entered</h2></div>
               {m.rooms.length === 0 ? <Empty what="" /> : (
                 <div>{m.rooms.map(r => <Bar key={r.room} label={r.room} value={r.n} max={Math.max(...m.rooms.map(x => x.n), 1)} />)}</div>
               )}
             </div>
-            <div className="panel">
-              <div className="panelhead"><h2>Pages opened</h2></div>
-              {m.pages.length === 0 ? <Empty what="" /> : (
-                <div>{m.pages.map(p => <Bar key={p.target} label={p.target} value={p.n} max={Math.max(...m.pages.map(x => x.n), 1)} gold />)}</div>
-              )}
-            </div>
           </div>
-        </>
+          <div className="panel">
+            <div className="panelhead"><h2>Pages opened</h2></div>
+            {m.pages.length === 0 ? <Empty what="" /> : (
+              <div>{m.pages.map(p => <Bar key={p.target} label={p.target} value={p.n} max={Math.max(...m.pages.map(x => x.n), 1)} gold />)}</div>
+            )}
+          </div>
+        </Section>
       )}
     </section>
   )
@@ -526,8 +631,9 @@ function Customers({ d, attention, focus }: { d: PanelData; attention: Attention
         <Card label="Credits held" value={num(c.credits_held)} sub="bought, not yet used. A balance, not a problem." />
       </div>
 
+      <Section id="customers.everyone" title="Everyone" summary={<>{num(rows.length)} of {num(people.length)} shown · <b>{issuesBy.size}</b> with an open issue</>}>
       <div className="panel">
-        <div className="panelhead"><h2>Everyone</h2><span className="readonly">{num(rows.length)} of {num(people.length)} shown · most recent 200</span></div>
+        <div className="panelhead"><span className="readonly" style={{ marginLeft: 0 }}>{num(rows.length)} of {num(people.length)} shown · most recent 200</span></div>
         <div className="toolbar" style={{ marginBottom: 14 }}>
           <input className="field" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by email or account" aria-label="Search customers" />
           {([['all', 'Everyone'], ['crafted_only', 'Crafted, never bought'], ['repeat', 'Repeat buyers'], ['issues', 'With an open issue']] as Array<[CustFilter, string]>).map(([id, l]) => (
@@ -590,6 +696,7 @@ function Customers({ d, attention, focus }: { d: PanelData; attention: Attention
           </table></div>
         )}
       </div>
+      </Section>
     </section>
   )
 }
@@ -598,17 +705,83 @@ function FragmentRow({ children }: { children: React.ReactNode }) { return <>{ch
 
 /* ══════════ FULFILMENT ══════════ */
 
+const orderTime = new Intl.DateTimeFormat('en-GB', { timeZone: ADMIN_TZ, hour: '2-digit', minute: '2-digit' })
+const orderStatusPill = (s: string) => (s === 'error' ? 'p-bad' : s === 'delivered' || s === 'shipped' ? 'p-ok' : s === 'cancelled' ? 'p-mute' : 'p-warn')
+
+type OrderRow = NonNullable<PanelData['fulfilment']>['recent'][number]
+
+/** A group header (month, week or day): click to open or close it; counts, paid total and exceptions stay visible when closed. */
+function GroupHead({ level, label, count, paidCents, exceptions, open, onToggle }: {
+  level: 'm' | 'w' | 'd'; label: string; count: number; paidCents: number | null; exceptions: number; open: boolean; onToggle: () => void
+}) {
+  return (
+    <button type="button" className={`og-h og-${level}`} aria-expanded={open} onClick={onToggle}>
+      <svg className="sec-chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <span className="og-t">{label}</span>
+      <span className="og-m">
+        <span>{num(count)} {count === 1 ? 'order' : 'orders'}</span>
+        {paidCents != null && <span>{money(paidCents)}</span>}
+        {exceptions > 0 && <span className="pill p-bad">{num(exceptions)} need action</span>}
+      </span>
+    </button>
+  )
+}
+
 function Fulfilment({ d, attention, focus }: { d: PanelData; attention: Attention; focus: Focus }) {
   const f = d.fulfilment
-  if (!f) return <Empty what="" />
-  const status = (s: string) =>
-    s === 'error' ? 'p-bad'
-    : s === 'delivered' || s === 'shipped' ? 'p-ok'
-    : s === 'cancelled' ? 'p-mute' : 'p-warn'
-  const sevByOrder = new Map(attention.incidents.filter(i => i.key.startsWith('order:')).map(i => [i.key.slice(6), i]))
+  const [filter, setFilter] = useState<OrderFilter>('all')
+  const [q, setQ] = useState('')
+  const [chosen, setChosen] = useState<Record<string, boolean>>({})       // an explicit open/close choice, by group key
+
+  const sevByOrder = useMemo(() => new Map<string, Severityish>(attention.incidents.filter(i => i.key.startsWith('order:')).map(i => [i.key.slice(6), i.severity])), [attention.incidents])
+  const incByOrder = useMemo(() => new Map(attention.incidents.filter(i => i.key.startsWith('order:')).map(i => [i.key.slice(6), i])), [attention.incidents])
+  const orders = f?.recent ?? []
+  const grouped = useMemo(() => groupOrders(orders, { filter, query: q, incidentSeverity: sevByOrder }), [orders, filter, q, sevByOrder])
+  const searching = filter !== 'all' || q.trim() !== ''
+  const defaults = useMemo(() => defaultExpanded(grouped.months, searching), [grouped.months, searching])
+  const isOpen = (key: string) => (key in chosen ? chosen[key] : defaults.has(key))
+  const flip = (key: string) => setChosen(c => ({ ...c, [key]: !isOpen(key) }))
+  const setEvery = (open: boolean) => {
+    const next: Record<string, boolean> = {}
+    for (const m of grouped.months) { next[`m:${m.key}`] = open; for (const w of m.weeks) { next[`w:${w.key}`] = open; for (const dd of w.days) next[`d:${dd.key}`] = open } }
+    setChosen(next)
+  }
+
+  // A link to one order (from Needs attention): clear any filter that would hide it, and open the month, week and day it is in.
   const target = focus?.tab === 'fulfilment' ? focus.focus : undefined
+  useEffect(() => {
+    if (!target?.startsWith('order-')) return
+    const id = target.slice(6)
+    const hit = orders.find(o => o.id === id)
+    if (!hit) return
+    setFilter('all'); setQ('')
+    const g = groupOrders(orders, { filter: 'all', query: '', incidentSeverity: sevByOrder })
+    const next: Record<string, boolean> = {}
+    for (const m of g.months) for (const w of m.weeks) for (const dd of w.days) if (dd.orders.some(o => o.id === id)) { next[`m:${m.key}`] = true; next[`w:${w.key}`] = true; next[`d:${dd.key}`] = true }
+    setChosen(c => ({ ...c, ...next }))
+  }, [target])       // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!f) return <Empty what="" />
   const missing = target?.startsWith('order-') && !f.recent.some(o => `order-${o.id}` === target)
     ? attention.incidents.find(i => `order-${i.key.slice(6)}` === target) : undefined
+  const exceptionsAll = orders.filter(o => matchesFilter(o, 'needs_action', sevByOrder)).length
+  const limit = f.listLimit
+
+  const orderRow = (o: OrderRow) => {
+    const inc = incByOrder.get(o.id)
+    return (
+      <div key={o.id} id={`order-${o.id}`} className={`ord${target === `order-${o.id}` ? ' focus' : ''}`}>
+        <span className="mono c-id">{(o.prodigi_order_id || o.id).slice(0, 10)}…</span>
+        <span className="c-time">{Number.isFinite(Date.parse(o.created_at)) ? orderTime.format(new Date(o.created_at)) : '—'}</span>
+        <span className="c-cust">{o.customer_email}</span>
+        <span className="num c-total">{money(o.retail_total_cents)}</span>
+        <span className="c-status"><span className={`pill ${orderStatusPill(o.status)}`}>{o.status.replace('_', ' ')}</span>{inc && <> <SeverityPill s={inc.severity} /></>}</span>
+        <span className="c-act">{o.tracking_url
+          ? <a className="btn ghost small" href={o.tracking_url} target="_blank" rel="noreferrer">Track</a>
+          : o.error_message ? <span className="err">{o.error_message.slice(0, 60)}</span> : null}</span>
+      </div>
+    )
+  }
 
   return (
     <section>
@@ -622,45 +795,72 @@ function Fulfilment({ d, attention, focus }: { d: PanelData; attention: Attentio
       </div>
 
       {missing && (
-        <div className="banner warn"><div><b>That order is not among the 40 most recent shown below.</b> {missing.title} · {missing.customer ?? 'unknown customer'} · order {missing.refs[0]?.value}.</div></div>
+        <div className="banner warn"><div><b>That order is not among the {orders.length} most recent shown below.</b> {missing.title} · {missing.customer ?? 'unknown customer'} · order {missing.refs[0]?.value}.</div></div>
       )}
 
-      <div className="panel">
-        <div className="panelhead"><h2>Orders</h2><span className="readonly">Latest 40</span></div>
-        {f.recent.length === 0 ? <div className="empty">No print orders yet.</div> : (
-          <div className="tablewrap"><table>
-            <thead><tr>
-              <th>Order</th><th>Placed</th><th>Customer</th>
-              <th className="num">Total</th><th>Status</th><th></th>
-            </tr></thead>
-            <tbody>
-              {f.recent.map(o => {
-                const inc = sevByOrder.get(o.id)
+      <Section id="fulfilment.orders" title="Orders" summary={<><b>{num(orders.length)}</b> listed · <b>{num(exceptionsAll)}</b> need action</>}>
+        <div className="panel">
+          <div className="toolbar" style={{ marginBottom: 12 }}>
+            <input className="field" type="search" value={q} onChange={e => { setQ(e.target.value); setChosen({}) }} placeholder="Search by customer, order or status" aria-label="Search orders" />
+            {ORDER_FILTERS.map(([id, l]) => {
+              const n = orders.filter(o => matchesFilter(o, id, sevByOrder)).length
+              return <button key={id} type="button" className="chip" aria-pressed={filter === id} onClick={() => { setFilter(id); setChosen({}) }}>{l} <span className="chip-n">{n}</span></button>
+            })}
+            <span className="og-ctl">
+              <button type="button" className="btn ghost small" onClick={() => setEvery(true)}>Expand periods</button>
+              <button type="button" className="btn ghost small" onClick={() => setEvery(false)}>Collapse periods</button>
+            </span>
+          </div>
+
+          {orders.length === 0 ? <div className="empty">No print orders yet.</div>
+            : grouped.matched === 0 ? <div className="empty">No orders match{searching ? ' this filter or search' : ''}.</div> : (
+            <div className="og" role="tree" aria-label="Orders by month, week and day">
+              <div className="ord-h" aria-hidden="true"><span>Order</span><span>Time</span><span>Customer</span><span className="num">Total</span><span>Status</span><span /></div>
+              {grouped.months.map(m => {
+                const mo = isOpen(`m:${m.key}`)
                 return (
-                  <tr key={o.id} id={`order-${o.id}`} className={target === `order-${o.id}` ? 'focus' : undefined}>
-                    <td className="mono">{(o.prodigi_order_id || o.id).slice(0, 10)}…</td>
-                    <td>{new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
-                    <td>{o.customer_email}</td>
-                    <td className="num">{money(o.retail_total_cents)}</td>
-                    <td><span className={`pill ${status(o.status)}`}>{o.status.replace('_', ' ')}</span>{inc && <> <SeverityPill s={inc.severity} /></>}</td>
-                    <td>{o.tracking_url
-                      ? <a className="btn ghost small" href={o.tracking_url} target="_blank" rel="noreferrer">Track</a>
-                      : o.error_message ? <span className="err">{o.error_message.slice(0, 60)}</span> : null}</td>
-                  </tr>
+                  <div className="og-g" key={m.key}>
+                    <GroupHead level="m" label={m.label} count={m.count} paidCents={m.paidCents} exceptions={m.exceptions} open={mo} onToggle={() => flip(`m:${m.key}`)} />
+                    {mo && m.weeks.map(w => {
+                      const wo = isOpen(`w:${w.key}`)
+                      return (
+                        <div className="og-g" key={w.key}>
+                          <GroupHead level="w" label={w.label} count={w.count} paidCents={w.paidCents} exceptions={w.exceptions} open={wo} onToggle={() => flip(`w:${w.key}`)} />
+                          {wo && w.days.map(day => {
+                            const dopen = isOpen(`d:${day.key}`)
+                            return (
+                              <div className="og-g" key={day.key}>
+                                <GroupHead level="d" label={day.label} count={day.count} paidCents={day.paidCents} exceptions={day.exceptions} open={dopen} onToggle={() => flip(`d:${day.key}`)} />
+                                {dopen && day.orders.map(orderRow)}
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )
+                    })}
+                  </div>
                 )
               })}
-            </tbody>
-          </table></div>
-        )}
-        {f.in_error > 0 && (
+              {grouped.undated.length > 0 && (
+                <div className="og-g">
+                  <div className="og-h og-m static"><span className="og-t">Date not recorded</span><span className="og-m"><span>{grouped.undated.length} orders</span></span></div>
+                  {grouped.undated.map(orderRow)}
+                </div>
+              )}
+            </div>
+          )}
           <Note>
-            {f.in_error} {f.in_error === 1 ? 'order has' : 'orders have'} status error. Whether the customer was charged is
-            confirmed in <b>Needs attention</b> on Overview, which checks the payment record. This table shows status only.
+            Dates are in {ADMIN_TZ_LABEL}. {limit ? `Showing the latest ${num(orders.length)} orders${orders.length >= limit ? `; older orders are not listed here, but ${num(f.orders)} exist in total` : ''}.` : `Showing the latest ${num(orders.length)} orders (the wider list could not be read).`}
+            {grouped.moneyKnown ? ' Money is the retail total of paid, non-cancelled orders.' : ' Totals are not shown because this list does not say which orders were paid.'}
+            {f.in_error > 0 && <> {f.in_error} {f.in_error === 1 ? 'order has' : 'orders have'} status error. Whether the customer was charged is
+              confirmed in <b>Needs attention</b> on Overview, which checks the payment record. This list shows status only.</>}
           </Note>
-        )}
-      </div>
+        </div>
+      </Section>
 
-      <PrintAssets />
+      <Section id="fulfilment.artwork" title="Print artwork preparation" summary="Held artwork, upscale settings, recent files">
+        <PrintAssets />
+      </Section>
     </section>
   )
 }
@@ -695,8 +895,9 @@ function Health({ d, attention, go, focus }: { d: PanelData; attention: Attentio
         <Card label="Open incidents" value={num(h.open_incidents)} sub="logged system errors" />
       </div>
 
+      <Section id="health.hours" title="Craft time through the day" summary={<>Median <b>{secs(h.median_ms)}</b> · Slowest 1 in 20 <b>{secs(h.p95_ms)}</b></>}>
       <div className="panel">
-        <div className="panelhead"><h2>Craft time through the day</h2><span className="readonly">Hour, UTC · Portraits renders</span></div>
+        <div className="panelhead"><span className="readonly" style={{ marginLeft: 0 }}>Hour, UTC · Portraits renders</span></div>
         {h.hourly.length === 0 ? <Empty what="" /> : (
           <div className="hours">
             {h.hourly.map(x => (
@@ -708,9 +909,11 @@ function Health({ d, attention, go, focus }: { d: PanelData; attention: Attentio
           </div>
         )}
       </div>
+      </Section>
 
+      <Section id="health.incidents" title="Open incidents" tone={h.incidents.length ? 'warn' : undefined} summary={<><b>{num(h.open_incidents)}</b> open · {num(h.incidents.length)} listed</>}>
       <div className="panel">
-        <div className="panelhead"><h2>Open incidents</h2><span className="readonly">{num(h.incidents.length)} shown</span></div>
+        <div className="panelhead"><span className="readonly" style={{ marginLeft: 0 }}>{num(h.incidents.length)} shown</span></div>
         {h.incidents.length === 0 ? (
           <div className="empty good">Nothing has failed. Logged incidents appear here.</div>
         ) : shown.map(i => {
@@ -741,6 +944,7 @@ function Health({ d, attention, go, focus }: { d: PanelData; attention: Attentio
           paying customer is verifiably affected.
         </Note>
       </div>
+      </Section>
     </section>
   )
 }
@@ -826,6 +1030,7 @@ function Controls({ d, adminEnv, env }: { d: PanelData; adminEnv?: AdminEnvInfo;
       <div className="grid g2">
         <div className="stack">
           <div className="pagehead"><h2 style={{ fontSize: 15 }}>Operational controls</h2><span className="sub">Changes apply to live traffic</span></div>
+          <Section id="controls.qa" title="Quality checks" summary={rows.map(r => <span key={r.series} className={`pill ${r.qa_enabled ? 'p-ok' : 'p-warn'}`}>{r.series} {r.qa_enabled ? 'on' : 'off'}</span>)}>
           {rows.map(r => (
             <div className="panel" key={r.series}>
               <div className="panelhead">
@@ -875,12 +1080,14 @@ function Controls({ d, adminEnv, env }: { d: PanelData; adminEnv?: AdminEnvInfo;
               </div>
             </div>
           ))}
+          </Section>
         </div>
 
         <div className="stack">
           <div className="pagehead"><h2 style={{ fontSize: 15 }}>Fulfilment access</h2><span className="sub">Changes apply to live traffic</span></div>
+          <Section id="controls.lab" title="Send to lab" summary={<><b>{flags.filter(f => f.fulfilment).length}</b> of {flags.length} accounts on</>}>
           <div className="panel">
-            <div className="panelhead"><h2>Send to lab</h2></div>
+            <div className="panelhead"><span className="readonly" style={{ marginLeft: 0 }}>Live</span></div>
             <div className="desc">
               Prints only reach the lab for accounts switched on here.
               Environment is <code>{'PRODIGI_ENV'}</code>, changed in Vercel, not from this panel.
@@ -906,10 +1113,12 @@ function Controls({ d, adminEnv, env }: { d: PanelData; adminEnv?: AdminEnvInfo;
             )}
             {flagMsg && <div className={`status ${flagMsg.kind}`} role="status" style={{ marginTop: 12 }}>{flagMsg.text}</div>}
           </div>
+          </Section>
 
           <div className="pagehead"><h2 style={{ fontSize: 15 }}>Information</h2><span className="sub">Read only</span></div>
+          <Section id="controls.env" title="Environment and security" summary={`Prodigi ${env}${adminEnv ? ` · ${adminEnv.env}` : ''}`}>
           <div className="panel">
-            <div className="panelhead"><h2>Environment and security</h2><span className="readonly">Read only</span></div>
+            <div className="panelhead"><span className="readonly" style={{ marginLeft: 0 }}>Read only</span></div>
             <dl className="kv">
               <dt>Print provider</dt><dd>Prodigi {env}</dd>
               {adminEnv && <><dt>Admin environment</dt><dd>{adminEnv.env}</dd>
@@ -918,9 +1127,11 @@ function Controls({ d, adminEnv, env }: { d: PanelData; adminEnv?: AdminEnvInfo;
                 <dt>Secure sessions</dt><dd>{adminEnv.sessions === 'active' ? 'On' : adminEnv.sessions === 'flag_on_migration_missing' ? 'Not active (migration 063 missing)' : 'Off'}</dd></>}
             </dl>
           </div>
+          </Section>
 
+          <Section id="controls.prompts" title="Prompts" summary={`${c.prompts.length} active · read only`}>
           <div className="panel">
-            <div className="panelhead"><h2>Prompts</h2><span className="readonly">Read only</span></div>
+            <div className="panelhead"><span className="readonly" style={{ marginLeft: 0 }}>Read only</span></div>
             <div className="desc">
               Shown so you can confirm what is running. Changing a prompt happens
               in the engine, never here.
@@ -940,6 +1151,7 @@ function Controls({ d, adminEnv, env }: { d: PanelData; adminEnv?: AdminEnvInfo;
               </table></div>
             )}
           </div>
+          </Section>
         </div>
       </div>
     </section>

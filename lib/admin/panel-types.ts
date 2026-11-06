@@ -76,7 +76,11 @@ export type Fulfilment = {
     retail_total_cents: number; prodigi_order_id: string | null
     tracking_url: string | null; error_message: string | null
     items: unknown
+    /** Present when the list was read directly (see getFulfilment); absent in the original 40-row RPC answer. */
+    paid_at?: string | null; placed_at?: string | null; shipped_at?: string | null
   }>
+  /** Set when `recent` was read wider than the RPC's 40. */
+  listLimit?: number
 }
 
 export type Health = {
@@ -181,10 +185,21 @@ export type AttentionEvidence = {
   tracked: Record<string, string>
 }
 
-// ── Incident acknowledgements (migration 070) ──
-export type AckReason = 'test' | 'resolved' | 'known'
-export const ACK_REASONS: Record<AckReason, string> = { test: 'Test or sample data', resolved: 'Already resolved', known: 'Known issue, being handled' }
-export type AckRow = { id: string; incident_key: string; reason: AckReason; note: string | null; status_at_ack: string; created_at: string }
+// ── Incident workflow (migration 070; 'urgent' and 'archived' need 071) ──
+// Workflow status is SEPARATE from severity. It never changes an order, payment or fulfilment record.
+export type AckReason = 'urgent' | 'known' | 'test' | 'resolved' | 'archived'
+export const ACK_REASONS: Record<AckReason, string> = {
+  urgent: 'Urgent', known: 'Known issue, being handled', test: 'Testing / sample data', resolved: 'Resolved', archived: 'Archived',
+}
+/** Where each status puts the incident: urgent stays in the active queue; archived goes to history; the rest are acknowledged. */
+export const ACK_BUCKET: Record<AckReason, 'active' | 'acknowledged' | 'archived'> = {
+  urgent: 'active', known: 'acknowledged', test: 'acknowledged', resolved: 'acknowledged', archived: 'archived',
+}
+export type AckRow = {
+  id: string; incident_key: string; reason: AckReason; note: string | null; status_at_ack: string; created_at: string
+  /** Set when the row was replaced or restored. Revoked rows are the history; the row without it is the current one. */
+  revoked_at?: string | null
+}
 
 /** Everything the panel renders, in one object. */
 export type PanelData = {

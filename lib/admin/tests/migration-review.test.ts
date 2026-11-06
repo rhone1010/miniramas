@@ -11,6 +11,8 @@ const code = (f: string) => text(f).replace(/--[^\n]*/g, '')
 const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql', '067_gift_schema_tolerance.sql', '068_admin_attention.sql']
 /** 070 is the one migration here that creates a table (so it is reviewed separately from the function-only five above). */
 const ACKS = '070_admin_incident_acks.sql'
+/** 071 widens the workflow statuses of the 070 table; it changes one constraint and nothing else. */
+const WORKFLOW = '071_admin_incident_workflow.sql'
 
 /** table -> columns, from every create table and every "add column" in the repo's migrations. */
 function columns(): Map<string, Set<string>> {
@@ -78,8 +80,8 @@ describe('migration review: schema changes, collisions, numbering', () => {
     const numbered = all.filter(f => /^\d{3}_/.test(f))
     const above = numbered.filter(f => Number(f.slice(0, 3)) >= 63).map(f => f.slice(0, 3))
     // 069 belongs to the beta studio branch (not ours, not applied by us); 070 (acknowledgements) deliberately follows it.
-    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual([...OURS, '069_beta_studio_portfolios.sql', ACKS])
-    expect(above).toEqual(['063', '064', '065', '066', '067', '068', '069', '070'])
+    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual([...OURS, '069_beta_studio_portfolios.sql', ACKS, WORKFLOW])
+    expect(above).toEqual(['063', '064', '065', '066', '067', '068', '069', '070', '071'])
   })
   it('no migration outside these five defines any function they create, except panel_marketing, which 066 deliberately replaces', () => {
     const created = new Set<string>()
@@ -152,5 +154,28 @@ describe('migration review: 070 incident acknowledgements', () => {
   })
   it('the columns the code reads and writes exist in it', () => {
     for (const col of ['incident_key', 'reason', 'note', 'status_at_ack', 'env', 'session_id', 'created_at', 'revoked_at', 'id']) expect(c, col).toMatch(new RegExp(`\\b${col}\\b`))
+  })
+})
+
+describe('migration review: 071 incident workflow statuses', () => {
+  const c = code(WORKFLOW)
+  it('changes exactly one constraint on the 070 table and nothing else, in one transaction, and is labelled unapplied', () => {
+    expect(c.trim().startsWith('begin;')).toBe(true); expect(c.trim().endsWith('commit;')).toBe(true)
+    expect(text(WORKFLOW)).toMatch(/NOT APPLIED/)
+    expect([...c.matchAll(/alter table ([\w.]+)/gi)].map(m => m[1])).toEqual(['public.admin_incident_acks', 'public.admin_incident_acks'])
+    expect(c).not.toMatch(/\b(create\s+(table|index|function|policy)|drop\s+(table|column|index|function|policy)|insert\s+into|update\s+public|delete\s+from|truncate|grant|revoke)/i)
+  })
+  it('allows exactly the five workflow statuses, a superset of the three 070 allowed, so no existing row can violate it', () => {
+    const now = [...(c.match(/check\s*\(reason in \(([^)]*)\)\)/i)?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1]).sort()
+    const was = [...(code(ACKS).match(/reason in \(([^)]*)\)/i)?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1]).sort()
+    expect(now).toEqual(['archived', 'known', 'resolved', 'test', 'urgent']); expect(was).toEqual(['known', 'resolved', 'test'])
+    for (const r of was) expect(now).toContain(r)
+  })
+  it('drops and re-adds the SAME constraint name 070 created (the default name of the inline column check)', () => {
+    expect(c).toMatch(/drop constraint if exists admin_incident_acks_reason_check/); expect(c).toMatch(/add constraint admin_incident_acks_reason_check/)
+  })
+  it('the statuses in the migration are the statuses the code knows', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../panel-types.ts'), 'utf8')
+    for (const r of ['urgent', 'known', 'test', 'resolved', 'archived']) expect(src).toContain(r + ':')
   })
 })

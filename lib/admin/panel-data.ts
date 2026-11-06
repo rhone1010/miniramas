@@ -40,11 +40,11 @@ export const getAiOps    = (days = 7) => rpcState<AiOps>('panel_ai_ops',    { da
 /** Migration 068. Read-only evidence of unresolved customer-impacting failures; deliberately has no date range. */
 export const getAttention = () => rpcState<AttentionEvidence>('panel_attention')
 
-/** Migration 070. Active acknowledgements only. A missing table is an expected state ('not_installed'), not an error. */
+/** Migration 070. Every workflow change (the current mark has no revoked_at; the rest are the history). A missing table is an expected state ('not_installed'), not an error. */
 export async function getAcks(): Promise<{ data: AckRow[] | null; state: SectionState }> {
   try {
     const { data, error } = await supabaseAdmin.from('admin_incident_acks')
-      .select('id, incident_key, reason, note, status_at_ack, created_at').is('revoked_at', null).order('created_at', { ascending: false }).limit(500)
+      .select('id, incident_key, reason, note, status_at_ack, created_at, revoked_at').order('created_at', { ascending: false }).limit(1000)
     if (!error) return { data: (data ?? []) as AckRow[], state: 'ok' }
     const missing = error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message ?? '')
     if (!missing) console.error('[panel] acknowledgements failed:', error.message)
@@ -60,7 +60,26 @@ export const getOverview   = (days = 7)  => rpc<Overview>('panel_overview',   { 
 export const getEngine     = (days = 30) => rpc<Engine>('panel_engine',       { days })
 export const getMarketing  = (days = 7)  => rpc<Marketing>('panel_marketing', { days })
 export const getCustomers  = ()          => rpc<Customers>('panel_customers')
-export const getFulfilment = ()          => rpc<Fulfilment>('panel_fulfilment')
+/**
+ * The Fulfilment totals come from panel_fulfilment (unchanged). Its `recent` list is only the latest 40, which is too few to
+ * group by month, week and day, so the list is read wider here: the same print_orders columns, read-only, newest first.
+ * If that read fails the original 40 are used and the page says so.
+ */
+export const FULFILMENT_LIST_LIMIT = 500
+export async function getFulfilment(): Promise<Fulfilment | null> {
+  const base = await rpc<Fulfilment>('panel_fulfilment')
+  if (!base) return base
+  try {
+    const { data, error } = await supabaseAdmin.from('print_orders')
+      .select('id, status, created_at, paid_at, placed_at, shipped_at, customer_email, owner_key, retail_total_cents, prodigi_order_id, tracking_url, error_message')
+      .order('created_at', { ascending: false }).limit(FULFILMENT_LIST_LIMIT)
+    if (error || !data) { if (error) console.error('[panel] wide order list failed, using the latest 40:', error.message); return base }
+    return { ...base, recent: data.map(o => ({ ...(o as object), status: String((o as { status: unknown }).status), items: null })) as Fulfilment['recent'], listLimit: FULFILMENT_LIST_LIMIT }
+  } catch (err) {
+    console.error('[panel] wide order list threw, using the latest 40:', err instanceof Error ? err.message : err)
+    return base
+  }
+}
 export const getHealth     = (days = 7)  => rpc<Health>('panel_health',       { days })
 export const getControls   = ()          => rpc<Controls>('panel_controls')
 
