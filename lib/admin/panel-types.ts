@@ -181,6 +181,11 @@ export type AttentionEvidence = {
   tracked: Record<string, string>
 }
 
+// ── Incident acknowledgements (migration 070) ──
+export type AckReason = 'test' | 'resolved' | 'known'
+export const ACK_REASONS: Record<AckReason, string> = { test: 'Test or sample data', resolved: 'Already resolved', known: 'Known issue, being handled' }
+export type AckRow = { id: string; incident_key: string; reason: AckReason; note: string | null; status_at_ack: string; created_at: string }
+
 /** Everything the panel renders, in one object. */
 export type PanelData = {
   overview:   Overview   | null
@@ -193,7 +198,9 @@ export type PanelData = {
   /** Phase 2. Optional so the original seven fields stay the contract for everything that predates it. */
   activity?:  Activity   | null
   aiOps?:     AiOps      | null
-  sections?:  { activity: SectionState; aiOps: SectionState; attention?: SectionState }
+  sections?:  { activity: SectionState; aiOps: SectionState; attention?: SectionState; acks?: SectionState }
   /** Migration 068. Null when it is not installed: the Overview then shows the limited view and says so. */
   attention?: AttentionEvidence | null
+  /** Migration 070. Null when it is not installed: acknowledging is then unavailable and every incident stays in Needs attention. */
+  acks?: AckRow[] | null
 }

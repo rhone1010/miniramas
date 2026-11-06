@@ -9,6 +9,8 @@ const all = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
 const text = (f: string) => fs.readFileSync(path.join(dir, f), 'utf8').split(String.fromCharCode(13)).join('')
 const code = (f: string) => text(f).replace(/--[^\n]*/g, '')
 const OURS = ['064_admin_operations.sql', '065_admin_journeys.sql', '066_marketing_visits_definition.sql', '067_gift_schema_tolerance.sql', '068_admin_attention.sql']
+/** 070 is the one migration here that creates a table (so it is reviewed separately from the function-only five above). */
+const ACKS = '070_admin_incident_acks.sql'
 
 /** table -> columns, from every create table and every "add column" in the repo's migrations. */
 function columns(): Map<string, Set<string>> {
@@ -75,8 +77,9 @@ describe('migration review: schema changes, collisions, numbering', () => {
   it('numbering is contiguous: 063 is the last migration before these five, and nothing else is numbered 064 or higher', () => {
     const numbered = all.filter(f => /^\d{3}_/.test(f))
     const above = numbered.filter(f => Number(f.slice(0, 3)) >= 63).map(f => f.slice(0, 3))
-    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual(OURS)
-    expect(above).toEqual(['063', '064', '065', '066', '067', '068'])
+    // 069 is reserved by the unmerged beta studio branch; 070 (acknowledgements) deliberately skips it.
+    expect(numbered.filter(f => Number(f.slice(0, 3)) >= 64)).toEqual([...OURS, ACKS])
+    expect(above).toEqual(['063', '064', '065', '066', '067', '068', '070'])
   })
   it('no migration outside these five defines any function they create, except panel_marketing, which 066 deliberately replaces', () => {
     const created = new Set<string>()
@@ -123,5 +126,31 @@ describe('migration review: schema changes, collisions, numbering', () => {
   })
   it('the migrations say what they do not do, and are labelled unapplied', () => {
     for (const f of OURS) expect(text(f), f).toMatch(/NOT APPLIED/)
+  })
+})
+
+describe('migration review: 070 incident acknowledgements', () => {
+  const c = code(ACKS)
+  it('creates exactly one new table, touches no existing object, and is one transaction', () => {
+    expect([...c.matchAll(/create table (?:if not exists )?public\.(\w+)/gi)].map(m => m[1])).toEqual(['admin_incident_acks'])
+    expect(c).not.toMatch(/\b(alter\s+table(?!\s+public\.admin_incident_acks)|drop\s|insert\s+into|update\s+public|delete\s+from|truncate|create\s+policy|create\s+or\s+replace)/i)
+    expect(c.trim().startsWith('begin;')).toBe(true); expect(c.trim().endsWith('commit;')).toBe(true)
+    expect(text(ACKS)).toMatch(/NOT APPLIED/)
+  })
+  it('is closed to every browser role; service_role can read, insert and set revoked_at only (no delete, no other update)', () => {
+    expect(c).toMatch(/enable row level security/i)
+    expect(c).toMatch(/revoke all on public\.admin_incident_acks from public, anon, authenticated;/)
+    expect(c).toMatch(/grant select, insert on public\.admin_incident_acks to service_role;/)
+    expect(c).toMatch(/grant update \(revoked_at\) on public\.admin_incident_acks to service_role;/)
+    expect(c).not.toMatch(/grant[^;]*\b(delete|all)\b/i)
+    expect(c).not.toMatch(/to\s+(anon|authenticated|public)\b/)
+  })
+  it('allows at most one ACTIVE acknowledgement per incident, and constrains reason and sizes', () => {
+    expect(c).toMatch(/unique index if not exists admin_incident_acks_active_idx on public\.admin_incident_acks \(incident_key\) where revoked_at is null/)
+    expect(c).toMatch(/reason in \('test', 'resolved', 'known'\)/)
+    expect(c).toMatch(/char_length\(note\) <= 500/)
+  })
+  it('the columns the code reads and writes exist in it', () => {
+    for (const col of ['incident_key', 'reason', 'note', 'status_at_ack', 'env', 'session_id', 'created_at', 'revoked_at', 'id']) expect(c, col).toMatch(new RegExp(`\\b${col}\\b`))
   })
 })

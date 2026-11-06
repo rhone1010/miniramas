@@ -131,7 +131,7 @@ describe('every Admin mutation endpoint is accounted for', () => {
   // Session endpoints change only Admin's own sessions. Everything else changes shared data and must carry the
   // environment write guard. A NEW mutating route fails this test until it is added here on purpose.
   const SESSION_ONLY = new Set(['auth/login/route.ts', 'auth/logout/route.ts', 'auth/logout-all/route.ts'])
-  const SHARED_DATA = new Set(['settings/route.ts', 'print-assets/route.ts'])
+  const SHARED_DATA = new Set(['settings/route.ts', 'print-assets/route.ts', 'acks/route.ts'])   // acks: one note in admin_incident_acks (migration 070)
 
   it('lists exactly the known mutating routes', () => {
     expect(new Set(mutating.map(m => m.route))).toEqual(new Set([...SESSION_ONLY, ...SHARED_DATA]))

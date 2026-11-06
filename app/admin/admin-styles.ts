@@ -231,6 +231,14 @@ details.alert[open] .a-chev{transform:rotate(90deg)}
 .a-ev li + li{margin-top:3px}
 .a-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .a-hint{font-size:12px;color:var(--text-3)}
+.a-ackform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+.a-ackform .field{flex:0 1 auto}.a-ackform .a-note{flex:1 1 220px}
+.a-msg{font-size:12px;color:var(--text-2)}.a-msg.err{color:var(--bad)}
+.ackd{border-top:1px solid var(--line)}
+.ackd>summary{cursor:pointer;padding:12px 20px;font-size:13px;font-weight:600;color:var(--text-2);list-style:none}
+.ackd>summary::-webkit-details-marker{display:none}
+.ackd-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--line);font-size:13px}
+.ackd-row .grow{flex:1 1 260px;min-width:0}.ackd-row .t{color:var(--text)}.ackd-row .m{color:var(--text-3);font-size:12px}
 @media(max-width:760px){details.alert > summary{grid-template-columns:1fr auto}.a-body{padding-left:20px}details.alert .a-sub{grid-column:1 / -1}}
 
 /* ── buttons, inputs ── */

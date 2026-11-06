@@ -9,7 +9,11 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, refresh() {} 
 // The Supabase client is replaced: no network, no database. rpc() answers from `answers`.
 const answers = vi.hoisted(() => ({ map: new Map<string, { data?: unknown; error?: { code?: string; message: string } }>() }))
 vi.mock('@/lib/supabase', () => ({
-  supabaseAdmin: { rpc: async (fn: string) => answers.map.get(fn) ?? { data: null, error: { code: 'PGRST202', message: `Could not find the function public.${fn}` } } },
+  supabaseAdmin: {
+    rpc: async (fn: string) => answers.map.get(fn) ?? { data: null, error: { code: 'PGRST202', message: `Could not find the function public.${fn}` } },
+    // Table reads (migration 070 acknowledgements): the table is not installed in this scenario.
+    from: () => { const q: any = { select: () => q, is: () => q, order: () => q, limit: async () => ({ data: null, error: { code: '42P01', message: 'relation does not exist' } }) }; return q },
+  },
 }))
 
 import { rpcState, getAll } from '../panel-data'
@@ -63,7 +67,8 @@ describe('data layer: why there is no data', () => {
     expect(all.controls).toEqual({ fn: 'panel_controls' })
     expect(all.activity).toBeNull(); expect(all.aiOps).toBeNull()
     expect(all.attention).toBeNull()
-    expect(all.sections).toEqual({ activity: 'not_installed', aiOps: 'not_installed', attention: 'not_installed' })
+    expect(all.sections).toEqual({ activity: 'not_installed', aiOps: 'not_installed', attention: 'not_installed', acks: 'not_installed' })
+    expect(all.acks).toBeNull()
   })
 })
 
@@ -171,7 +176,7 @@ describe('authorization and scope', () => {
     expect(page.indexOf('isAdmin()')).toBeLessThan(page.indexOf('getAll('))
     const routes = fs.readdirSync(path.join(root, 'app', 'api', 'admin'))
     // 'journeys' is the one endpoint added after increment 1 (Phase 2 journey explorer); its Admin-first check is tested in journey-model.test.ts.
-    expect(routes.sort()).toEqual(['auth', 'incidents', 'journeys', 'print-assets', 'rejection-patterns', 'settings'])
+    expect(routes.sort()).toEqual(['acks', 'auth', 'incidents', 'journeys', 'print-assets', 'rejection-patterns', 'settings'])   // acks: Needs attention acknowledgements (070), tested in incident-acks.test.ts
     expect(read('app', 'api', 'admin', 'journeys', 'route.ts').indexOf('isAdmin()')).toBeLessThan(read('app', 'api', 'admin', 'journeys', 'route.ts').indexOf('loadJourney('))
   })
   it('the client bundle never imports Supabase through the new section', () => {

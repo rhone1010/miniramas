@@ -7,7 +7,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import type {
   Overview, Engine, Marketing, Customers, Fulfilment, Health, Controls,
-  Activity, AiOps, AttentionEvidence, SectionState,
+  Activity, AiOps, AttentionEvidence, SectionState, AckRow,
 } from './panel-types'
 
 export type * from './panel-types'
@@ -40,6 +40,22 @@ export const getAiOps    = (days = 7) => rpcState<AiOps>('panel_ai_ops',    { da
 /** Migration 068. Read-only evidence of unresolved customer-impacting failures; deliberately has no date range. */
 export const getAttention = () => rpcState<AttentionEvidence>('panel_attention')
 
+/** Migration 070. Active acknowledgements only. A missing table is an expected state ('not_installed'), not an error. */
+export async function getAcks(): Promise<{ data: AckRow[] | null; state: SectionState }> {
+  try {
+    const { data, error } = await supabaseAdmin.from('admin_incident_acks')
+      .select('id, incident_key, reason, note, status_at_ack, created_at').is('revoked_at', null).order('created_at', { ascending: false }).limit(500)
+    if (!error) return { data: (data ?? []) as AckRow[], state: 'ok' }
+    const missing = error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message ?? '')
+    if (!missing) console.error('[panel] acknowledgements failed:', error.message)
+    return { data: null, state: missing ? 'not_installed' : 'error' }
+  } catch (err) {
+    // Acknowledgements are a convenience: whatever goes wrong here must never take the rest of the panel down.
+    console.error('[panel] acknowledgements threw:', err instanceof Error ? err.message : err)
+    return { data: null, state: 'error' }
+  }
+}
+
 export const getOverview   = (days = 7)  => rpc<Overview>('panel_overview',   { days })
 export const getEngine     = (days = 30) => rpc<Engine>('panel_engine',       { days })
 export const getMarketing  = (days = 7)  => rpc<Marketing>('panel_marketing', { days })
@@ -49,16 +65,16 @@ export const getHealth     = (days = 7)  => rpc<Health>('panel_health',       { 
 export const getControls   = ()          => rpc<Controls>('panel_controls')
 
 export async function getAll(days = 7) {
-  const [overview, engine, marketing, customers, fulfilment, health, controls, activity, aiOps, attention] =
+  const [overview, engine, marketing, customers, fulfilment, health, controls, activity, aiOps, attention, acks] =
     await Promise.all([
       getOverview(days), getEngine(30), getMarketing(days),
       getCustomers(), getFulfilment(), getHealth(days), getControls(),
-      getActivity(days), getAiOps(days), getAttention(),
+      getActivity(days), getAiOps(days), getAttention(), getAcks(),
     ])
   return {
     overview, engine, marketing, customers, fulfilment, health, controls,
-    activity: activity.data, aiOps: aiOps.data, attention: attention.data,
-    sections: { activity: activity.state, aiOps: aiOps.state, attention: attention.state },
+    activity: activity.data, aiOps: aiOps.data, attention: attention.data, acks: acks.data,
+    sections: { activity: activity.state, aiOps: aiOps.state, attention: attention.state, acks: acks.state },
   }
 }
 

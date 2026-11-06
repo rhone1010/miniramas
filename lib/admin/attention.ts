@@ -13,7 +13,7 @@
 //
 // Severity thresholds are constants here, so changing one is a code change with a test, not a migration.
 
-import type { AttentionEvidence, AttentionBlock, Fulfilment, Health, Overview } from './panel-types'
+import type { AckRow, AttentionEvidence, AttentionBlock, Fulfilment, Health, Overview } from './panel-types'
 import type { AdminTab } from './tabs'
 
 export type Severity = 'critical' | 'warning' | 'info'
@@ -74,8 +74,16 @@ export type Coverage = {
   note: string | null
 }
 
+export type Acknowledged = { incident: Incident; ack: AckRow }
+
 export type Attention = {
   incidents: Incident[]
+  /** Incidents a person marked as test / resolved / known. Not counted, but listed so nothing disappears. */
+  acknowledged: Acknowledged[]
+  /** Keys whose acknowledgement lapsed because the incident's status changed afterwards (they are back in `incidents`). */
+  lapsed: string[]
+  /** False when migration 070 is not installed: acknowledging is then not offered. */
+  ackAvailable: boolean
   counts: { critical: number; warning: number; info: number }
   /** What the persistent header/nav badge shows: critical + warning. Informational items never raise an alarm. */
   alertCount: number
@@ -289,6 +297,8 @@ export function buildAttention(input: {
   health: Health | null
   overview: Overview | null
   now: Date
+  /** Active acknowledgements (migration 070); null/undefined = not installed. */
+  acks?: AckRow[] | null
 }): Attention {
   const { evidence, fulfilment, health, overview, now } = input
   const map = new Map<string, Incident>()
@@ -333,10 +343,24 @@ export function buildAttention(input: {
   for (const s of systemIncidents(health, now)) add(s)
   coverage.checked.push('Open system incidents')
 
-  const incidents = [...map.values()].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || b.ageMinutes - a.ageMinutes || a.key.localeCompare(b.key))
+  const sorted = [...map.values()].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || b.ageMinutes - a.ageMinutes || a.key.localeCompare(b.key))
+
+  // An acknowledgement only holds while the incident is in the status it was acknowledged in. A changed status is new information.
+  const ackByKey = new Map((input.acks ?? []).map(a => [a.incident_key, a]))
+  const incidents: Incident[] = []
+  const acknowledged: Acknowledged[] = []
+  const lapsed: string[] = []
+  for (const i of sorted) {
+    const a = ackByKey.get(i.key)
+    if (a && a.status_at_ack === i.status) acknowledged.push({ incident: i, ack: a })
+    else { if (a) lapsed.push(i.key); incidents.push(i) }
+  }
   const counts = { critical: 0, warning: 0, info: 0 }
   for (const i of incidents) counts[i.severity]++
-  return { incidents, counts, alertCount: counts.critical + counts.warning, coverage, generatedAt: evidence?.generated_at ?? null }
+  return {
+    incidents, acknowledged, lapsed, ackAvailable: input.acks != null,
+    counts, alertCount: counts.critical + counts.warning, coverage, generatedAt: evidence?.generated_at ?? null,
+  }
 }
 
 /** Incidents that concern one customer (by email, case-insensitive), for the Customers tab. */

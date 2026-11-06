@@ -14,7 +14,7 @@ import { ADMIN_TABS, type AdminTab } from '@/lib/admin/tabs'
 import PrintAssets from './print-assets'
 import { ActivitySection, AiOpsSection } from './ops-sections'
 import JourneyExplorer from './journey-explorer'
-import { AlertChip, NeedsAttention, SeverityPill, type GoTo } from './attention-ui'
+import { AlertChip, NeedsAttention, SeverityPill, type AckActions, type GoTo } from './attention-ui'
 import ThemeSwitcher from './theme-switcher'
 import { ADMIN_CSS } from './admin-styles'
 import type { AdminEnvInfo } from '@/lib/admin/env'
@@ -33,7 +33,27 @@ export default function Panel({
   const attention = useMemo(() => buildAttention({
     evidence: data.attention ?? null, fulfilment: data.fulfilment, health: data.health, overview: data.overview,
     now: new Date(data.attention?.generated_at ?? Date.now()),
+    acks: data.acks ?? null,
   }), [data])
+
+  // Acknowledging writes one note (migration 070), never an order or payment record. Offered only when the table exists.
+  const ackError: Record<string, string> = {
+    writes_disabled: 'Changes are only allowed from the Production Admin.', audit_unavailable: 'The change could not be audited, so it was not made.',
+    not_installed: 'Acknowledgements are not installed yet (migration 070).', note_required: 'A note is required for this reason.',
+    unauthorized: 'Your session has ended. Sign in again.',
+  }
+  const postAck = async (body: Record<string, unknown>): Promise<string | null> => {
+    try {
+      const res = await fetch('/api/admin/acks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (res.ok) { router.refresh(); return null }
+      const j = await res.json().catch(() => ({})) as { error?: string }
+      return ackError[j.error ?? ''] ?? 'Could not save. Nothing was changed.'
+    } catch { return 'Could not reach the server. Nothing was changed.' }
+  }
+  const ackActions: AckActions | undefined = attention.ackAvailable ? {
+    ack: (i, reason, note) => postAck({ action: 'ack', key: i.key, reason, note, status: i.status }),
+    restore: key => postAck({ action: 'revoke', key }),
+  } : undefined
 
   const go: GoTo = l => { setTab(l.tab); setFocus({ ...l, nonce: Date.now() }) }
 
@@ -87,8 +107,8 @@ export default function Panel({
       </nav>
 
       <div className="wrap">
-        {tab === 'overview'   && <Overview   d={data} days={days} router={router} attention={attention} go={go} />}
-        {tab === 'engine'     && <><AiOpsSection o={data.aiOps} state={data.sections?.aiOps} /><Engine d={data} /></>}
+        {tab === 'overview'   && <Overview   d={data} days={days} router={router} attention={attention} go={go} actions={ackActions} />}
+        {tab === 'engine'    && <><AiOpsSection o={data.aiOps} state={data.sections?.aiOps} /><Engine d={data} /></>}
         {tab === 'marketing'  && <><ActivitySection a={data.activity} state={data.sections?.activity} /><JourneyExplorer /><Marketing d={data} /></>}
         {tab === 'customers'  && <Customers  d={data} attention={attention} focus={focus} />}
         {tab === 'fulfilment' && <Fulfilment d={data} attention={attention} focus={focus} />}
@@ -169,7 +189,7 @@ const FUNNEL: Array<{ key: 'visited' | 'series' | 'uploaded' | 'chose' | 'checko
 ]
 const MIN_FOR_PERCENT = 30
 
-function Overview({ d, days, router, attention, go }: { d: PanelData; days: number; router: ReturnType<typeof useRouter>; attention: Attention; go: GoTo }) {
+function Overview({ d, days, router, attention, go, actions }: { d: PanelData; days: number; router: ReturnType<typeof useRouter>; attention: Attention; go: GoTo; actions?: AckActions }) {
   const o = d.overview
   const ai = d.aiOps
   const act = d.activity
@@ -188,7 +208,7 @@ function Overview({ d, days, router, attention, go }: { d: PanelData; days: numb
         </div>
       </div>
 
-      <NeedsAttention a={attention} onGo={go} />
+      <NeedsAttention a={attention} onGo={go} actions={actions} />
 
       {!o ? <div className="card"><Empty what="The reporting functions may not be installed." /></div> : (
         <>

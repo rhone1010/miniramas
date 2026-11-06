@@ -8,11 +8,46 @@
 //
 // "Launch AI Solver" is a DISABLED placeholder: it is a button that cannot be pressed, has no handler, and calls nothing.
 
+import { useState } from 'react'
 import type { Attention, Incident, Severity } from '@/lib/admin/attention'
 import { SEVERITY_LABEL, formatAge } from '@/lib/admin/attention'
+import { ACK_REASONS, type AckReason } from '@/lib/admin/panel-types'
 import { tabLabel, type AdminTab } from '@/lib/admin/tabs'
 
 export type GoTo = (link: { tab: AdminTab; focus?: string; query?: string }) => void
+
+/** Each returns null on success or a plain-words error. Supplied only when acknowledging is available (migration 070). */
+export type AckActions = {
+  ack: (i: Incident, reason: AckReason, note: string) => Promise<string | null>
+  restore: (key: string) => Promise<string | null>
+}
+
+function AckForm({ i, actions }: { i: Incident; actions: AckActions }) {
+  const [reason, setReason] = useState<AckReason>('test')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const needNote = reason !== 'test'
+  return (
+    <form className="a-ackform" onSubmit={async e => {
+      e.preventDefault()
+      if (busy) return
+      setBusy(true); setErr(null)
+      const r = await actions.ack(i, reason, note.trim())
+      setBusy(false)
+      if (r) setErr(r)
+    }}>
+      <label className="a-hint" htmlFor={`ack-r-${i.key}`}>Mark as</label>
+      <select id={`ack-r-${i.key}`} className="field" value={reason} onChange={e => setReason(e.target.value as AckReason)}>
+        {(Object.keys(ACK_REASONS) as AckReason[]).map(k => <option key={k} value={k}>{ACK_REASONS[k]}</option>)}
+      </select>
+      <input className="field a-note" value={note} maxLength={500} onChange={e => setNote(e.target.value)}
+        placeholder={needNote ? 'Note (required)' : 'Note (optional)'} aria-label="Note" />
+      <button type="submit" className="btn ghost small" disabled={busy || (needNote && note.trim().length < 3)}>{busy ? 'Saving…' : 'Acknowledge'}</button>
+      <span className={`a-msg${err ? ' err' : ''}`} role="status">{err ?? 'Moves it out of the count. It returns if its status changes.'}</span>
+    </form>
+  )
+}
 
 const SEV_PILL: Record<Severity, string> = { critical: 'p-bad', warning: 'p-warn', info: 'p-info' }
 
@@ -22,7 +57,7 @@ export function SeverityPill({ s }: { s: Severity }) {
 
 const PAYMENT_LABEL = { confirmed: 'Confirmed', unverified: 'Not verified', not_applicable: 'Not applicable' } as const
 
-export function IncidentCard({ i, onGo, open }: { i: Incident; onGo: GoTo; open?: boolean }) {
+export function IncidentCard({ i, onGo, open, actions }: { i: Incident; onGo: GoTo; open?: boolean; actions?: AckActions }) {
   // A UUID is shortened for the summary line (the full value is in the details); a readable id such as INC-20261105-AB12 is kept whole.
   const short = (v: string) => (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(v) ? v.slice(0, 8) : v)
   const sub = [i.customer, ...i.refs.slice(0, 1).map(r => `${r.label} ${short(r.value)}`)].filter(Boolean).join(' · ')
@@ -53,13 +88,36 @@ export function IncidentCard({ i, onGo, open }: { i: Incident; onGo: GoTo; open?
           <button type="button" className="btn ghost small" disabled aria-disabled="true" title="Not available yet">Launch AI Solver</button>
           <span className="a-hint">AI Solver is not available yet. It does nothing and changes no records.</span>
         </div>
+        {actions && <AckForm i={i} actions={actions} />}
       </div>
     </details>
   )
 }
 
-export function NeedsAttention({ a, onGo }: { a: Attention; onGo: GoTo }) {
-  const { counts, incidents, coverage } = a
+function AckedRow({ x, actions }: { x: Attention['acknowledged'][number]; actions?: AckActions }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const { incident: i, ack } = x
+  return (
+    <div className="ackd-row" id={i.key}>
+      <SeverityPill s={i.severity} />
+      <div className="grow">
+        <div className="t">{i.title}</div>
+        <div className="m">{[i.customer, ...i.refs.slice(0, 1).map(r => `${r.label} ${r.value.slice(0, 8)}`)].filter(Boolean).join(' · ')}</div>
+        <div className="m">{ACK_REASONS[ack.reason]} · {new Date(ack.created_at).toLocaleDateString('en-GB', { dateStyle: 'medium' })}{ack.note ? ` · ${ack.note}` : ''}</div>
+      </div>
+      {actions && <button type="button" className="btn ghost small" disabled={busy} onClick={async () => {
+        setBusy(true); setErr(null)
+        const r = await actions.restore(i.key)
+        setBusy(false); if (r) setErr(r)
+      }}>{busy ? 'Restoring…' : 'Restore to Needs attention'}</button>}
+      {err && <span className="a-msg err" role="status">{err}</span>}
+    </div>
+  )
+}
+
+export function NeedsAttention({ a, onGo, actions }: { a: Attention; onGo: GoTo; actions?: AckActions }) {
+  const { counts, incidents, coverage, acknowledged } = a
   const current = incidents.filter(i => !i.longStanding)
   const older = incidents.filter(i => i.longStanding)
   const clear = incidents.length === 0
@@ -84,10 +142,16 @@ export function NeedsAttention({ a, onGo }: { a: Attention; onGo: GoTo }) {
             </div>
           </div>
         )}
-        {current.map((i, n) => <IncidentCard key={i.key} i={i} onGo={onGo} open={i.severity === 'critical' && n < 3} />)}
+        {current.map((i, n) => <IncidentCard key={i.key} i={i} onGo={onGo} actions={actions} open={i.severity === 'critical' && n < 3} />)}
         {older.length > 0 && <div className="attn-group">Long-standing, unresolved for 30 days or more ({older.length})</div>}
-        {older.map(i => <IncidentCard key={i.key} i={i} onGo={onGo} />)}
+        {older.map(i => <IncidentCard key={i.key} i={i} onGo={onGo} actions={actions} />)}
       </div>
+      {acknowledged.length > 0 && (
+        <details className="ackd">
+          <summary>Acknowledged ({acknowledged.length}): not counted, kept here so nothing disappears</summary>
+          {acknowledged.map(x => <AckedRow key={x.incident.key} x={x} actions={actions} />)}
+        </details>
+      )}
       <div className="attn-cover">
         <b>Checked:</b> {coverage.checked.join(' · ')}
         {coverage.unavailable.length > 0 && <><br /><b>Not checked:</b> {coverage.unavailable.join(' · ')}</>}
