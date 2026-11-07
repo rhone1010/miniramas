@@ -12,10 +12,11 @@ const context = { params: Promise.resolve({ portfolioId: 'p', previewId: 'art' }
 const request = new Request('https://preview.test/api/v1/portfolios/p/art/art')
 let source: Buffer
 beforeEach(async () => {
+  vi.stubEnv('FREE_BETA_MODE', 'false')
   h.user = { id: 'owner' }
   source = await sharp({ create: { width: 390, height: 520, channels: 3, background: '#808080' } }).jpeg().toBuffer()
   h.fake = fakeSupabase({ tables: {
-    portfolios: [{ id: 'p', user_id: 'owner' }],
+    portfolios: [{ id: 'p', user_id: 'owner', series: 'portraits' }],
     portfolio_items: [{ id: 'i', portfolio_id: 'p', preview_id: 'art', status: 'done' }],
     preview_ledger: [{ id: 'art', storage_path: 'portraits/art.png', unlocked_at: null }],
   }, objects: { 'portraits/art.png': source } })
@@ -62,3 +63,26 @@ describe('collection Foyer image delivery', () => {
     expect((await res.arrayBuffer()).byteLength).toBe(0)
   })
 })
+
+for (const series of ['portraits', 'pets', 'groups']) {
+  it(`delivers ${series} beta original without changing the ledger`, async () => {
+    vi.stubEnv('FREE_BETA_MODE', 'true')
+    h.fake.tables.portfolios[0].series = series
+    const res = await GET(request, context)
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(source)
+    expect(h.fake.tables.preview_ledger[0].unlocked_at).toBeNull()
+    const storage = h.fake.sb.storage.from
+    h.fake.sb.storage.from = (...args: any[]) => ({ ...storage(...args), createSignedUrl: async () => ({ data: { signedUrl: 'https://storage.test/clean' } }) })
+    const status = await (await statusGET(request as any, context)).json()
+    expect(status.items[0].unlocked).toBe(true)
+    vi.unstubAllEnvs()
+  })
+  it(`retains ${series} beta ownership after beta closes`, async () => {
+    vi.stubEnv('FREE_BETA_MODE', 'false')
+    Object.assign(h.fake.tables.portfolios[0], { series, origin: 'beta' })
+    expect(Buffer.from(await (await GET(request, context)).arrayBuffer())).toEqual(source)
+    h.user = { id: 'other' }
+    expect((await GET(request, context)).status).toBe(404)
+    vi.unstubAllEnvs()
+  })
+}

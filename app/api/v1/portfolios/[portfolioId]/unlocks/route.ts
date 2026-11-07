@@ -1,3 +1,4 @@
+import { betaArtAccess } from '@/lib/store/beta-art-access.next'
 // app/api/v1/portfolios/[portfolioId]/unlocks/route.ts
 //
 // GET returns unlock entitlement state for a portfolio:
@@ -27,7 +28,7 @@ export async function GET(
   // ── Portfolio row ──────────────────────────────────────────────
   const { data: portfolio, error: portfolioErr } = await supabaseAdmin
     .from('portfolios')
-    .select('id, user_id, purchase_id, free_unlocks, status')
+    .select('id, user_id, purchase_id, free_unlocks, status, series, origin')
     .eq('id', portfolioId)
     .maybeSingle()
   if (portfolioErr) return NextResponse.json({ error: 'portfolio_query_failed' }, { status: 500 })
@@ -87,7 +88,7 @@ export async function GET(
       preset: i.preset,
       renderStatus: i.status,
       previewId: i.preview_id ?? null,
-      unlocked: i.preview_id ? unlockedSet.has(i.preview_id) : false,
+      unlocked: i.preview_id ? (unlockedSet.has(i.preview_id) || betaArtAccess(portfolio)) : false,
     })),
   })
 }

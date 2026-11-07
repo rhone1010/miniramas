@@ -1,3 +1,4 @@
+import { betaArtAccess } from '@/lib/store/beta-art-access.next'
 // app/api/v1/portfolios/[portfolioId]/status/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
@@ -21,7 +22,7 @@ export async function GET(
 
   const { data: portfolio, error: portfolioErr } = await supabaseAdmin
     .from('portfolios')
-    .select('id, user_id, series, size, status, free_unlocks, aspect_ratio')
+    .select('id, user_id, series, size, status, free_unlocks, aspect_ratio, origin')
     .eq('id', portfolioId)
     .maybeSingle()
   if (portfolioErr) return NextResponse.json({ error: 'portfolio_status_query_failed' }, { status: 500 })
@@ -63,7 +64,7 @@ export async function GET(
       .in('id', previewIds)
     if (ledgerErr) return NextResponse.json({ error: 'preview_ledger_query_failed' }, { status: 500 })
     for (const r of rows ?? []) {
-      ledger.set(r.id, { unlocked: !!r.unlocked_at, storagePath: r.storage_path ?? null })
+      ledger.set(r.id, { unlocked: !!r.unlocked_at || betaArtAccess(portfolio), storagePath: r.storage_path ?? null })
     }
   }
 

@@ -1,3 +1,4 @@
+import { betaArtAccess } from '@/lib/store/beta-art-access.next'
 import { NextResponse } from 'next/server'
 import { getUser } from '@/lib/store/auth'
 import { supabaseAdmin } from '@/lib/supabase'
@@ -18,7 +19,7 @@ export async function GET(_request: Request, ctx: {
   const { portfolioId, previewId } = await ctx.params
   try {
     const { data: portfolio, error: pe } = await supabaseAdmin.from('portfolios')
-      .select('id,user_id').eq('id', portfolioId).maybeSingle()
+      .select('id,user_id,series,origin').eq('id', portfolioId).maybeSingle()
     if (pe) throw pe
     if (!portfolio || portfolio.user_id !== user.id) return new NextResponse(null, { status: 404 })
     const { data: item, error: ie } = await supabaseAdmin.from('portfolio_items')
@@ -35,10 +36,11 @@ export async function GET(_request: Request, ctx: {
     if (oe || !original) throw oe || new Error('missing_original')
     const source = Buffer.from(await original.arrayBuffer())
     // Owned pieces stay clean, including an unlock completed after /status.
-    const image = ledger.unlocked_at ? source : await sharp(Buffer.from(
+    const clean = !!ledger.unlocked_at || betaArtAccess(portfolio)
+    const image = clean ? source : await sharp(Buffer.from(
       await bakeFoyerWatermark(source.toString('base64')), 'base64',
     )).toColourspace('srgb').jpeg({ quality: 82, progressive: true, mozjpeg: true }).toBuffer()
-    const format = ledger.unlocked_at ? (await sharp(image).metadata()).format : 'jpeg'
+    const format = clean ? (await sharp(image).metadata()).format : 'jpeg'
     return new NextResponse(new Uint8Array(image), { headers: {
       'Content-Type': format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg',
       'Cache-Control': 'private, no-store',
