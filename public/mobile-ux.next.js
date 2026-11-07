@@ -82,7 +82,7 @@ const groups=!!document.getElementById('workshop');
 let clearing=false,scheduled=false,uploadWasOpen=false;
 const moves=[];
 function moveControl(el,host){if(el.parentElement===host)return;const mark=document.createComment('creation control home');el.before(mark);moves.push({el,mark});host.append(el);}
-function restoreControls(){moves.splice(0).forEach(({el,mark})=>{if(el.isConnected&&mark.isConnected)mark.replaceWith(el);});document.querySelectorAll('.creation-curator-tools,.creation-photo-guidance').forEach(el=>el.remove());}
+function restoreControls(){moves.splice(0).forEach(({el,mark})=>{if(el.isConnected&&mark.isConnected)mark.replaceWith(el);});document.querySelectorAll('.creation-curator-tools,.creation-photo-guidance:not(#creationNextEffect)').forEach(el=>el.remove());}
 function text(el,value){if(el&&el.textContent!==value)el.textContent=value;}
 function sync(){
  if(!media.matches)return;
@@ -199,4 +199,30 @@ function sync(){
 }
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;sync();});}
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});mobile.addEventListener('change',schedule);schedule();
+})();
+
+/* Approved post-upload guidance; the existing gallery and Curator retain their actions. */
+(function(){
+'use strict';
+if(!document.getElementById('discoveryRail')&&!document.getElementById('cur'))return;
+let pending=false;
+function syncPhotoGuidance(){
+ const group=document.getElementById('cur');
+ const photo=group?group.querySelector('.cur-thumb'):Array.from(document.querySelectorAll('#discoveryRail .photo-row,#discoveryRail .dcur__source')).find(el=>el.getClientRects().length);
+ if(!photo)return;
+ const pick=document.getElementById('optPickForMe');if(pick)for(const node of pick.childNodes){if(node.nodeType===3&&/Pick 4 Me/.test(node.textContent))node.textContent=node.textContent.replace('Pick 4 Me','Pick for Me');}
+ const ready=group?!!group.dataset.state&&group.dataset.state!=='empty'&&!!group.querySelector('#curThumb')?.getAttribute('src'):!!photo.querySelector('.photo-stamp img');
+ let note=document.getElementById('creationNextEffect');
+ if(!note){note=document.createElement('div');note.id='creationNextEffect';note.className='creation-photo-guidance';note.setAttribute('aria-live','polite');
+ const go=document.createElement('button');go.type='button';go.className='btn-review';go.textContent='Now Choose an Effect';
+ go.onclick=()=>{document.body.classList.remove('rail-open','ux-groups-curator');document.getElementById('lgGoOn')?.click();const target=document.querySelector('#effectFloor,#stageScroll');target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
+ const copy=document.createElement('p');copy.textContent='Explore the effects below, or tap “Pick for Me” for a surprise.';note.append(go,copy);photo.after(note);}
+ if(note.previousElementSibling!==photo)photo.after(note);
+ if(note.hidden===ready)note.hidden=!ready;
+ document.querySelectorAll('.creation-photo-guidance').forEach(el=>{if(el!==note&&el.hidden!==ready)el.hidden=ready;});
+ document.querySelectorAll('[data-tip="photo"]').forEach(el=>{if(ready){if(!el.hasAttribute('data-upload-tip')){el.setAttribute('data-upload-tip','photo');el.removeAttribute('data-tip');}}});
+ if(!ready)document.querySelectorAll('[data-upload-tip]').forEach(el=>{el.setAttribute('data-tip',el.getAttribute('data-upload-tip'));el.removeAttribute('data-upload-tip');});
+}
+function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;syncPhotoGuidance();});}
+new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src','data-state','class']});schedule();
 })();

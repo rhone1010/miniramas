@@ -348,3 +348,7 @@ body.is-format #aspectFloor .revision-shape-header #btnBackAspect{display:block!
 @keyframes revision-curator-pulse{0%,100%{background:#efc57d;transform:translate(-50%,-50%) scale(1)}50%{background:#f86f33;transform:translate(-50%,-50%) scale(1.1)}}
 @keyframes revision-curator-mark-pulse{0%,100%{background:#efc57d;transform:scale(1)}50%{background:#f86f33;transform:scale(1.1)}}
 @media(prefers-reduced-motion:reduce){body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) :is(.phone-curator,.revision-curator-icon,.ux-curator-toggle)::before,body.creation-mobile-corrected:is(.creation-curator-untried,.creation-curator-idle) .rail-fab__mark{animation:none!important}}
+
+#creationNextEffect{grid-column:1/-1;text-align:center;font:16px/1.4 var(--sans);margin:12px 0}
+#creationNextEffect[hidden]{display:none!important}
+#creationNextEffect .btn-review{display:block!important;width:100%}
