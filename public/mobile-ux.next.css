@@ -354,3 +354,14 @@ body.is-format #aspectFloor .revision-shape-header #btnBackAspect{display:block!
 #creationNextEffect .btn-review{display:block!important;width:100%}
 
 .creation-picked-feedback,.creation-next-feedback{outline:2px solid var(--gold);outline-offset:2px}
+
+@media(max-width:1024px){
+ #creationSelectionHelp{font:400 20px/1.4 var(--serif);text-align:center;margin:12px 0}
+ #creationSelectionHelp[hidden]{display:none!important}
+ #creationSelectionHelp strong{font-weight:400}
+ #creationSelectionHelp p{font:400 16px/1.4 var(--sans);margin:8px 0}
+ body.creation-mobile-corrected .creation-selection-invalid .revision-selection-count{grid-column:1/-1;order:-1;font:400 16px/1.4 var(--sans);color:inherit}
+ body.creation-mobile-corrected .creation-selection-invalid :is(.phone-forward,.ux-forward){grid-column:2/-1}
+ body.creation-mobile-corrected.groups-cart .ux-groups-dock.creation-selection-invalid{height:auto!important}
+ body.creation-mobile-corrected:has(.creation-selection-invalid):is(.is-review,.groups-cart) :is(#reviewGrid,#effectFloor){padding-bottom:180px!important}
+}

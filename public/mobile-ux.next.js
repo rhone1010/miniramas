@@ -1,3 +1,9 @@
+/* Selection guidance uses the same available sizes as the existing review controls. */
+function creationSelectionGuidance(n,sizes){
+ const valid=sizes.includes(n),upper=sizes.find(size=>size>n),lower=sizes.filter(size=>size<n).pop();
+ const add=upper==null?null:upper-n,remove=lower==null?null:n-lower;
+ return {valid,label:!valid&&add!=null?'Select '+add+' More':'Continue ('+n+')',message:valid?'':add!=null?'Choose '+add+' more to continue with '+upper+(remove!=null?', or remove '+remove+' to continue with '+lower+'.':'.'):''};
+}
 /* Mobile composition only: existing controls are moved, never cloned or rebound. */
 (function(){
 'use strict';
@@ -65,7 +71,7 @@ function overlay(){
 
  }
  const forward=document.querySelector('.ux-groups-dock .ux-forward');
- if(forward){const format=document.body.classList.contains('groups-shapes'),real=document.getElementById(format?'groupsShapeCraft':'groupsReviewCraft');if(real){const label=format?real.textContent:'Continue ('+(window.PhoneGroupsState?.().n||0)+')';if(forward.textContent!==label)forward.textContent=label;if(forward.disabled!==real.disabled)forward.disabled=real.disabled;}
+ if(forward){const format=document.body.classList.contains('groups-shapes'),real=document.getElementById(format?'groupsShapeCraft':'groupsReviewCraft');if(real){const label=format?real.textContent:creationSelectionGuidance(window.PhoneGroupsState?.().n||0,window.PhoneGroupsState?.().sizes||[]).label;if(forward.textContent!==label)forward.textContent=label;if(forward.disabled!==real.disabled)forward.disabled=real.disabled;}
   const stage=format?'format':document.body.classList.contains('groups-cart')?'review':'discovery';if(stage!==groupStage){groupStage=stage;if((innerWidth<768||(innerWidth<=1024&&innerHeight<500))){document.body.classList.remove('ux-groups-curator');window.scrollTo(0,0);}}
  }
 }
@@ -98,7 +104,7 @@ function sync(){
  }
  const review=document.body.classList.contains('is-review');
  if(review){const grid=document.getElementById('reviewGrid');if(grid&&typeof SELECTED!=='undefined'&&!SELECTED.length&&!grid.querySelector('.creation-empty')){const empty=document.createElement('p');empty.className='creation-empty';empty.textContent='Select effects to begin';grid.append(empty);}}
- if(groups){const state=window.PhoneGroupsState?.();if(state?.stage==='review'){text(document.getElementById('groupsReviewClear'),'Clear All');const forward=document.querySelector('.phone-dock .phone-forward');text(forward,'Continue ('+state.n+')');const actual=document.getElementById('groupsReviewCraft');if(forward&&actual&&forward.disabled!==actual.disabled)forward.disabled=actual.disabled;document.querySelectorAll('#effectFloor .silo-card__add').forEach(el=>{el.removeAttribute('aria-hidden');el.setAttribute('role','button');el.setAttribute('aria-label','Remove');el.tabIndex=0;});}const pick=document.getElementById('curPick4Btn');if(pick){let tools=document.querySelector('#cur .creation-curator-tools');if(!tools){tools=document.createElement('details');tools.className='creation-curator-tools';const title=document.createElement('summary');title.textContent='Curator';tools.append(title);pick.parentElement.before(tools);}moveControl(pick,tools);}}
+ if(groups){const state=window.PhoneGroupsState?.();if(state?.stage==='review'){text(document.getElementById('groupsReviewClear'),'Clear All');const forward=document.querySelector('.phone-dock .phone-forward');text(forward,creationSelectionGuidance(state.n,state.sizes).label);const actual=document.getElementById('groupsReviewCraft');if(forward&&actual&&forward.disabled!==actual.disabled)forward.disabled=actual.disabled;document.querySelectorAll('#effectFloor .silo-card__add').forEach(el=>{el.removeAttribute('aria-hidden');el.setAttribute('role','button');el.setAttribute('aria-label','Remove');el.tabIndex=0;});}const pick=document.getElementById('curPick4Btn');if(pick){let tools=document.querySelector('#cur .creation-curator-tools');if(!tools){tools=document.createElement('details');tools.className='creation-curator-tools';const title=document.createElement('summary');title.textContent='Curator';tools.append(title);pick.parentElement.before(tools);}moveControl(pick,tools);}}
  if(review&&!groups&&typeof SELECTED!=='undefined'){
   const view=document.getElementById('reviewView');
   if(view&&!document.getElementById('groupsReviewActions'))view.insertAdjacentHTML('afterbegin','<div id="groupsReviewActions"><button type="button" id="groupsReviewClear">Clear Selection</button></div>');
@@ -106,7 +112,7 @@ function sync(){
 
   const heading=document.getElementById('consistencyReviewHeading');if(heading)heading.hidden=false;text(heading?.querySelector('.crumb-here'),'Selected Effects ('+SELECTED.length+')');
   text(document.getElementById('groupsReviewClear'),'Clear All');
-  const forward=document.querySelector('.phone-dock .phone-forward');text(forward,'Continue ('+SELECTED.length+')');text(document.querySelector('.your-collection.is-docked .rail-go'),'Continue ('+SELECTED.length+')');
+  const forward=document.querySelector('.phone-dock .phone-forward');text(forward,creationSelectionGuidance(SELECTED.length,VALID_SIZES).label);text(document.querySelector('.your-collection.is-docked .rail-go'),creationSelectionGuidance(SELECTED.length,VALID_SIZES).label);
   const actual=document.getElementById('groupsReviewCraft')||document.querySelector('#discoveryRail .btn-create');
   if(forward&&actual)forward.disabled=actual.disabled||actual.getAttribute('aria-disabled')==='true'||(actual.classList.contains('btn-create')&&!actual.classList.contains('on'))||SELECTED.length===0;
  }
@@ -190,7 +196,23 @@ function sync(){
   let count=dock.querySelector('.revision-selection-count');
   if(!count){count=document.createElement('span');count.className='revision-selection-count';count.setAttribute('aria-live','polite');dock.insertBefore(count,dock.querySelector('.phone-forward,.ux-forward'));}
   const n=groups?window.PhoneGroupsState?.().n:typeof SELECTED!=='undefined'?SELECTED.length:0;
-  const label='Selected Effects ('+(n||0)+')';if(count.textContent!==label)count.textContent=label;count.hidden=!(review||format);
+  count.hidden=!(review||format);
+ }
+ const selection=groups?window.PhoneGroupsState?.():typeof SELECTED!=='undefined'?{n:SELECTED.length,sizes:VALID_SIZES}:null;
+ const guidance=selection?creationSelectionGuidance(selection.n,selection.sizes):null;
+ const selections=document.getElementById(groups?'effectFloor':'reviewGrid');
+ let note=document.getElementById('creationSelectionHelp');
+ if(review&&selections&&guidance){
+  if(!note){note=document.createElement('div');note.id='creationSelectionHelp';note.className='creation-selection-guidance';const heading=document.createElement('strong');heading.textContent='Choose 1, 4, 8, or 16 Effects';const message=document.createElement('p');message.setAttribute('aria-live','polite');note.append(heading,message);selections.before(note);}
+  const message=note.querySelector('p');if(message.textContent!==guidance.message)message.textContent=guidance.message;message.hidden=!guidance.message;
+ }
+ if(note)note.hidden=!review;
+ if(dock){
+  const invalid=review&&guidance&&!guidance.valid;
+  dock.classList.toggle('creation-selection-invalid',!!invalid);
+  const count=dock.querySelector('.revision-selection-count');
+  const label=invalid?guidance.message:'Selected Effects ('+(selection?.n||0)+')';
+  if(count&&count.textContent!==label)count.textContent=label;
  }
  const reviewHost=groups?document.getElementById('workshop'):document.getElementById('reviewView');
  if(reviewHost&&!reviewHost.querySelector('.revision-review-back')){
