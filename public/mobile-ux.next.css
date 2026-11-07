@@ -352,3 +352,5 @@ body.is-format #aspectFloor .revision-shape-header #btnBackAspect{display:block!
 #creationNextEffect{grid-column:1/-1;text-align:center;font:16px/1.4 var(--sans);margin:12px 0}
 #creationNextEffect[hidden]{display:none!important}
 #creationNextEffect .btn-review{display:block!important;width:100%}
+
+.creation-picked-feedback,.creation-next-feedback{outline:2px solid var(--gold);outline-offset:2px}

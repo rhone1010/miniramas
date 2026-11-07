@@ -226,3 +226,34 @@ function syncPhotoGuidance(){
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;syncPhotoGuidance();});}
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src','data-state','class']});schedule();
 })();
+
+/* Pick for Me feedback observes the existing selection operation only. */
+(function(){
+'use strict';
+const mobile=matchMedia('(max-width:1024px)');
+const count=()=>window.PhoneGroupsState?window.PhoneGroupsState().n:typeof SELECTED!=='undefined'?SELECTED.length:0;
+const scroll=el=>el?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+document.addEventListener('click',event=>{
+ if(!mobile.matches)return;
+ const trigger=event.target.closest('#optPickForMe,#curPick4Btn,#pfmSizes [data-pfm],#curPackages .buy-block');
+ if(!trigger||trigger.disabled)return;
+ const before=count();
+ let feedback=document.getElementById('creationPickFeedback');
+ if(!feedback){feedback=document.createElement('p');feedback.id='creationPickFeedback';feedback.className='creation-photo-guidance';feedback.setAttribute('role','status');}
+ trigger.after(feedback);feedback.textContent='Pick for Me…';trigger.setAttribute('aria-busy','true');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ trigger.removeAttribute('aria-busy');
+ const after=count();
+ if(after<=before){feedback.textContent='Pick for Me';const choices=document.querySelector('#pfmSizes:not([hidden]),#curPackages');if(choices&&choices.getClientRects().length)scroll(choices);return;}
+ document.body.classList.remove('rail-open','ux-groups-curator');
+ const cards=Array.from(document.querySelectorAll('#stageScroll .card,#effectFloor .silo-card')).filter(el=>el.classList.contains('is-selected')||el.querySelector('.card__badge.checked'));
+ document.querySelectorAll('.creation-picked-feedback,.creation-next-feedback').forEach(el=>el.classList.remove('creation-picked-feedback','creation-next-feedback'));
+ cards.forEach(el=>el.classList.add('creation-picked-feedback'));
+ feedback.textContent='Selected Effects ('+after+')';
+ const next=document.querySelector('.phone-dock .phone-forward,.ux-groups-dock .ux-forward,#btnGoReview');
+ next?.classList.add('creation-next-feedback');
+ if(!cards.length&&window.PhoneGroupsState){next?.click();requestAnimationFrame(()=>{const selected=document.querySelector('#effectFloor .silo-card');selected?.classList.add('creation-picked-feedback');scroll(selected||next);});}else scroll(cards[0]||next);
+ document.dispatchEvent(new Event('liten:curator-success'));
+ }));
+},true);
+})();
