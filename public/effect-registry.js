@@ -1,12 +1,12 @@
 /* GENERATED FILE — DO NOT EDIT.
    Source: lib/v1/portraits/effect-registry.ts  (CENG-owned)
    Regenerate: node scripts/emit-effect-registry.js
-   Emitted: 2026-10-17T15:03:31.283Z
+   Emitted: 2026-11-11T23:21:27.284Z
 
    Labels are plain unicode. Key on .id, never on .label.
    Offer only effects where body === 'live' — the gate refuses the rest. */
 window.EFFECT_REGISTRY = {
-  "generatedAt": "2026-10-17T15:03:31.283Z",
+  "generatedAt": "2026-11-11T23:21:27.284Z",
   "silos": [
     {
       "id": "toys",
@@ -773,6 +773,160 @@ window.EFFECT_REGISTRY = {
       "refs": 0,
       "likenessFloor": "strict",
       "genderedRefs": true
+    },
+    {
+      "id": "fabulous_fifties_man",
+      "label": "Fabulous Fifties",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "fabulous_fifties_woman"
+    },
+    {
+      "id": "fabulous_fifties_woman",
+      "label": "Fabulous Fifties Woman",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "fabulous_fifties_man"
+    },
+    {
+      "id": "disco_king",
+      "label": "Disco",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "disco_queen"
+    },
+    {
+      "id": "disco_queen",
+      "label": "Disco Queen",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "disco_king"
+    },
+    {
+      "id": "union_soldier",
+      "label": "Civil War",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "southern_belle"
+    },
+    {
+      "id": "southern_belle",
+      "label": "Southern Belle",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "union_soldier"
+    },
+    {
+      "id": "egyptian_pharaoh",
+      "label": "Ancient Egypt",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "egyptian_queen"
+    },
+    {
+      "id": "egyptian_queen",
+      "label": "Egyptian Queen",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "egyptian_pharaoh"
+    },
+    {
+      "id": "roman_general",
+      "label": "Ancient Rome",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "roman_empress"
+    },
+    {
+      "id": "roman_empress",
+      "label": "Roman Empress",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "roman_general"
+    },
+    {
+      "id": "viking_warrior",
+      "label": "Viking Age",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "viking_shieldmaiden"
+    },
+    {
+      "id": "viking_shieldmaiden",
+      "label": "Viking Shieldmaiden",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "viking_warrior"
+    },
+    {
+      "id": "wwii_soldier",
+      "label": "World War II",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "womanVariant": "rosie_the_riveter"
+    },
+    {
+      "id": "rosie_the_riveter",
+      "label": "Rosie the Riveter",
+      "category": "another_age",
+      "mode": "costume",
+      "monolithic": false,
+      "body": "live",
+      "refs": 0,
+      "likenessFloor": "strict",
+      "variantOf": "wwii_soldier"
     }
   ],
   "poses": [
@@ -819,8 +973,13 @@ window.EFFECT_REGISTRY.byId = function (id) {
    seven tiles and fourteen rows: victorian is the tile, victorian_woman is
    the woman side of its toggle. Draw tiles with tilesBySilo(); resolve the
    toggle with variantFor(). */
+window.EFFECT_REGISTRY.tileOf = function (id) {
+  var e = window.EFFECT_REGISTRY.byId(id);
+  if (e && e.variantOf && window.EFFECT_REGISTRY.byId(e.variantOf)) return e.variantOf;
+  return /_woman$/.test(id) && window.EFFECT_REGISTRY.byId(id.replace(/_woman$/, '')) ? id.replace(/_woman$/, '') : undefined;
+};
 window.EFFECT_REGISTRY.isVariant = function (id) {
-  return /_woman$/.test(id);
+  return window.EFFECT_REGISTRY.tileOf(id) !== undefined;
 };
 window.EFFECT_REGISTRY.tilesBySilo = function (siloId) {
   return window.EFFECT_REGISTRY.bySilo(siloId).filter(function (e) {
@@ -834,5 +993,7 @@ window.EFFECT_REGISTRY.offerableTilesBySilo = function (siloId) {
 };
 window.EFFECT_REGISTRY.variantFor = function (id, subject) {
   if (subject !== 'woman') return window.EFFECT_REGISTRY.byId(id);
-  return window.EFFECT_REGISTRY.byId(id + '_woman') || window.EFFECT_REGISTRY.byId(id);
+  var e = window.EFFECT_REGISTRY.byId(id);
+  var explicit = e && e.womanVariant ? window.EFFECT_REGISTRY.byId(e.womanVariant) : null;
+  return explicit || window.EFFECT_REGISTRY.byId(id + '_woman') || e;
 };

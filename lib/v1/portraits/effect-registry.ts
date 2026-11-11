@@ -62,6 +62,12 @@ export interface Effect {
   /** Gendered ref plates (2_man / 2_woman / 2_neutral) rather than neutral.
    *  UNDER REVIEW — a deliberately diverse neutral set may remove the need.   */
   genderedRefs?: boolean
+  /** Explicit man/woman pairing for costumes whose two sides have different ids and different
+   *  prompts (union_soldier / southern_belle). Set on the TILE (the man's id): the id of its woman
+   *  side. The woman row carries `variantOf` and never takes a tile of its own. The older
+   *  `<id>_woman` naming still works without either field.                                        */
+  womanVariant?: string
+  variantOf?:    string
 
   /** Not customer-facing. Carried so the lanes stop re-deriving it. */
   note?: string
@@ -183,6 +189,21 @@ export const EFFECTS: Effect[] = [
   { id:'deco_twenties_woman', label:'Deco Twenties Woman', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', genderedRefs:true, note:'added 2026-08-02' },
   { id:'samurai_woman', label:'Samurai Woman', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', genderedRefs:true, note:'added 2026-08-02' },
   { id:'elizabethan_woman', label:'Elizabethan Woman', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', genderedRefs:true, note:'added 2026-08-02' },
+  // ── Another Age: period costumes added 2026-11-11 (explicit pairs; see womanVariant / variantOf) ──
+  { id:'fabulous_fifties_man', label:'Fabulous Fifties', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'fabulous_fifties_woman', note:'added 2026-11-11. Tile for the man; a woman gets fabulous_fifties_woman.' },
+  { id:'fabulous_fifties_woman', label:'Fabulous Fifties Woman', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'fabulous_fifties_man', note:'added 2026-11-11. Woman side of fabulous_fifties_man.' },
+  { id:'disco_king', label:'Disco', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'disco_queen', note:'added 2026-11-11. Tile for the man; a woman gets disco_queen.' },
+  { id:'disco_queen', label:'Disco Queen', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'disco_king', note:'added 2026-11-11. Woman side of disco_king.' },
+  { id:'union_soldier', label:'Civil War', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'southern_belle', note:'added 2026-11-11. Tile for the man; a woman gets southern_belle.' },
+  { id:'southern_belle', label:'Southern Belle', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'union_soldier', note:'added 2026-11-11. Woman side of union_soldier.' },
+  { id:'egyptian_pharaoh', label:'Ancient Egypt', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'egyptian_queen', note:'added 2026-11-11. Tile for the man; a woman gets egyptian_queen.' },
+  { id:'egyptian_queen', label:'Egyptian Queen', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'egyptian_pharaoh', note:'added 2026-11-11. Woman side of egyptian_pharaoh.' },
+  { id:'roman_general', label:'Ancient Rome', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'roman_empress', note:'added 2026-11-11. Tile for the man; a woman gets roman_empress.' },
+  { id:'roman_empress', label:'Roman Empress', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'roman_general', note:'added 2026-11-11. Woman side of roman_general.' },
+  { id:'viking_warrior', label:'Viking Age', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'viking_shieldmaiden', note:'added 2026-11-11. Tile for the man; a woman gets viking_shieldmaiden.' },
+  { id:'viking_shieldmaiden', label:'Viking Shieldmaiden', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'viking_warrior', note:'added 2026-11-11. Woman side of viking_warrior.' },
+  { id:'wwii_soldier', label:'World War II', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', womanVariant:'rosie_the_riveter', note:'added 2026-11-11. Tile for the man; a woman gets rosie_the_riveter.' },
+  { id:'rosie_the_riveter', label:'Rosie the Riveter', category:'another_age', mode:'costume', monolithic:false, body:'live', refs:0, likenessFloor:'strict', variantOf:'wwii_soldier', note:'added 2026-11-11. Woman side of wwii_soldier.' },
 ]
 
 // ── POSE / EXPRESSION ────────────────────────────────────────────────────────
@@ -226,3 +247,20 @@ export const offerableBySilo = (silo: SiloId): Effect[] =>
 
 export const byId = (id: string): Effect | undefined =>
   EFFECTS.find(e => e.id === id)
+
+/** The woman side of a tile: its explicit `womanVariant`, else the `<id>_woman` twin when one exists. */
+export const womanVariantOf = (id: string): string | undefined => {
+  const e = byId(id)
+  if (e?.womanVariant && byId(e.womanVariant)) return e.womanVariant
+  return byId(`${id}_woman`) ? `${id}_woman` : undefined
+}
+
+/** The tile a woman-side id sits behind: its explicit `variantOf`, else the id without `_woman` when that tile exists. */
+export const tileOfVariant = (id: string): string | undefined => {
+  const e = byId(id)
+  if (e?.variantOf && byId(e.variantOf)) return e.variantOf
+  return id.endsWith('_woman') && byId(id.slice(0, -6)) ? id.slice(0, -6) : undefined
+}
+
+/** A row that lives behind another tile's man/woman toggle and takes no tile of its own. */
+export const isVariantId = (id: string): boolean => tileOfVariant(id) !== undefined

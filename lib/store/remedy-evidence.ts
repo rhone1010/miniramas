@@ -4,6 +4,7 @@ import path from 'path'
 import { supabaseAdmin as db } from '@/lib/supabase'
 import { fetchCleanOriginal } from './preview'
 import type { RemedyEvidence } from './remedy-policy'
+import { tileOfVariant } from '@/lib/v1/portraits/effect-registry'
 
 export const hashRemedyIdentity = (value: string) => createHash('sha256').update(value).digest('hex')
 function imageData(value: string): string | null {
@@ -37,9 +38,10 @@ export async function reviewRemedyEvidence(userId:string,c:any,customerDetails:s
   let reference:string|null=null
   if(/^[a-z0-9_]+$/.test(c.artwork.preset)){
     const pf=source.portfolio
-    const preset=c.artwork.preset.replace(/_woman$/,'')
+    // The preview folder is the tile's: a woman-side id resolves to its tile (explicit variantOf, else the id without _woman).
+    const preset=tileOfVariant(c.artwork.preset)||c.artwork.preset.replace(/_woman$/,'')
     const file=pf.series==='pets'?path.join(process.cwd(),'public','previews','pets',`pets_${preset}.jpg`):
-      path.join(process.cwd(),'public','previews','effects',preset,pf.subject==='woman'||c.artwork.preset.endsWith('_woman')?'woman.jpg':'man.jpg')
+      path.join(process.cwd(),'public','previews','effects',preset,pf.subject==='woman'||c.artwork.preset.endsWith('_woman')||tileOfVariant(c.artwork.preset)!==undefined?'woman.jpg':'man.jpg')
     reference=await readFile(file).then(b=>imageData(b.toString('base64'))).catch(()=>null)
   }
   const content:any[]=[{type:'text',text:JSON.stringify({issue:c.issue,customer_details:customerDetails,

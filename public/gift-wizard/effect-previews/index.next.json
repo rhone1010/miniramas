@@ -589,6 +589,69 @@
         "all": [
           "woman.jpg"
         ]
+      },
+      "fabulous_fifties_man": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
+      "disco_king": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
+      "union_soldier": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
+      "egyptian_pharaoh": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
+      "roman_general": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
+      "viking_warrior": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
+      "wwii_soldier": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
       }
     }
   },
