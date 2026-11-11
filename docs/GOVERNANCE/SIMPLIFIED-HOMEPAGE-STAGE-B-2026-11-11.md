@@ -1,0 +1,72 @@
+# Simplified homepage — Stage B visual review
+
+## Scope and preservation
+
+Branch: `feature/liten-simplified-ui`. Verified release and live baseline at start: `2b1507eaa7f3e479f8493dabe1faac5492335ec0`.
+Permanent annotated Classic tag: `classic-preserved-2026-11-11-2b1507ea`.
+Existing `codex/beta-admin-integration` work at `c38c9dea` and untracked local material were preserved.
+
+Only new isolated homepage files, supplied asset copies, this handoff, and a browser test were added. No existing application file, live route, registry, backend, auth, beta setting, session, or database was modified. No deployment was performed.
+
+Review route: `/homepage/simplified/index.next.html`.
+Local preview: `http://127.0.0.1:4261/homepage/simplified/index.next.html`.
+The local static preview deliberately returns an unavailable response for APIs; it is a visual/interaction preview, not an authenticated staging environment.
+
+## Design authority
+
+- Consolidated brief: `C:/Users/richh/.codex/attachments/47d25aa4-585e-421b-a4b9-251a064d6794/Pasted text.txt`.
+- Approved visual: `H:/temp/codex-clipboard-5ee2402b-70c5-47ba-ba5a-05a0535960df.png`.
+- Subsequent user approval makes that visual and brief authoritative; obsolete `liten_homepage_wireframe.html` was not used.
+- User approval limits this work to Stage B. The creation journey, taxonomy implementation, and session-consistent developer UI switch are Stage C/later work, pending visual approval.
+
+## Implementation
+
+- Responsive supplied tree-shadow backgrounds; two manual artwork decks with independent One Person, Groups, and Pets positions.
+- Six exact approved photograph/artwork pairs. Existing 3D perspective/rotation technique retained; staggered per-card clocks, immediate manual flip, five-second manual pause, global pause, reduced motion, offscreen/tab pause, and back/forward-cache restart.
+- Existing Gift Shop imagery and destination; four creative-world cards with a series chooser. Ages Past offers Portraits and Pets only.
+- Existing shared masthead, menus, cookie controls, authentication handlers, and beta restrictions are loaded unchanged. Page-local logo typography and Gifts label reflect the supplied design.
+
+## Port and adaptation record
+
+Line counts below are from the files inspected on 2026-11-11; source file timestamps are 2026-11-05, destination timestamps 2026-11-11.
+
+| Source | Destination | Verification / authorized changes |
+|---|---|---|
+| `public/homepage/homepage.next.css`, 258 lines, lines 1–4 | `public/homepage/simplified/homepage.next.css`, 19 lines, lines 1–4 | Four lines in / four out; exact text equality; no deviations. |
+| `public/shared-masthead.next.css`, 89 lines; `public/shared-masthead.next.js`, 60 lines | Referenced by `public/homepage/simplified/index.next.html`, 88 lines, lines 9 and 11 | Reused in place, no source bytes changed. Page-scoped presentation is authorized by brief §2 Header; no shared handler edits. |
+| `public/homepage/splash.next.css`, 40 lines, lines 4–8 and 16; `public/homepage/splash.next.js`, 97 lines, lines 66–75 | New homepage CSS line 11; JS lines 44–108, 140 lines total | Adaptation, not claimed as a verbatim port: six button cards replace the original three-panel schedule; selectors and DOM differ. Brief §3 explicitly requires six pairs, manual interaction, staggered independent clocks and five-second pauses. Perspective 1400px, preserve-3d, 1000ms easing, hidden backfaces and cumulative 180° turns retained. |
+| Five supplied `hero-shadow-*.jpg` files | Same filenames under `public/homepage/simplified/assets/` | SHA-256 equality for each; no image processing. |
+| `C:/Users/richh/Downloads/Deep Oxblood Leather Texture.jpg` | `public/homepage/simplified/assets/liten-oxblood-leather-seamless.jpg` | SHA-256 equality; only the explicitly approved filename changes. |
+
+All other homepage markup and page-scoped responsive CSS implement the explicitly approved visual/brief rather than claiming a verbatim HTML source port. Source artwork is referenced at its existing location.
+
+## Visual differences for approval
+
+- The hero uses existing stained-glass portrait and mosaic-cat artwork, with more existing images accessible manually. These differ from the mockup's couple and marble-cat images.
+- Six approved pairs replace the five illustrative thumbnails visible in the mockup, as required by the consolidated brief.
+- Gift imagery is the existing Christmas product montage, not a recreated version of the mockup's bespoke mug/frame composition.
+- Creative-world images use existing mosaic, jade group, marionette, and Persian Court assets. The ornamental divider uses a simple diamond; the bespoke flourish in the mockup has not been reproduced.
+- Working More/Account menus and the shared support footer remain. No nonfunctional search or cart icons were added. Existing beta restrictions remain in the shared masthead.
+
+## Verification
+
+29 local Chromium checks passed at 390×844, 430×932, 768×1024, 1024×768, 1440×900 and 1920×1080:
+
+- No horizontal overflow; all image references decode; slider controls do not overlap card navigation.
+- Mobile menus and Help; independent manual sliders; world choice links, unavailable combination exclusion, and Back focus restoration.
+- Mobile carousel movement; six approved pair identities; immediate manual flip and five-second pause while another card continues; global pause; reduced-motion operation; no uncaught JavaScript errors.
+- JavaScript syntax checks passed. Supplied assets are byte-identical. Existing tracked Classic homepage, shared masthead and middleware diff is empty.
+
+Production build: compilation succeeded with network access. Page-data collection then failed at `/api/admin/auth/login` with `supabaseUrl is required` because this checkout has no configured Supabase environment. No credentials were copied or invented and no unrelated build configuration was changed. This is not a successful full build.
+
+Screenshots and machine-readable results: `.temp/simplified-homepage-review/homepage-{width}x{height}.jpg` and `browser-results.json`. Network-enabled build output: `build-network.log`.
+
+Re-run browser checks against the local static preview with `node test/simplified-homepage.browser.cjs`. `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` select an existing installed Playwright/Chromium pair; no dependencies were added.
+
+## Stage C boundary
+
+Hero and world links currently lead to existing Classic series routes. World intent is carried as `creativeWorld`, but existing destinations do not yet implement the new filtering/upload-first/single-effect behavior. Authentication and generation were not exercised by these visual tests. The developer-controlled Classic/Simplified session switch remains unimplemented until the creation stage.
+
+Approved future category totals: Portraits Artists Studio 15 / Elemental 26 / Toys 10 / Ages Past 8; Pets 12 / 13 / 6 / 5; Groups 21 / 17 / 10. All 143 selectable IDs, eligibility and generation behavior must remain intact. Portraits Daguerreotype moves to Ages Past; Pets Victorian, Elizabethan, Persian Court, Deco Twenties and Samurai move to Ages Past; Pets Art Deco stays Artists Studio; Plushy belongs to Toys throughout. No taxonomy file was changed here.
+
+Stop for visual approval before Stage C or deployment. Any eventual release must follow `scripts/release/release.mjs`; Production has not been changed.
