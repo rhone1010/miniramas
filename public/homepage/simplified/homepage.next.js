@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   // Developer-controlled imagery only. No customer switch or seasonal clock.
-  const giftImageVersion = 'original'; // 'original' | 'christmas'
+  const giftImageVersion = 'christmas'; // 'original' | 'christmas'
   document.getElementById('gift-art').src = giftImageVersion === 'christmas'
     ? '/homepage/simplified/assets/homepage_hero_images_groups-christmas.png'
     : '/homepage/assets/heroes/homepage_hero_images_groups.jpg';

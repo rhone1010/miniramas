@@ -110,3 +110,9 @@ Verification: **40 Chromium browser checks passed** across all six sizes, includ
 Updated screenshots: `.temp/simplified-homepage-final-review/homepage-390x844.jpg`, `homepage-1440x900.jpg`, remaining four viewport screenshots, and `gift-christmas-390.jpg` / `gift-christmas-1440.jpg`. JavaScript syntax and Git whitespace checks pass. Original hero and logo tracked diffs are empty. The previously documented full-build environment blocker is unchanged; no new full build claimed.
 
 Await visual approval. No Production deployment or Stage C work.
+
+## Approved Gift Shop splash replacement — 2026-11-11
+
+User-supplied H:/temp/codex-clipboard-323df703-9893-4c7d-bbee-4d99191f4b5d.png copied byte-for-byte to public/homepage/simplified/assets/homepage_hero_images_groups-christmas.png. Both SHA-256 values: F0C2D02280665A307ECFECEFC4AC3A224AB28D6884732B2A240EB54EF4CF8EEF. This supersedes the earlier generated seasonal asset. No regeneration or image editing.
+
+The default is now christmas, per the user's instruction to use this splash. The original year-round image remains unchanged and selectable through the existing constant. HTML line 62 (one line in/out) changes only the source path; JavaScript line 6 (one line in/out) changes only the default. All layout, copy and cropping styles are unchanged. Browser expectations updated to exercise the approved default and original fallback. No deployment or Stage C work.

@@ -38,7 +38,7 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
         assert.equal(await page.locator('.masthead__brand img').getAttribute('src'),'/homepage/liten-and-co.png');
         assert.equal(await page.locator('.masthead__brand').innerText(),'');
         assert.ok(await page.locator('.masthead__brand img').evaluate(e=>e.getBoundingClientRect().height)>=48);
-        assert.equal(await page.locator('#gift-art').getAttribute('src'),'/homepage/assets/heroes/homepage_hero_images_groups.jpg');
+        assert.equal(await page.locator('#gift-art').getAttribute('src'),'/homepage/simplified/assets/homepage_hero_images_groups-christmas.png');
         const crop=await page.locator('#gift-art').evaluate(e=>{
           const r=e.getBoundingClientRect(),scale=Math.max(r.width/e.naturalWidth,r.height/e.naturalHeight);
           return {left:e.naturalWidth-r.width/scale,top:(e.naturalHeight-r.height/scale)/2,width:e.naturalWidth,height:e.naturalHeight,position:getComputedStyle(e).objectPosition};
@@ -142,23 +142,23 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
       assert.equal(await card.locator('.flipper').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
     });
     await check('No uncaught frontend JavaScript errors',async()=>assert.deepEqual(errors,[]));
-    await check('Christmas code setting loads the separate seasonal asset',async()=>{
+    await check('Original code setting still loads the untouched year-round asset',async()=>{
       const seasonal=await browser.newPage();
       try {
         // Exercise the alternate source constant in this isolated browser only.
-        // The file and default original setting remain untouched.
+        // The file and approved Christmas default remain untouched.
         await seasonal.route('**/homepage/simplified/homepage.next.js',async route=>{
           const response=await route.fetch();
-          await route.fulfill({response,body:(await response.text()).replace("const giftImageVersion = 'original'","const giftImageVersion = 'christmas'")});
+          await route.fulfill({response,body:(await response.text()).replace("const giftImageVersion = 'christmas'","const giftImageVersion = 'original'")});
         });
         for(const [width,height] of [[390,844],[1440,900]]){
           await seasonal.setViewportSize({width,height});
           await seasonal.goto(base+'/homepage/simplified/index.next.html');
           if(width===390) await seasonal.getByRole('button',{name:'Reject Optional',exact:true}).first().click();
           await seasonal.locator('.gift-section').scrollIntoViewIfNeeded();
-          assert.equal(await seasonal.locator('#gift-art').getAttribute('src'),'/homepage/simplified/assets/homepage_hero_images_groups-christmas.png');
+          assert.equal(await seasonal.locator('#gift-art').getAttribute('src'),'/homepage/assets/heroes/homepage_hero_images_groups.jpg');
           await seasonal.locator('#gift-art').evaluate(e=>e.decode());
-          await seasonal.locator('.gift-section').screenshot({path:path.join(out,`gift-christmas-${width}.jpg`),quality:92});
+          await seasonal.locator('.gift-section').screenshot({path:path.join(out,`gift-original-${width}.jpg`),quality:92});
         }
       } finally {await seasonal.close();}
     });
