@@ -52,6 +52,16 @@
     </div>
   </section>
 
+  <section class="gift-section" aria-labelledby="gift-title">
+    <div class="gift-copy">
+      <p class="section-rule"><span>The Gift Shop</span></p>
+      <h2 id="gift-title">Your Artwork.<br>Something to Treasure.</h2>
+      <p>Turn your creations into<br>beautiful, lasting gifts.</p>
+      <a class="primary-action" href="/gifts.next.html">Visit the Gift Shop <span aria-hidden="true">→</span></a>
+    </div>
+    <picture class="gift-image"><img id="gift-art" src="/homepage/assets/heroes/homepage_hero_images_groups.jpg" alt="LITEN artwork displayed on gifts and framed prints" loading="lazy"></picture>
+  </section>
+
   <section class="transformations dark-section" aria-labelledby="transformation-title">
     <div class="page-width">
       <h2 class="section-rule" id="transformation-title"><span>See the Transformation</span></h2>
@@ -60,33 +70,17 @@
     </div>
   </section>
 
-  <section class="gift-section" aria-labelledby="gift-title">
-    <div class="gift-copy">
-      <p class="section-rule"><span>The Gift Shop</span></p>
-      <h2 id="gift-title">Your Artwork.<br>Something to Treasure.</h2>
-      <p>Turn your creations into<br>beautiful, lasting gifts.</p>
-      <a class="primary-action" href="/gifts.next.html">Visit the Gift Shop <span aria-hidden="true">→</span></a>
-    </div>
-    <picture class="gift-image"><source media="(max-width: 600px)" srcset="/homepage/assets/heroes/mobile/m_hero_gifts_2.jpg"><img src="/homepage/assets/heroes/Christmas_Prints_Heros.jpg" alt="LITEN artwork displayed on gifts and framed prints" loading="lazy"></picture>
-  </section>
-
   <section class="worlds dark-section" aria-labelledby="worlds-title">
     <div class="page-width">
       <h2 class="section-rule" id="worlds-title"><span>Explore What's Possible</span></h2>
       <div class="world-grid">
-        <button class="world-card" type="button" data-world="artists-studio"><img src="/homepage/assets/splash/Portrait_3B.jpg" alt="Mosaic portrait" loading="lazy"><span>Artists Studio</span></button>
-        <button class="world-card" type="button" data-world="elemental"><img src="/previews/groups/groups_jade.jpg" alt="People transformed into jade artwork" loading="lazy"><span>Elemental</span></button>
-        <button class="world-card" type="button" data-world="toys"><img src="/previews/effects/marionettes_portrait/woman.jpg" alt="Marionette portrait" loading="lazy"><span>Toys</span></button>
-        <button class="world-card" type="button" data-world="ages-past"><img src="/previews/home/splash/man_persian_court.jpg" alt="Persian Court portrait" loading="lazy"><span>Ages Past</span></button>
+        <div class="world-card"><img src="/homepage/assets/splash/Portrait_3B.jpg" alt="Mosaic portrait" loading="lazy"><span>Artists Studio</span></div>
+        <div class="world-card"><img src="/previews/groups/groups_jade.jpg" alt="People transformed into jade artwork" loading="lazy"><span>Elemental</span></div>
+        <div class="world-card"><img src="/previews/effects/marionettes_portrait/woman.jpg" alt="Marionette portrait" loading="lazy"><span>Toys</span></div>
+        <div class="world-card"><img src="/previews/home/splash/man_persian_court.jpg" alt="Persian Court portrait" loading="lazy"><span>Ages Past</span></div>
       </div>
     </div>
   </section>
 </main>
-<dialog id="world-picker" aria-labelledby="world-picker-title">
-  <button class="dialog-back" type="button">← Back</button>
-  <h2 id="world-picker-title">Choose Series</h2>
-  <p id="selected-world"></p>
-  <div class="series-links"><a data-world-series="portraits" href="/portraits">One Person →</a><a data-world-series="groups" href="/groups">Groups →</a><a data-world-series="pets" href="/pets">Pets →</a></div>
-</dialog>
 </body>
 </html>

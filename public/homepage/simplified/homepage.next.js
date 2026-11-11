@@ -2,6 +2,11 @@
    Existing artwork paths and shared masthead/authentication are reused unchanged. */
 (() => {
   'use strict';
+  // Developer-controlled imagery only. No customer switch or seasonal clock.
+  const giftImageVersion = 'original'; // 'original' | 'christmas'
+  document.getElementById('gift-art').src = giftImageVersion === 'christmas'
+    ? '/homepage/simplified/assets/homepage_hero_images_groups-christmas.png'
+    : '/homepage/assets/heroes/homepage_hero_images_groups.jpg';
   const base = '/homepage/assets/splash/';
   const decks = {
     portraits: [['Portrait_2B.jpg', 'A portrait transformed into a stained-glass bust'], ['Portrait_3B.jpg', 'A mosaic portrait'], ['Portrait_1B.jpg', 'A portrait transformed into an action figure']],
@@ -152,30 +157,10 @@
   document.getElementById('gallery-prev').onclick = () => advance(-1);
   document.getElementById('gallery-next').onclick = () => advance(1);
 
-  const dialog = document.getElementById('world-picker'); let worldTrigger;
-  document.querySelectorAll('[data-world]').forEach(button => {
-    button.onclick = () => {
-      worldTrigger = button;
-      document.getElementById('selected-world').textContent = button.textContent;
-      dialog.querySelectorAll('[data-world-series]').forEach(link => {
-        const series = link.dataset.worldSeries;
-        link.hidden = button.dataset.world === 'ages-past' && series === 'groups';
-        // Stage C will consume this explicit intent in its upload-first journey.
-        // During Stage B these are real existing series destinations, not a
-        // simulated generation flow or a second session model.
-        link.href = '/' + series + '?creativeWorld=' + encodeURIComponent(button.dataset.world);
-      });
-      dialog.showModal();
-    };
-  });
-  dialog.querySelector('.dialog-back').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => worldTrigger?.focus());
-  dialog.addEventListener('click', e => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
-
   // Presentation changes are scoped to this isolated page. Keep the shared
   // menus, sign-in handlers, support destinations and beta guards intact.
   const brand = document.querySelector('.masthead__brand');
-  if (brand) { brand.href = '/homepage/simplified/index.next.html'; brand.innerHTML = 'LITEN <span>&amp;</span> Co.'; }
+  if (brand) brand.href = '/homepage/simplified/index.next.html';
   document.querySelectorAll('.mh-series-btn').forEach(button => {
     if (button.firstChild?.textContent.trim() === 'Gifts') button.firstChild.textContent = 'Gift Shop ';
   });

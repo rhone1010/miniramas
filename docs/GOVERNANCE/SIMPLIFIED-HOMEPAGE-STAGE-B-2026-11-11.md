@@ -1,5 +1,7 @@
 # Simplified homepage — Stage B visual review
 
+**Current review:** the final revisions at the end of this document supersede the earlier world-navigation, holiday-image and wordmark notes. Earlier sections record the initial implementation history.
+
 ## Scope and preservation
 
 Branch: `feature/liten-simplified-ui`. Verified release and live baseline at start: `2b1507eaa7f3e479f8493dabe1faac5492335ec0`.
@@ -79,3 +81,32 @@ Stop for visual approval before Stage C or deployment. Any eventual release must
 - Mobile autoplay starts with the photograph, flips at two seconds, and advances three seconds later. Manual arrows and swipes reset the active pair to its photograph. Play/pause controls both flipping and advancement; reduced motion defaults to paused. Desktop staggered flip behavior remains. Existing manual five-second per-card pause remains.
 - Updated browser verification covers these corrections at all six sizes: 33 checks. Fresh screenshots replace the initial local screenshots. No Production or Stage C changes.
 - The previously reported full-build blocker (missing local Supabase environment) remains; these revisions affect only static homepage presentation and its browser test.
+
+## Final Stage B revisions — 2026-11-11
+
+The user's approved final sequence is implemented: Hero → Gift Shop → See the Transformation → Explore What's Possible → existing footer. The original official `/homepage/liten-and-co.png` mark is restored through the unchanged shared masthead. The page no longer replaces it with a wordmark.
+
+The four world cards are static `div` previews. Removed their click handlers, series dialog, links, keyboard affordances and hover-border change. The taxonomy and series eligibility remain future Stage C work; no registry changes.
+
+Gift artwork defaults to the existing, untouched `public/homepage/assets/heroes/homepage_hero_images_groups.jpg` (2076×757). SHA-256: `2CF51848F4734E0940A65AED4BEA9816C4F5E5AB274AD1E00F13152DBED6AAC4`. Responsive right-aligned crops keep the full vertical composition and the principal frame, two mugs and cards visible. Existing copy and CTA remain unchanged.
+
+Separate seasonal asset: `public/homepage/simplified/assets/homepage_hero_images_groups-christmas.png` (2078×757). Generated with the built-in imagegen edit tool from the original, then copied into the feature workspace. It adds background fairy lights, evergreen accents and one small wrapped gift. This AI-edited variant is a visual-review asset, not a pixel-identical copy of the original. Original image bytes remain untouched.
+
+Select the image in `public/homepage/simplified/homepage.next.js:6`: `giftImageVersion = 'original'` (default) or `'christmas'`. No automatic seasonal clock, customer control, deployment or configuration change is involved.
+
+Image-edit prompt used:
+
+> Edit target: the supplied wide LITEN product photograph. Create a separate subtle Christmas seasonal version. Keep original 2076:757 panoramic aspect ratio and exactly the same camera, framing, composition, room, all products, mugs, frames, cards, ALL people and artwork printed on those products, existing book lettering, sunlight, furniture and details. Change ONLY add understated warm fairy lights in the background, tasteful small evergreen greenery near the display, and exactly one small wrapped gift in unused space. No decoration over any product or artwork or face. No added typography, captions, promotions, logos, snow, other gifts or extra products. Do not reimagine or replace the printed artworks. Photographic natural detail. Preserve the original artwork and people faithfully. Save the edited output as a separate asset; do not change the source.
+
+Port verification (source revision `07e2be27`, destination final Stage B, inspected 2026-11-11):
+
+- `public/homepage/simplified/index.next.html:55–61` → same file `65–71`: transformation section, 7 lines in / 7 out, text identical; position only changed per final brief §1.
+- Same file `64–69` → `56–61`: Gift Shop copy/CTA, 6 lines in / 6 out, text identical. Picture line replaced per §2; original image referenced in place.
+- Official logo reused in place; original brand asset and shared masthead files have no changes.
+- Current file counts: HTML 86, CSS 40, JavaScript 167, browser test 168 lines; dated 2026-11-11. No changes to hero slider or transformation timer code in this revision.
+
+Verification: **40 Chromium browser checks passed** across all six sizes, including official logo, section order, product crop, static worlds, unchanged slider positions, mobile timed advance, desktop staggered flips/manual pause, reduced motion, menu access and no page overflow. Original and seasonal settings both load. The seasonal setting was exercised by substituting only that constant in the test browser's JavaScript response; the on-disk default remains original. No backend responses or journeys were mocked as verification.
+
+Updated screenshots: `.temp/simplified-homepage-final-review/homepage-390x844.jpg`, `homepage-1440x900.jpg`, remaining four viewport screenshots, and `gift-christmas-390.jpg` / `gift-christmas-1440.jpg`. JavaScript syntax and Git whitespace checks pass. Original hero and logo tracked diffs are empty. The previously documented full-build environment blocker is unchanged; no new full build claimed.
+
+Await visual approval. No Production deployment or Stage C work.

@@ -33,6 +33,20 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
         await page.evaluate(()=>Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode();})));
         assert.deepEqual(await page.evaluate(()=>[...document.images].filter(i=>!i.naturalWidth).map(i=>i.src)),[]);
       });
+      await check(`${width}x${height}: section order, official logo and Gift Shop crop`,async()=>{
+        assert.deepEqual(await page.locator('main>section').evaluateAll(elements=>elements.map(e=>e.classList[0])),['hero','gift-section','transformations','worlds']);
+        assert.equal(await page.locator('.masthead__brand img').getAttribute('src'),'/homepage/liten-and-co.png');
+        assert.equal(await page.locator('.masthead__brand').innerText(),'');
+        assert.ok(await page.locator('.masthead__brand img').evaluate(e=>e.getBoundingClientRect().height)>=48);
+        assert.equal(await page.locator('#gift-art').getAttribute('src'),'/homepage/assets/heroes/homepage_hero_images_groups.jpg');
+        const crop=await page.locator('#gift-art').evaluate(e=>{
+          const r=e.getBoundingClientRect(),scale=Math.max(r.width/e.naturalWidth,r.height/e.naturalHeight);
+          return {left:e.naturalWidth-r.width/scale,top:(e.naturalHeight-r.height/scale)/2,width:e.naturalWidth,height:e.naturalHeight,position:getComputedStyle(e).objectPosition};
+        });
+        // Products occupy the source's rightmost two-thirds. Keep the entire
+        // vertical frame/mug/card extent and start before the first mug handle.
+        assert.ok(crop.left/crop.width<.35);assert.ok(crop.top/crop.height<.01);assert.equal(crop.position,'100% 50%');
+      });
       await check(`${width}x${height}: slider controls do not overlap primary navigation`,async()=>{
         const overlaps=await page.evaluate(()=>[...document.querySelectorAll('.hero-card')].flatMap(card=>{
           const a=card.querySelector('.card-action').getBoundingClientRect();
@@ -74,14 +88,14 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
       await page.getByRole('button',{name:'Next pet artwork',exact:true}).click();assert.equal(await page.locator('#people-art').getAttribute('src'),groupNext);
       assert.equal(page.url(),base+'/homepage/simplified/index.next.html');
     });
-    await check('All four world selectors preserve intent; Ages Past excludes Groups only',async()=>{
-      for(const world of ['artists-studio','elemental','toys','ages-past']){
-        await page.locator(`[data-world="${world}"]`).click();
-        assert.equal(await page.locator('#world-picker').isVisible(),true);
-        assert.equal(await page.locator('[data-world-series="groups"]').isVisible(),world!=='ages-past');
-        for(const series of ['portraits','pets']) assert.equal(await page.locator(`[data-world-series="${series}"]`).getAttribute('href'),`/${series}?creativeWorld=${world}`);
-        await page.getByRole('button',{name:'← Back',exact:true}).click();
-        assert.equal(await page.locator(`[data-world="${world}"]`).evaluate(e=>e===document.activeElement),true);
+    await check('Creative worlds are four static previews without navigation or interactive affordances',async()=>{
+      assert.deepEqual(await page.locator('.world-card>span').allTextContents(),['Artists Studio','Elemental','Toys','Ages Past']);
+      assert.equal(await page.locator('.worlds a,.worlds button,.worlds [tabindex],#world-picker,[data-world]').count(),0);
+      for(const card of await page.locator('.world-card').all()){
+        assert.equal(await card.evaluate(e=>getComputedStyle(e).cursor),'default');
+        const border=await card.evaluate(e=>getComputedStyle(e).borderColor);await card.hover();
+        assert.equal(await card.evaluate(e=>getComputedStyle(e).borderColor),border);
+        const url=page.url();await card.click();assert.equal(page.url(),url);
       }
     });
     await check('Mobile transformation carousel advances',async()=>{
@@ -128,6 +142,26 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
       assert.equal(await card.locator('.flipper').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
     });
     await check('No uncaught frontend JavaScript errors',async()=>assert.deepEqual(errors,[]));
+    await check('Christmas code setting loads the separate seasonal asset',async()=>{
+      const seasonal=await browser.newPage();
+      try {
+        // Exercise the alternate source constant in this isolated browser only.
+        // The file and default original setting remain untouched.
+        await seasonal.route('**/homepage/simplified/homepage.next.js',async route=>{
+          const response=await route.fetch();
+          await route.fulfill({response,body:(await response.text()).replace("const giftImageVersion = 'original'","const giftImageVersion = 'christmas'")});
+        });
+        for(const [width,height] of [[390,844],[1440,900]]){
+          await seasonal.setViewportSize({width,height});
+          await seasonal.goto(base+'/homepage/simplified/index.next.html');
+          if(width===390) await seasonal.getByRole('button',{name:'Reject Optional',exact:true}).first().click();
+          await seasonal.locator('.gift-section').scrollIntoViewIfNeeded();
+          assert.equal(await seasonal.locator('#gift-art').getAttribute('src'),'/homepage/simplified/assets/homepage_hero_images_groups-christmas.png');
+          await seasonal.locator('#gift-art').evaluate(e=>e.decode());
+          await seasonal.locator('.gift-section').screenshot({path:path.join(out,`gift-christmas-${width}.jpg`),quality:92});
+        }
+      } finally {await seasonal.close();}
+    });
     fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({results,scope:'Local static browser verification only. Authentication and generation not exercised; Stage C is not implemented.'},null,2));
     console.log(`${results.length} browser checks passed. Screenshots: ${out}`);
   } finally { await browser.close(); }
