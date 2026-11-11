@@ -22,6 +22,7 @@
       <div class="ornament" aria-hidden="true"><span>◇</span></div>
       <div class="hero-cards">
         <section class="hero-card" aria-label="Transform People">
+          <div class="hero-visual">
           <img id="people-art" src="/homepage/assets/splash/Portrait_2B.jpg" alt="A portrait transformed into a stained-glass bust" width="1898" height="1890" fetchpriority="high">
           <div class="people-toggle" role="group" aria-label="Choose people series">
             <button type="button" data-series="portraits" aria-pressed="true">One Person</button>
@@ -32,16 +33,19 @@
             <button type="button" data-slide="people:1" aria-label="Next people artwork">›</button>
           </div>
           <div id="people-dots" class="dots" role="group" aria-label="Choose people artwork"></div>
-          <a id="people-action" class="card-action" href="/portraits"><span><em>Transform</em><strong>People</strong></span><span class="round-arrow" aria-hidden="true">→</span></a>
+          </div>
+          <a id="people-action" class="card-action" href="/portraits"><span><em>Transform</em> <strong>People</strong></span><span class="round-arrow" aria-hidden="true">→</span></a>
         </section>
         <section class="hero-card" aria-label="Transform Pets">
+          <div class="hero-visual">
           <img id="pets-art" src="/homepage/assets/splash/Pets_1B.jpg" alt="A tabby cat transformed into mosaic artwork" width="1896" height="1888" fetchpriority="high">
           <div class="slide-controls" role="group" aria-label="Pet artwork slides">
             <button type="button" data-slide="pets:-1" aria-label="Previous pet artwork">‹</button>
             <button type="button" data-slide="pets:1" aria-label="Next pet artwork">›</button>
           </div>
           <div id="pets-dots" class="dots" role="group" aria-label="Choose pet artwork"></div>
-          <a class="card-action" href="/pets"><span><em>Transform</em><strong>Pets</strong></span><span class="round-arrow" aria-hidden="true">→</span></a>
+          </div>
+          <a class="card-action" href="/pets"><span><em>Transform</em> <strong>Pets</strong></span><span class="round-arrow" aria-hidden="true">→</span></a>
         </section>
       </div>
       <p class="sr-only" id="slide-status" aria-live="polite"></p>
@@ -51,8 +55,8 @@
   <section class="transformations dark-section" aria-labelledby="transformation-title">
     <div class="page-width">
       <h2 class="section-rule" id="transformation-title"><span>See the Transformation</span></h2>
-      <div class="gallery-controls"><button type="button" id="gallery-prev" aria-label="Previous transformation">‹</button><button type="button" id="motion-toggle" aria-pressed="false">Pause animation</button><button type="button" id="gallery-next" aria-label="Next transformation">›</button></div>
       <div class="transformation-gallery" id="transformation-gallery" aria-label="Before and after transformations"></div>
+      <div class="gallery-controls"><button type="button" id="gallery-prev" aria-label="Previous transformation">‹</button><button type="button" id="motion-toggle" aria-label="Pause transformations" aria-pressed="false">Ⅱ</button><button type="button" id="gallery-next" aria-label="Next transformation">›</button></div>
     </div>
   </section>
 

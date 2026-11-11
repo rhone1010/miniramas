@@ -28,7 +28,7 @@ The local static preview deliberately returns an unavailable response for APIs; 
 
 ## Port and adaptation record
 
-Line counts below are from the files inspected on 2026-11-11; source file timestamps are 2026-11-05, destination timestamps 2026-11-11.
+Line counts below record the initial Stage B commit `86d3ad5b`, inspected on 2026-11-11; source file timestamps are 2026-11-05, destination timestamps 2026-11-11. Subsequent requested adjustments are recorded below.
 
 | Source | Destination | Verification / authorized changes |
 |---|---|---|
@@ -70,3 +70,12 @@ Hero and world links currently lead to existing Classic series routes. World int
 Approved future category totals: Portraits Artists Studio 15 / Elemental 26 / Toys 10 / Ages Past 8; Pets 12 / 13 / 6 / 5; Groups 21 / 17 / 10. All 143 selectable IDs, eligibility and generation behavior must remain intact. Portraits Daguerreotype moves to Ages Past; Pets Victorian, Elizabethan, Persian Court, Deco Twenties and Samurai move to Ages Past; Pets Art Deco stays Artists Studio; Plushy belongs to Toys throughout. No taxonomy file was changed here.
 
 Stop for visual approval before Stage C or deployment. Any eventual release must follow `scripts/release/release.mjs`; Production has not been changed.
+
+## Requested mobile corrections — 2026-11-11
+
+- Removed the near-opaque brown overlay hiding the supplied oxblood leather. Both dark sections and the masthead now use the original texture directly.
+- Mobile hero actions are rounded rectangles below the images, labeled Transform People and Transform Pets. Removed the large on-image action text on mobile. Moved the smaller One Person/Groups toggle to the image bottom. Smaller mobile creative-world labels remain below their images.
+- Mobile transformations now show one centered image, an on-image flip icon, and compact rectangular previous / play-pause / next controls below it. Removed the Play animation text control.
+- Mobile autoplay starts with the photograph, flips at two seconds, and advances three seconds later. Manual arrows and swipes reset the active pair to its photograph. Play/pause controls both flipping and advancement; reduced motion defaults to paused. Desktop staggered flip behavior remains. Existing manual five-second per-card pause remains.
+- Updated browser verification covers these corrections at all six sizes: 33 checks. Fresh screenshots replace the initial local screenshots. No Production or Stage C changes.
+- The previously reported full-build blocker (missing local Supabase environment) remains; these revisions affect only static homepage presentation and its browser test.

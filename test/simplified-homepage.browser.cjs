@@ -39,6 +39,16 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
           return [...card.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.left<a.right&&r.right>a.left&&r.top<a.bottom&&r.bottom>a.top;}).map(b=>b.outerHTML);
         }));assert.deepEqual(overlaps,[]);
       });
+      if(width<=600) await check(`${width}x${height}: CTAs below images, compact bottom toggle and centered transformation`,async()=>{
+        assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.hero-card')].every(card=>card.querySelector('.card-action').getBoundingClientRect().top>=card.querySelector('.hero-visual').getBoundingClientRect().bottom)),true);
+        assert.equal(await page.locator('#people-action').textContent(),'Transform People→');
+        const geometry=await page.evaluate(()=>{
+          const card=document.querySelector('.transformation-card').getBoundingClientRect(), controls=document.querySelector('.gallery-controls').getBoundingClientRect();
+          const image=document.querySelector('.hero-visual').getBoundingClientRect(),toggle=document.querySelector('.people-toggle').getBoundingClientRect();
+          return {center:(card.left+card.right)/2,viewport:innerWidth/2,below:controls.top>=card.bottom,toggleBottom:image.bottom-toggle.bottom};
+        });
+        assert.ok(Math.abs(geometry.center-geometry.viewport)<2);assert.equal(geometry.below,true);assert.ok(geometry.toggleBottom<12);
+      });
       await page.screenshot({path:path.join(out,`homepage-${width}x${height}.jpg`),fullPage:true,quality:92});
       if(width<=1000) await check(`${width}x${height}: mobile menu and Help available`,async()=>{
         await page.getByRole('button',{name:'Menu',exact:true}).click();
@@ -78,6 +88,21 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
       await page.locator('#gallery-next').click();await page.waitForTimeout(650);
       assert.ok(await page.locator('#transformation-gallery').evaluate(e=>e.scrollLeft)>100);
     });
+    await check('Mobile photo flips after two seconds and advances three seconds later',async()=>{
+      await page.reload();await page.locator('#transformation-gallery').scrollIntoViewIfNeeded();
+      const first=page.locator('.transformation-card').first();
+      assert.match(await first.getAttribute('aria-label'),/photograph/);
+      await page.waitForTimeout(2200);assert.match(await first.getAttribute('aria-label'),/artwork/);
+      assert.ok(await page.locator('#transformation-gallery').evaluate(e=>e.scrollLeft)<2);
+      await page.waitForTimeout(3300);assert.ok(await page.locator('#transformation-gallery').evaluate(e=>e.scrollLeft)>300);
+      assert.match(await page.locator('.transformation-card').nth(1).getAttribute('aria-label'),/photograph/);
+      await page.locator('#motion-toggle').click();const offset=await page.locator('#transformation-gallery').evaluate(e=>e.scrollLeft);
+      await page.waitForTimeout(5100);assert.equal(await page.locator('#transformation-gallery').evaluate(e=>e.scrollLeft),offset);
+      assert.equal(await page.locator('#motion-toggle').getAttribute('aria-label'),'Play transformations');
+    });
+    await check('Leather is visible on masthead and dark sections without a hiding gradient',async()=>{
+      assert.equal(await page.locator('.liten-masthead,.dark-section').evaluateAll(elements=>elements.every(e=>{const b=getComputedStyle(e).backgroundImage;return b.includes('liten-oxblood-leather-seamless.jpg')&&!b.includes('gradient')})),true);
+    });
     await page.setViewportSize({width:1440,height:900});await page.reload();
     await page.locator('#transformation-gallery').scrollIntoViewIfNeeded();
     await check('Exactly six approved source/output pairs',async()=>{
@@ -98,7 +123,7 @@ async function check(label, fn) { await fn(); results.push({label,passed:true});
     });
     await check('Reduced motion defaults to paused, manual flipping still works',async()=>{
       await page.emulateMedia({reducedMotion:'reduce'});await page.reload();
-      assert.equal(await page.locator('#motion-toggle').textContent(),'Play animation');
+      assert.equal(await page.locator('#motion-toggle').getAttribute('aria-label'),'Play transformations');
       const card=page.locator('.transformation-card').first();const before=await card.getAttribute('aria-label');await card.click();assert.notEqual(await card.getAttribute('aria-label'),before);
       assert.equal(await card.locator('.flipper').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
     });

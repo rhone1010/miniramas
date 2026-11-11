@@ -11,6 +11,7 @@
   const positions = { portraits: 0, groups: 0, pets: 0 };
   let peopleSeries = 'portraits';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 600px)');
   function paintDeck(kind, announce = false) {
     const series = kind === 'people' ? peopleSeries : 'pets';
     const slide = decks[series][positions[series]];
@@ -55,6 +56,7 @@
   ];
   const gallery = document.getElementById('transformation-gallery');
   let paused = reduced.matches, visible = false, last = performance.now();
+  let activeCard = 0, mobileRemaining = 2000, mobileFlipped = false;
   const cards = pairs.map((pair, i) => {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'transformation-card';
     const flipper = document.createElement('span'); flipper.className = 'flipper';
@@ -65,8 +67,10 @@
       flipper.append(image);
     });
     const label = document.createElement('span'); label.className = 'flip-label';
-    button.append(flipper, label); gallery.append(button);
-    const card = { button, flipper, label, turns: 1, remaining: 4000 + i * 870, ready: false };
+    const flipIcon = document.createElement('span'); flipIcon.className = 'flip-icon';
+    flipIcon.textContent = '↻'; flipIcon.setAttribute('aria-hidden', 'true');
+    button.append(flipper, label, flipIcon); gallery.append(button);
+    const card = { button, flipper, label, turns: mobile.matches ? 0 : 1, remaining: 4000 + i * 870, ready: false };
     function draw() {
       const after = card.turns % 2 === 1;
       flipper.style.transform = `rotateY(${card.turns * 180}deg)`;
@@ -75,7 +79,11 @@
       [...flipper.children].forEach((image, face) => image.setAttribute('aria-hidden', String(face !== (after ? 1 : 0))));
     }
     card.flip = () => { card.turns++; draw(); };
-    button.onclick = () => { card.flip(); card.remaining = 5000; };
+    card.showPhoto = () => { if (card.turns % 2) card.turns++; draw(); };
+    button.onclick = () => {
+      card.flip(); card.remaining = 5000;
+      if (mobile.matches) { activeCard = i; mobileFlipped = true; mobileRemaining = 5000; }
+    };
     draw();
     Promise.all([...flipper.children].map(image => image.decode())).then(() => { card.ready = true; }).catch(() => {
       // Keep the available face; one failed pair must not stop all other cards.
@@ -84,7 +92,11 @@
     return card;
   });
   const motionButton = document.getElementById('motion-toggle');
-  function motionLabel() { motionButton.textContent = paused ? 'Play animation' : 'Pause animation'; motionButton.setAttribute('aria-pressed', String(paused)); }
+  function motionLabel() {
+    motionButton.textContent = paused ? '▶' : 'Ⅱ';
+    motionButton.setAttribute('aria-label', paused ? 'Play transformations' : 'Pause transformations');
+    motionButton.setAttribute('aria-pressed', String(paused));
+  }
   motionButton.onclick = () => { paused = !paused; last = performance.now(); motionLabel(); };
   reduced.addEventListener('change', () => { paused = reduced.matches; last = performance.now(); motionLabel(); });
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; last = performance.now(); }).observe(gallery);
@@ -92,6 +104,15 @@
   const tick = () => {
     const now = performance.now(), delta = now - last; last = now;
     if (paused || document.hidden || !visible) return;
+    if (mobile.matches) {
+      if (!cards[activeCard].ready) return;
+      mobileRemaining -= delta;
+      if (mobileRemaining <= 0) {
+        if (!mobileFlipped) { cards[activeCard].flip(); mobileFlipped = true; mobileRemaining = 3000; }
+        else advance(1);
+      }
+      return;
+    }
     cards.forEach(card => {
       if (!card.ready) return;
       card.remaining -= delta;
@@ -103,10 +124,31 @@
   // A restored back/forward-cache page receives fresh clocks without losing faces.
   window.addEventListener('pageshow', e => { if (e.persisted) { last = performance.now(); timer = setInterval(tick, 100); } });
   motionLabel();
+  function selectMobileCard(index) {
+    activeCard = index; cards[index].showPhoto();
+    mobileFlipped = false; mobileRemaining = 2000; last = performance.now();
+  }
   function advance(direction) {
     const step = gallery.firstElementChild.getBoundingClientRect().width + 14;
-    gallery.scrollBy({ left: direction * step, behavior: reduced.matches ? 'instant' : 'smooth' });
+    if (mobile.matches) {
+      selectMobileCard((activeCard + direction + cards.length) % cards.length);
+      gallery.scrollTo({ left: activeCard * step, behavior: reduced.matches ? 'instant' : 'smooth' });
+    } else gallery.scrollBy({ left: direction * step, behavior: reduced.matches ? 'instant' : 'smooth' });
   }
+  // Swiping uses the same active card and clock as the advance buttons.
+  let scrollSettled;
+  gallery.addEventListener('scroll', () => {
+    clearTimeout(scrollSettled);
+    scrollSettled = setTimeout(() => {
+      if (!mobile.matches) return;
+      const step = gallery.firstElementChild.getBoundingClientRect().width + 14;
+      const index = Math.min(cards.length - 1, Math.max(0, Math.round(gallery.scrollLeft / step)));
+      if (index !== activeCard) selectMobileCard(index);
+    }, 180);
+  });
+  mobile.addEventListener('change', () => {
+    if (mobile.matches) { selectMobileCard(0); gallery.scrollTo({left:0,behavior:'instant'}); }
+  });
   document.getElementById('gallery-prev').onclick = () => advance(-1);
   document.getElementById('gallery-next').onclick = () => advance(1);
 
