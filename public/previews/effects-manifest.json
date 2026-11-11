@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-17T01:45:29.516Z",
+  "generatedAt": "2026-11-11T21:03:50.653Z",
   "base": "/previews/effects/",
   "siloBase": "/previews/silos/",
   "poseBase": "/previews/pose/",
@@ -158,6 +158,17 @@
         "woman@2x.jpg"
       ]
     },
+    "disco_king": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
     "dragon_skin": {
       "man": "man.jpg",
       "woman": "woman.jpg",
@@ -180,7 +191,29 @@
         "woman@2x.jpg"
       ]
     },
+    "egyptian_pharaoh": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
     "elizabethan": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
+    "fabulous_fifties_man": {
       "man": "man.jpg",
       "woman": "woman.jpg",
       "neutral": null,
@@ -497,6 +530,17 @@
         "woman@2x.jpg"
       ]
     },
+    "roman_general": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
     "samurai": {
       "man": "man.jpg",
       "woman": "woman.jpg",
@@ -618,7 +662,29 @@
         "woman@2x.jpg"
       ]
     },
+    "union_soldier": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
     "victorian": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
+    "viking_warrior": {
       "man": "man.jpg",
       "woman": "woman.jpg",
       "neutral": null,
@@ -641,6 +707,17 @@
       ]
     },
     "wild_west": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
+    "wwii_soldier": {
       "man": "man.jpg",
       "woman": "woman.jpg",
       "neutral": null,
