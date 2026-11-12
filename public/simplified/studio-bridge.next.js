@@ -6,7 +6,7 @@
   window.LitenDiscoveryBridge = {
     registry,
     photo: () => uploadedPhotoDataUrl,
-    selected: () => SELECTED.map(item => item.baseId || item.key.replace(/_woman$/, '')),
+    selected: () => SELECTED.map(item => registry.tileOf?.(item.baseId || item.key) || item.baseId || item.key),
     preview(id, large = false) {
       const source = previewUrlFor(id, SUBJECT);
       if (!large || !source || !window.PREVIEWS?.effects?.[id]) return source;

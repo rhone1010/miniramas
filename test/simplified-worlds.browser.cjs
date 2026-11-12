@@ -85,6 +85,32 @@ async function check(label, work) { await work(); results.push({ label, passed: 
           await page.locator('.sc-checkpoint button').click();
         });
         await page.screenshot({ path: path.join(output, series + '-gallery-' + width + 'x' + height + '.png') });
+        if (series === 'portraits') await check(label + ': 15 Ages Past tiles and explicit man/woman selection', async () => {
+          const ids = ['fabulous_fifties_man', 'disco_king', 'union_soldier', 'egyptian_pharaoh', 'roman_general', 'viking_warrior', 'wwii_soldier'];
+          await page.waitForFunction(ids => ids.every(id => window.PREVIEWS?.effects?.[id]), ids);
+          await page.locator('.sc-tabs button[data-world="ages-past"]').click();
+          assert.equal(await page.locator('.sc-effect').count(), 15);
+          for (const subject of ['man', 'woman']) {
+            await page.evaluate(subject => { window.SUBJECT = subject; }, subject);
+            for (const id of ids) {
+              const card = page.locator('.sc-effect[data-effect="' + id + '"]');
+              await card.click().catch(async error => {
+                console.log(JSON.stringify(await page.evaluate(() => ({scrollY, innerHeight, html: {height: getComputedStyle(document.documentElement).height,overflow: getComputedStyle(document.documentElement).overflow},body:{height:getComputedStyle(document.body).height,overflow:getComputedStyle(document.body).overflow},cards:[...document.querySelectorAll('.sc-effect')].map(e=>({id:e.dataset.effect,top:e.getBoundingClientRect().top,height:e.getBoundingClientRect().height})), scrollHeight:document.documentElement.scrollHeight}))));
+                await page.screenshot({path:path.join(output,'failed-gallery.png')}); throw error;
+              });
+              const image = page.locator('.sc-preview img');
+              await image.evaluate(img => img.decode());
+              assert.ok((await image.getAttribute('src')).endsWith('/' + id + '/' + subject + '@2x.jpg'));
+              await page.locator('.sc-select').click();
+              assert.equal(await card.getAttribute('aria-pressed'), 'true');
+              const selected = await page.evaluate(() => window.SELECTED.map(item => ({ key: item.key, baseId: item.baseId })));
+              const expected = await page.evaluate(({ id, subject }) => window.EFFECT_REGISTRY.variantFor(id, subject).id, { id, subject });
+              assert.deepEqual(selected, [{ key: expected, baseId: id }]);
+              assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), [id]);
+            }
+          }
+          await page.screenshot({ path: path.join(output, 'portraits-ages-past-' + width + 'x' + height + '.png') });
+        });
         await check(label + ': no generation/payment requests or script errors', async () => {
           assert.deepEqual(mutations.filter(url => /generate|render|craft|checkout|stripe|prodigi/.test(url)), []);
           assert.deepEqual(errors, []);

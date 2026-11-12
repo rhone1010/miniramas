@@ -35,6 +35,8 @@ for (const [series, source, destination] of pages) {
   });
   test(series + ': verified asset paths and registry identities', () => {
     const catalog = registries[series].effects;
+    const tiles = catalog.filter(effect => effect.body === 'live' && !registries[series].isVariant?.(effect.id));
+    assert.equal(tiles.length, { portraits: 66, pets: 36, groups: 48 }[series]);
     for (const [world, asset] of Object.entries(manifest.series[series].worlds)) {
       for (const target of ['mobile', 'desktop']) assert.ok(fs.existsSync('public' + asset[target].src), asset[target].src);
       assert.ok(asset.mobile.src.startsWith('/simplified/assets/worlds/mobile/'));

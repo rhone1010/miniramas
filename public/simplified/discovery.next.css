@@ -1,4 +1,6 @@
 /* Isolated Stage C presentation; colours/type reuse the approved homepage tokens. */
+html:has(body.stage-c-active #stage-c){height:auto!important;overflow:visible!important}
+html:has(#stage-c) body.stage-c-active:has(#stage-c){position:static!important;inset:auto!important;height:auto!important;overflow:visible!important}
 body.stage-c-active{--sc-cream:#f3ede1;--sc-gold:#B99A68;--sc-ink:#2a241e;--sc-wine:#541c23;--sc-header:76px;margin:0!important;padding:0!important;min-height:100dvh!important;overflow:auto!important;background:var(--sc-cream)!important;color:var(--sc-ink)}
 body.stage-c-active>.shell,body.stage-c-active #workshop,body.stage-c-active>.phone-bottom,body.stage-c-active .phone-bar,body.stage-c-active .mbar,body.stage-c-active .phone-dock,body.stage-c-active .groups-phone-dock,body.stage-c-active #discoveryPhoneControls,body.stage-c-active #groupsPhoneControls,body.stage-c-active footer{display:none!important}
 body.stage-c-active .your-collection,body.stage-c-active .rail-scrim,body.stage-c-active .rail{display:none!important}

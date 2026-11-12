@@ -4602,9 +4602,11 @@ function buildSilosFromRegistry(){
       // And only what is finished: a retired or unbuilt effect (body !== 'live')
       // otherwise takes a tile and shows an empty one -- the registry's own rule,
       // and the one bySilo() below already follows (Rich, 2026-09-16).
-      return e.category === s.id && e.body === 'live' && !(/_woman$/.test(e.id) && ids[e.id.replace(/_woman$/, '')]);
+      // isVariant knows the explicit pairs (union_soldier / southern_belle) as well as the _woman twins.
+      var isTwin = reg.isVariant ? reg.isVariant(e.id) : (/_woman$/.test(e.id) && ids[e.id.replace(/_woman$/, '')]);
+      return e.category === s.id && e.body === 'live' && !isTwin;
     }).map(function(e){
-      return { id:e.id, label:e.label, hasVariant: !!ids[e.id + '_woman'] };
+      return { id:e.id, label:e.label, hasVariant: !!(e.womanVariant || ids[e.id + '_woman']) };
     });
     return { id:s.id, name:s.label, icon:(SILO_ICON[s.id] || 'column'), effects:effects };
   });
@@ -4720,6 +4722,9 @@ function previewUrlFor(effectId, subject){
    where that twin actually exists. Everything else resolves to itself. */
 function resolveEffectId(baseId, subject){
   if ((subject || SUBJECT) !== 'woman') return baseId;
+  var reg = window.EFFECT_REGISTRY, ef = reg && reg.byId ? reg.byId(baseId) : null;
+  if (ef && ef.variantOf) return baseId;                                   // already the woman side of a pair
+  if (ef && ef.womanVariant && reg.byId(ef.womanVariant)) return ef.womanVariant;   // explicit pair
   if (/_woman$/.test(baseId)) return baseId;
   return twinIds()[baseId + '_woman'] ? baseId + '_woman' : baseId;
 }

@@ -48,13 +48,13 @@ changing worlds or navigating Back does not clear existing selections.
 
 The complete November 9 effect-by-effect mapping was not found in this feature
 branch or the supplied consolidated implementation brief. Approved totals are
-known (59 Portraits, 36 Pets, 48 Groups); totals cannot determine memberships.
+known (now 66 Portraits, 36 Pets, 48 Groups); totals cannot determine memberships.
 
 The central manifest is explicitly marked `mappingComplete: false`. It contains
 only 19 assignments explicitly named in the user's strip brief or later taxonomy
 corrections: 6 Portraits, 9 Pets, 4 Groups. These are NOT the complete galleries.
 No remaining assignments were guessed from old silo names. Supply the approved
-mapping file to complete the other 124 memberships and validate all 143 totals.
+mapping file to complete the other 118 memberships and validate all 150 assignments.
 This partial review must not be promoted as a complete customer journey.
 
 ## Provisional desktop strip files needed
@@ -148,3 +148,57 @@ asset requests on tablet/desktop are explicitly checked. Existing gallery/select
 checks pass. Same static-server and in-memory photo fixture limitations apply.
 No production deployment or Shape connection. Release status could not read Vercel
 authentication; this does not prevent isolated local verification.
+
+## Production registry integration — 2026-11-11
+
+Merged `release/production` at `2eccf328` into this feature branch without conflicts
+(merge `c9f11860`). Mobile-only assets were preserved from `878cd46b`.
+The public registry already matches the authoritative TypeScript source; it did
+not need regeneration. No prompt, preview manifest, Classic page, payment or
+generation file differs from the merged release.
+
+Simplified Ages Past now exposes all 15 tiles: the seven existing period costumes,
+Daguerreotype and the seven new explicit pairs. The adapter uses the emitted
+registry `tileOf` helper for restored variant IDs, replacing its suffix assumption.
+Native `resolveEffectId` still supplies selected payload IDs. Pure tests compare
+the browser helpers with exported `womanVariantOf`, `tileOfVariant`, `isVariantId`.
+No woman variant receives a separate tile.
+
+The expanded gallery exposed an inherited tablet body scroll lock. Two scoped
+Simplified-only CSS rules restore document scrolling; Classic CSS is untouched.
+Classic `public/portraits.html` retains `CAP = 7` at line 8195 and
+`all.slice(0, CAP)` at line 8483. Its Another Age room therefore still omits the
+seven new tiles. Changing Classic room capacity requires a separate product decision.
+
+Verification:
+- 11 Node tests: source byte preservation, 66/36/48 current selectable counts,
+  manifest path separation, Classic guard and disconnected Shape.
+- 17 Vitest tests: `npx vitest run --config test/simplified-registry.vitest.config.mjs`;
+  includes the existing 13 period-costume tests plus four Simplified integration tests.
+  Covers all 14 prompt bodies, explicit pair relationships, preview dimensions/paths,
+  native resolver behavior and restored variant highlighting. No external calls.
+- 48 Chromium checks: 390×844, 768×1024, 1440×900 for all three series;
+  additionally selects all seven new tiles as both man and woman at each resolution,
+  verifies actual SELECTED keys/base IDs, correct decoded previews and highlights.
+- `npm run build` passes (110 static pages), using process-only inert Supabase,
+  Stripe and OpenAI placeholders. Initial build failed for absent Supabase/OpenAI
+  configuration. No credentials/configuration files changed, no service validation
+  claimed. Existing build config skips TypeScript checking; existing workspace-root
+  and middleware deprecation warnings remain.
+- No AI generation/end-to-end backend verification. No deployment.
+
+Current portrait source port after merge (2026-11-11):
+
+| Source | Lines | Destination | Lines | Count in/out |
+| --- | --- | --- | --- | --- |
+| public/discovery-consolidated-draft.html | 1–3413 | public/portraits-simplified.next.html | 1–3413 | 3413/3413 |
+| public/discovery-consolidated-draft.html | 3414–10942 | public/portraits-simplified.next.html | 3416–10944 | 7529/7529 |
+| public/discovery-consolidated-draft.html | 10943–10945 | public/portraits-simplified.next.html | 10949–10951 | 3/3 |
+
+Source total 10945, destination 10951. Only six existing Stage C include lines
+are added (3414–3415, 10945–10948), authorized by the isolated interface brief.
+All copied source bytes match; Pets/Groups ports are unchanged.
+
+Remaining: approved November 9 mapping file is needed for the other 118 assignments.
+`mappingComplete` remains false. Dedicated desktop artwork and Shape approval
+are also pending. Mobile artwork integration itself is complete.
