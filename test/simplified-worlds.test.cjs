@@ -58,13 +58,43 @@ for (const [series, source, destination] of pages) {
     }
   });
 }
-test('Shape stays disconnected; incomplete mapping is explicitly identified', () => {
+test('Shape stays disconnected; approved mapping is complete', () => {
   const config = load('public/simplified/discovery-config.next.js').LitenDiscoveryConfig;
   assert.equal(config.connectShape, false);
-  assert.equal(manifest.mappingComplete, false);
+  assert.equal(manifest.mappingComplete, true);
   assert.equal(manifest.series.groups.worlds['ages-past'], undefined);
   assert.equal(new Set(Object.values(manifest.series).flatMap(series => Object.values(series.worlds).map(asset => asset.desktop.finalFilename))).size, 11);
 });
+
+for (const [series, counts] of Object.entries({
+  portraits: { 'artists-studio': 15, elemental: 26, toys: 10, 'ages-past': 15 },
+  pets: { 'artists-studio': 12, elemental: 13, toys: 6, 'ages-past': 5 },
+  groups: { 'artists-studio': 21, elemental: 17, toys: 10, 'ages-past': 0 }
+})) {
+  test(series + ': every selectable tile has exactly one approved world', () => {
+    const assignments = manifest.series[series].assignments;
+    const tiles = registries[series].effects.filter(effect => effect.body === 'live' && !registries[series].isVariant?.(effect.id));
+    assert.deepEqual(Object.keys(assignments).sort(), Array.from(tiles, effect => effect.id).sort());
+    for (const [world, count] of Object.entries(counts)) assert.equal(Object.values(assignments).filter(value => value === world).length, count, world);
+    // Object evaluation hides duplicate properties; inspect declarations as well.
+    const source = fs.readFileSync('public/simplified/world-assets.next.js', 'utf8');
+    const block = source.split(series + ': {')[1].match(/assignments: \{([^}]+)\}/)[1];
+    const declared = [...block.matchAll(/([a-z0-9_]+):\s*'[^']+'/g)].map(match => match[1]);
+    assert.equal(new Set(declared).size, declared.length);
+    assert.equal(declared.length, tiles.length);
+
+    const audit = fs.readFileSync('docs/GOVERNANCE/LITEN-approved-150-effect-world-mapping-2026-11-11.md', 'utf8');
+    const title = series[0].toUpperCase() + series.slice(1);
+    const table = audit.split('**' + title + ' — complete mapping**')[1].split('\n**')[0];
+    const rows = [...table.matchAll(/^\|[^|]+\|\s*`([^`]+)`\s*\|[^|]+\|\s*([^|]+)\|/gm)];
+    const overrides = series === 'portraits' ? ['daguerreotype'] : series === 'pets' ? ['victorian', 'elizabethan', 'persian_court', 'deco_twenties', 'samurai'] : [];
+    for (const [, id, category] of rows) {
+      const world = overrides.includes(id) ? 'ages-past' : category.replace('†', '').trim().toLowerCase().replaceAll(' ', '-');
+      assert.equal(assignments[id], world, id);
+    }
+    assert.equal(rows.length + (series === 'portraits' ? 7 : 0), tiles.length);
+  });
+}
 test('Classic configuration does not mount the Simplified presentation or adapter', () => {
   for (const file of ['public/simplified/discovery.next.js', 'public/simplified/studio-bridge.next.js']) {
     // With no document/DOM supplied, any attempted mounting would throw.

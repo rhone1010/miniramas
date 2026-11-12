@@ -1,7 +1,7 @@
 # Stage C isolated world-selection review — 2026-11-11
 
-Status: presentation/interactions ready for visual review; full taxonomy integration blocked.
-Branch: `feature/liten-simplified-ui`. Baseline: `5fc6a752`, containing release `2b1507ea`.
+Status: all 150 approved assignments complete; galleries ready for visual review.
+Branch: `feature/liten-simplified-ui`, containing release `2eccf328`.
 No deployment, generation, payment, database or live-file changes.
 
 ## Review pages
@@ -44,18 +44,24 @@ multi-photo/subject safety functions and future generation gates remain unchange
 Choosing a new single effect uses the native removal/selection operations. Simply
 changing worlds or navigating Back does not clear existing selections.
 
-## Missing approved taxonomy
+## Approved taxonomy complete
 
-The complete November 9 effect-by-effect mapping was not found in this feature
-branch or the supplied consolidated implementation brief. Approved totals are
-known (now 66 Portraits, 36 Pets, 48 Groups); totals cannot determine memberships.
+The supplied `LITEN-approved-150-effect-world-mapping-2026-11-11.md` is preserved
+byte-identically beside this report. Its original mapping plus explicit overrides
+now populate `public/simplified/world-assets.next.js`, with `mappingComplete: true`.
 
-The central manifest is explicitly marked `mappingComplete: false`. It contains
-only 19 assignments explicitly named in the user's strip brief or later taxonomy
-corrections: 6 Portraits, 9 Pets, 4 Groups. These are NOT the complete galleries.
-No remaining assignments were guessed from old silo names. Supply the approved
-mapping file to complete the other 118 memberships and validate all 150 assignments.
-This partial review must not be promoted as a complete customer journey.
+| Series | Artists Studio | Elemental | Toys | Ages Past | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Portraits | 15 | 26 | 10 | 15 | 66 |
+| Pets | 12 | 13 | 6 | 5 | 36 |
+| Groups | 21 | 17 | 10 | 0 | 48 |
+| Total | 48 | 56 | 26 | 20 | 150 |
+
+Every active selectable registry ID has exactly one assignment. No missing,
+duplicate, retired or separate woman-variant tiles. Tests compare each original
+audit row with the manifest after applying the approved Daguerreotype/Pets overrides.
+The seven new period-costume tiles remain in Ages Past with their explicit pairs.
+No registry, prompt, preview, eligibility, generation or Classic file was changed.
 
 ## Provisional desktop strip files needed
 
@@ -81,7 +87,7 @@ No artwork was generated, repainted or modified.
 Gallery names come directly from the registries, including `Designer Vinyl` for the
 Groups strip's `designer_vinyl` effect. No effect IDs, labels or eligibility changed.
 
-## Verification
+## Initial verification (historical; current results at end)
 
 - `node --test test/simplified-worlds.test.cjs`: 11 passing checks. Preserved source
   bytes, all inline scripts parse, existing asset files, current active registry IDs,
@@ -199,6 +205,36 @@ Source total 10945, destination 10951. Only six existing Stage C include lines
 are added (3414–3415, 10945–10948), authorized by the isolated interface brief.
 All copied source bytes match; Pets/Groups ports are unchanged.
 
-Remaining: approved November 9 mapping file is needed for the other 118 assignments.
-`mappingComplete` remains false. Dedicated desktop artwork and Shape approval
-are also pending. Mobile artwork integration itself is complete.
+At this earlier checkpoint the other 118 assignments were pending. The completion
+below supersedes that mapping blocker. Dedicated desktop artwork and Shape approval
+remain pending. Mobile artwork integration itself is complete.
+
+## Full approved mapping verification — 2026-11-11
+
+- 14 Node tests passed, including exact 150-ID coverage, per-world totals, duplicate
+  declaration detection and effect-by-effect agreement with the approved audit.
+- 17 Vitest tests passed, including all 14 new costume prompt bodies and explicit
+  variant helpers. An initial sandbox temporary-file rename error was resolved by
+  running the same local tests outside the sandbox; no application change required.
+- 57 real Chromium checks passed across all three series at 390×844, 768×1024 and
+  1440×900. Every world gallery exposes exactly its assigned IDs, all 150 thumbnail
+  images decode at every viewport, mobile-only artwork stays off tablet/desktop,
+  selection and backward navigation remain functional, and Shape remains blocked.
+  Each of the seven new Portraits pairs was previewed and selected as man and woman
+  at every viewport with correct native selected IDs and decoded large previews.
+- Screenshots include each world gallery as
+  `.temp/stage-c-worlds/{series}-{world}-gallery-{width}x{height}.png` plus the
+  existing world-selection and effect-preview views. Selected mobile and desktop
+  gallery screenshots were visually inspected. No horizontal overflow detected.
+- `npm run build` passed using inert process-only service placeholders. No service
+  credentials or configuration files were changed; this is build verification only.
+- Local browser selection checks use the previously documented in-memory photo
+  fixture. Authenticated upload, backend persistence and AI generation are not
+  claimed as verified. No generation/payment POSTs or uncaught page errors occurred.
+- Release status could not read Vercel's live deployment (CLI authentication).
+  Local `release/production` remains `2eccf328`, already merged without conflicts.
+  Nothing deployed; no Shape connection, database or payment changes.
+
+No UI blocks were ported in this completion: only the assignment data and tests
+changed. The approved audit file was copied unchanged; mapping keys/world slugs
+are the existing manifest format, with only the document's explicit overrides.

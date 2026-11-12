@@ -45,6 +45,23 @@ async function check(label, work) { await work(); results.push({ label, passed: 
         });
         await page.screenshot({ path: path.join(output, series + '-worlds-' + width + 'x' + height + '.png') });
         await page.locator('.sc-strip[data-world="toys"]').click();
+        await check(label + ': complete world galleries, unique tiles, all preview images load', async () => {
+          const worlds = await page.locator('.sc-tabs button').evaluateAll(buttons => buttons.map(button => button.dataset.world));
+          const allIds = [];
+          for (const world of worlds) {
+            await page.locator('.sc-tabs button[data-world="' + world + '"]').click();
+            const expected = await page.evaluate(world => Object.entries(window.LitenWorldAssets.series[window.LitenDiscoverySeries].assignments).filter(([, value]) => value === world).map(([id]) => id).sort(), world);
+            const actual = await page.locator('.sc-effect').evaluateAll(cards => cards.map(card => card.dataset.effect).sort());
+            assert.deepEqual(actual, expected);
+            allIds.push(...actual);
+            await page.locator('.sc-effect img').evaluateAll(images => Promise.all(images.map(img => { img.loading = 'eager'; return img.decode(); })));
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            await page.screenshot({ path: path.join(output, series + '-' + world + '-gallery-' + width + 'x' + height + '.png') });
+          }
+          assert.equal(allIds.length, { portraits: 66, pets: 36, groups: 48 }[series]);
+          assert.equal(new Set(allIds).size, allIds.length);
+          await page.locator('.sc-tabs button[data-world="toys"]').click();
+        });
         await check(label + ': correct series/world gallery and full-screen preview', async () => {
           const ids = await page.locator('.sc-effect').evaluateAll(cards => cards.map(card => card.dataset.effect));
           assert.ok(ids.length);
