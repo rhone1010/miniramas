@@ -1,0 +1,132 @@
+# Stage C isolated world-selection review — 2026-11-11
+
+Status: presentation/interactions ready for visual review; full taxonomy integration blocked.
+Branch: `feature/liten-simplified-ui`. Baseline: `5fc6a752`, containing release `2b1507ea`.
+No deployment, generation, payment, database or live-file changes.
+
+## Review pages
+
+- http://127.0.0.1:4261/portraits-simplified.next.html
+- http://127.0.0.1:4261/pets-simplified.next.html
+- http://127.0.0.1:4261/groups-simplified.next.html
+
+These are standalone isolated review entry points. The locked Stage B homepage still
+links to Classic; it has not been silently redirected to an incomplete new journey.
+
+Four edge-to-edge strips for Portraits/Pets, three for Groups; registry names and
+real existing artwork; selected series and Back; full-strip targets; world switching
+inside the gallery; effect preview with Select Effect/X; selected highlight; sticky
+Continue. Customer-facing Curator, old progress bars and old Review/Craft controls
+are hidden only in Simplified mode. Internal source/selection/safety code remains.
+
+Continue opens a clearly labelled **Stage C review checkpoint**. It does not call
+Shape, Review, generation, entitlement, payment or checkout. Shape connection is
+intentionally awaiting approval. Back from a gallery returns to the world strips
+without changing photo/selection; Back from the world landing uses browser history.
+
+## Configuration and preservation
+
+`public/simplified/discovery-config.next.js` is a code-only switch for these isolated
+pages (`mode: 'simplified'`; change to `classic` to retain the original presentation).
+No customer switch or live route/configuration was added. The previously mentioned
+site-wide UI switch was not present in the Stage B baseline; this does not claim one
+already existed. No session-mode migration or new underlying session model was added.
+
+`scripts/review/build-stage-c-pages.cjs` copies the current engines to NEW preview
+filenames, preserving the separately existing `.next.html` files. It inserts only
+configuration/presentation includes and a Groups closure bridge. The byte-reconstruction
+test removes those exact additions and verifies the original source bytes.
+
+Portraits/Pets use existing `toggleSelect`, `resolveEffectId`, `previewUrlFor` and
+source state. Groups uses existing `addToQueue`, `removeFromQueue`, `previewFor`,
+`pickSource` and `saveResume`. Selection calls no new generation path. Existing
+multi-photo/subject safety functions and future generation gates remain unchanged.
+Choosing a new single effect uses the native removal/selection operations. Simply
+changing worlds or navigating Back does not clear existing selections.
+
+## Missing approved taxonomy
+
+The complete November 9 effect-by-effect mapping was not found in this feature
+branch or the supplied consolidated implementation brief. Approved totals are
+known (59 Portraits, 36 Pets, 48 Groups); totals cannot determine memberships.
+
+The central manifest is explicitly marked `mappingComplete: false`. It contains
+only 19 assignments explicitly named in the user's strip brief or later taxonomy
+corrections: 6 Portraits, 9 Pets, 4 Groups. These are NOT the complete galleries.
+No remaining assignments were guessed from old silo names. Supply the approved
+mapping file to complete the other 124 memberships and validate all 143 totals.
+This partial review must not be promoted as a complete customer journey.
+
+## Final strip files needed
+
+Replace `src`/`position` in `public/simplified/world-assets.next.js`; no navigation
+or layout changes are needed. Existing verified assets are temporary references,
+not final custom crops. Wide desktop strips crop these mostly square images tightly.
+No artwork was generated, repainted or modified.
+
+| Final filename | Existing effect ID | Current asset |
+| --- | --- | --- |
+| portraits-ages-past.jpg | victorian | /previews/effects/victorian/man@2x.jpg |
+| portraits-elemental.jpg | bronze | /previews/effects/bronze/man@2x.jpg |
+| portraits-artists-studio.jpg | impressionist | /previews/effects/impressionist/man@2x.jpg |
+| portraits-toys.jpg | action_figure | /previews/effects/action_figure/man@2x.jpg |
+| pets-ages-past.jpg | samurai | /previews/pets/pets_samurai.jpg |
+| pets-elemental.jpg | stone | /previews/pets/pets_stone.jpg |
+| pets-artists-studio.jpg | mosaic_portrait | /previews/pets/pets_mosaic_portrait.jpg |
+| pets-toys.jpg | plushy | /previews/pets/pets_plushy.jpg |
+| groups-elemental.jpg | driftwood_resin | /previews/groups/groups_driftwood_resin.jpg |
+| groups-artists-studio.jpg | art_deco | /previews/groups/groups_art_deco.jpg |
+| groups-toys.jpg | designer_vinyl | /previews/groups/groups_designer_vinyl.jpg |
+
+Gallery names come directly from the registries, including `Designer Vinyl` for the
+Groups strip's `designer_vinyl` effect. No effect IDs, labels or eligibility changed.
+
+## Verification
+
+- `node --test test/simplified-worlds.test.cjs`: 11 passing checks. Preserved source
+  bytes, all inline scripts parse, existing asset files, current active registry IDs,
+  4/4/3 strip counts, unique future filenames, Classic guard and disconnected Shape.
+- `node test/simplified-worlds.browser.cjs`: 36 passing real Chromium checks across
+  Portraits/Pets/Groups at 390×844, 768×1024 and 1440×900.
+- Tested strip clicks, world filtering/switching, fullscreen mobile preview, X/Escape,
+  native selection/highlight, retained photo/selection during gallery Back, accessible
+  sticky Continue, checkpoint instead of Shape, no horizontal overflow, viewport fit,
+  no generation/payment POSTs and no uncaught page errors.
+- Test server serves actual local files, with backend unavailable (503). Selection
+  checks explicitly seed native in-memory photo state in disposable browser contexts;
+  they do NOT verify authenticated upload, analyze, API session persistence or a
+  complete customer generation journey. No service requests were mocked as success.
+- No production build was run for these isolated static HTML/CSS/JS additions.
+- Screenshots and results: `.temp/stage-c-worlds/`, 27 PNGs plus `results.json`.
+  Naming: `{series}-{worlds|gallery|effect-preview}-{width}x{height}.png`.
+
+## Port verification (2026-11-11)
+
+Line counts use UTF-8 text split on newline, including a final empty line. All
+listed preserved ranges are byte-identical; each row's input/output count matches.
+
+| Source | Lines | Destination | Lines | Count in/out |
+| --- | --- | --- | --- | --- |
+| public/discovery-consolidated-draft.html | 1–3413 | public/portraits-simplified.next.html | 1–3413 | 3413/3413 |
+| public/discovery-consolidated-draft.html | 3414–10937 | public/portraits-simplified.next.html | 3416–10939 | 7524/7524 |
+| public/discovery-consolidated-draft.html | 10938–10940 | public/portraits-simplified.next.html | 10944–10946 | 3/3 |
+| public/pets.html | 1–3409 | public/pets-simplified.next.html | 1–3409 | 3409/3409 |
+| public/pets.html | 3410–10488 | public/pets-simplified.next.html | 3412–10490 | 7079/7079 |
+| public/pets.html | 10489–10491 | public/pets-simplified.next.html | 10495–10497 | 3/3 |
+| public/groups.html | 1–5817 | public/groups-simplified.next.html | 1–5817 | 5817/5817 |
+| public/groups.html | 5818–13741 | public/groups-simplified.next.html | 5820–13743 | 7924/7924 |
+| public/groups.html | 13742–14871 | public/groups-simplified.next.html | 13764–14893 | 1130/1130 |
+| public/groups.html | 14872–14874 | public/groups-simplified.next.html | 14897–14899 | 3/3 |
+
+Only additions, authorized by Stage C's instruction to build the new responsive
+interface using existing infrastructure:
+
+- Portraits 3414–3415 and 10940–10943: config, CSS, series identity, adapter, manifest, UI.
+- Pets 3410–3411 and 10491–10494: same presentation includes.
+- Groups 5818–5819, 13744–13763, 14894–14896: config/CSS, native closure adapter,
+  series identity, manifest/UI.
+- Totals: Portraits 10940→10946 (+6); Pets 10491→10497 (+6);
+  Groups 14874→14899 (+25). No source-line replacement or deletion.
+
+All new UI modules are authored under the explicit Stage C layout and interaction
+brief, not claimed as byte-ports of an unavailable HTML design source.
