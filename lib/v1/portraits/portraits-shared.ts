@@ -124,6 +124,20 @@ export type PortraitsPresetId =
   | 'nesting_dolls_portrait'
   | 'paper_puppets_portrait'
   | 'tin_windup_portrait'
+  | 'fabulous_fifties_man'
+  | 'fabulous_fifties_woman'
+  | 'disco_king'
+  | 'disco_queen'
+  | 'union_soldier'
+  | 'southern_belle'
+  | 'egyptian_pharaoh'
+  | 'egyptian_queen'
+  | 'roman_general'
+  | 'roman_empress'
+  | 'viking_warrior'
+  | 'viking_shieldmaiden'
+  | 'wwii_soldier'
+  | 'rosie_the_riveter'
 
 export const PRESET_LABELS: Record<PortraitsPresetId, string> = {
   bronze:               'Bronze',
@@ -198,6 +212,21 @@ export const PRESET_LABELS: Record<PortraitsPresetId, string> = {
   nesting_dolls_portrait: 'Nesting Dolls',
   paper_puppets_portrait: 'Paper Puppets',
   tin_windup_portrait:    'Tin Wind-Ups',
+  /* Period costumes, 2026-11-11 (explicit man/woman pairs; see PERIOD_WOMAN_VARIANT) */
+  fabulous_fifties_man: 'Fabulous Fifties',
+  fabulous_fifties_woman: 'Fabulous Fifties Woman',
+  disco_king: 'Disco',
+  disco_queen: 'Disco Queen',
+  union_soldier: 'Civil War',
+  southern_belle: 'Southern Belle',
+  egyptian_pharaoh: 'Ancient Egypt',
+  egyptian_queen: 'Egyptian Queen',
+  roman_general: 'Ancient Rome',
+  roman_empress: 'Roman Empress',
+  viking_warrior: 'Viking Age',
+  viking_shieldmaiden: 'Viking Shieldmaiden',
+  wwii_soldier: 'World War II',
+  rosie_the_riveter: 'Rosie the Riveter',
 }
 
 // ── STYLE → MATERIALS ─────────────────────────────────────────
@@ -223,6 +252,10 @@ export const STYLE_MATERIALS: Record<PortraitsStyleId, PortraitsPresetId[]> = {
     'wild_west_woman', 'deco_twenties_woman', 'samurai_woman', 'elizabethan_woman',
     'action_figure', 'designer_vinyl', 'mosaic_portrait',
     'marionettes_portrait', 'nesting_dolls_portrait', 'paper_puppets_portrait', 'tin_windup_portrait',
+    'fabulous_fifties_man', 'fabulous_fifties_woman', 'disco_king', 'disco_queen',
+    'union_soldier', 'southern_belle', 'egyptian_pharaoh', 'egyptian_queen',
+    'roman_general', 'roman_empress', 'viking_warrior', 'viking_shieldmaiden',
+    'wwii_soldier', 'rosie_the_riveter',
   ],
   people_resolving: [
     'ebony', 'bronze', 'iron', 'stone',
@@ -651,12 +684,25 @@ export function subjectFromDetectedGender(g: unknown): PortraitsSubject | undefi
  * `elizabethan_woman`. Everything else — every material effect — has no
  * twin and resolves to itself; the subject still filters its plates.
  */
+export const PERIOD_WOMAN_VARIANT: Partial<Record<PortraitsPresetId, PortraitsPresetId>> = {
+  fabulous_fifties_man: 'fabulous_fifties_woman',
+  disco_king:           'disco_queen',
+  union_soldier:        'southern_belle',
+  egyptian_pharaoh:     'egyptian_queen',
+  roman_general:        'roman_empress',
+  viking_warrior:       'viking_shieldmaiden',
+  wwii_soldier:         'rosie_the_riveter',
+}
+
 export function resolvePresetForSubject(
   presetId: PortraitsPresetId,
   subject?: PortraitsSubject,
 ): PortraitsPresetId {
   if (subject !== 'woman') return presetId
   if (presetId.endsWith('_woman')) return presetId
+  // The period costumes pair by an explicit table, not by the `_woman` suffix.
+  const paired = PERIOD_WOMAN_VARIANT[presetId]
+  if (paired) return paired
   const variant = `${presetId}_woman` as PortraitsPresetId
   return variant in PRESET_LABELS ? variant : presetId
 }

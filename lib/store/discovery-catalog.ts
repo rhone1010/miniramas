@@ -24,7 +24,7 @@
 // file covers Portraits only. Extending the map to other series needs
 // their registries confirmed first, not guessed from this shape.
 
-import { SILOS } from '@/lib/v1/portraits/effect-registry'
+import { SILOS, womanVariantOf } from '@/lib/v1/portraits/effect-registry'
 
 export type SiloId =
   | 'toys'
@@ -64,6 +64,9 @@ const CANONICAL_BY_SILO: Record<SiloId, Array<string | null>> = {
   another_age: [
     'elizabethan', 'renaissance', 'deco_twenties', 'victorian',
     'samurai', 'wild_west', 'persian_court',
+    // Period costumes, 2026-11-11. Each is a tile; its woman side (womanVariant in the registry) sits behind it.
+    'fabulous_fifties_man', 'disco_king', 'union_soldier', 'egyptian_pharaoh',
+    'roman_general', 'viking_warrior', 'wwii_soldier',
   ],
   earth_ore: [
     'bronze', 'iron', 'stone', 'jade', 'ebony', 'reclaimed_bronze', 'crystallized',
@@ -143,7 +146,7 @@ export function resolveVariantEffectId(
   presentation: 'male' | 'female' | null,
 ): string {
   if (presentation === 'female') {
-    return `${canonicalEffectId}_woman`
+    return womanVariantOf(canonicalEffectId) ?? `${canonicalEffectId}_woman`
   }
   return canonicalEffectId
 }

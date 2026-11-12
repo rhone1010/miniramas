@@ -8,7 +8,7 @@
 // Groups' room order lives in the generated public/groups-registry.js, which server code cannot import, so Groups fills
 // in catalog order. The browser still shows its own registry order.
 
-import { SILOS, EFFECTS, isOfferable } from '../portraits/effect-registry'
+import { SILOS, EFFECTS, isOfferable, isVariantId } from '../portraits/effect-registry'
 import petsDiscovery from '../pets/pets-discovery-data.json'
 import { PETS_35 } from '../pets/pets-catalog-35'
 import { GROUPS_EFFECTS, GROUPS_EFFECT_IDS } from '../groups/groups-effects'
@@ -26,7 +26,8 @@ export function liveEffectIds(series: Series): string[] {
     const ids = new Set(live.map(e => e.id))
     const bySilo = SILOS.flatMap(s => live.filter(e => e.category === s.id))
     // A gendered variant (x_woman) collapses into its base (x) when both exist: one tile, resolved by the subject later.
-    return bySilo.map(e => e.id).filter(id => !(id.endsWith('_woman') && ids.has(id.slice(0, -6))))
+    // Explicit pairs (union_soldier / southern_belle) collapse the same way: the woman side never takes a tile of its own.
+    return bySilo.map(e => e.id).filter(id => !(isVariantId(id) && ids.has(EFFECTS.find(e => e.id === id)?.variantOf ?? id.slice(0, -6))))
   }
   if (series === 'pets') {
     return (petsDiscovery.effects as Array<{ id: string; body: string }>).filter(e => e.body === 'live' && Object.hasOwn(PETS_35, e.id)).map(e => e.id)

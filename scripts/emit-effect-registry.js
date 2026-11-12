@@ -91,6 +91,8 @@ const effects = objects(arrayBlock('EFFECTS')).map(o => clean({
   skipStaging:   bool(o, 'skipStaging'),
   skipUniversal: bool(o, 'skipUniversal'),
   genderedRefs:  bool(o, 'genderedRefs'),
+  womanVariant:  str(o, 'womanVariant'),
+  variantOf:     str(o, 'variantOf'),
   // `note` is deliberately NOT emitted — it is lane-internal, often long,
   // and has no business shipping to the browser.
 }));
@@ -120,6 +122,19 @@ effects.forEach(e => {
   if (!siloIds.has(e.category))    errs.push(`${e.id}: unknown category "${e.category}"`);
   if (!['live','authored','todo'].includes(e.body)) errs.push(`${e.id}: bad body status`);
   if (/&[a-z]+;|&#/.test(e.label)) errs.push(`${e.id}: label contains an HTML entity — use plain unicode`);
+});
+// Explicit pairs must point at each other, and at rows that exist.
+effects.forEach(e => {
+  if (e.womanVariant) {
+    const w = effects.find(x => x.id === e.womanVariant);
+    if (!w) errs.push(`${e.id}: womanVariant "${e.womanVariant}" does not exist`);
+    else if (w.variantOf !== e.id) errs.push(`${e.id}: ${w.id} must declare variantOf:'${e.id}'`);
+  }
+  if (e.variantOf) {
+    const t = effects.find(x => x.id === e.variantOf);
+    if (!t) errs.push(`${e.id}: variantOf "${e.variantOf}" does not exist`);
+    else if (t.womanVariant !== e.id) errs.push(`${e.id}: ${t.id} must declare womanVariant:'${e.id}'`);
+  }
 });
 
 if (errs.length) die('validation:\n  - ' + errs.join('\n  - '));
@@ -155,8 +170,13 @@ window.EFFECT_REGISTRY.byId = function (id) {
    seven tiles and fourteen rows: victorian is the tile, victorian_woman is
    the woman side of its toggle. Draw tiles with tilesBySilo(); resolve the
    toggle with variantFor(). */
+window.EFFECT_REGISTRY.tileOf = function (id) {
+  var e = window.EFFECT_REGISTRY.byId(id);
+  if (e && e.variantOf && window.EFFECT_REGISTRY.byId(e.variantOf)) return e.variantOf;
+  return /_woman$/.test(id) && window.EFFECT_REGISTRY.byId(id.replace(/_woman$/, '')) ? id.replace(/_woman$/, '') : undefined;
+};
 window.EFFECT_REGISTRY.isVariant = function (id) {
-  return /_woman$/.test(id);
+  return window.EFFECT_REGISTRY.tileOf(id) !== undefined;
 };
 window.EFFECT_REGISTRY.tilesBySilo = function (siloId) {
   return window.EFFECT_REGISTRY.bySilo(siloId).filter(function (e) {
@@ -170,7 +190,9 @@ window.EFFECT_REGISTRY.offerableTilesBySilo = function (siloId) {
 };
 window.EFFECT_REGISTRY.variantFor = function (id, subject) {
   if (subject !== 'woman') return window.EFFECT_REGISTRY.byId(id);
-  return window.EFFECT_REGISTRY.byId(id + '_woman') || window.EFFECT_REGISTRY.byId(id);
+  var e = window.EFFECT_REGISTRY.byId(id);
+  var explicit = e && e.womanVariant ? window.EFFECT_REGISTRY.byId(e.womanVariant) : null;
+  return explicit || window.EFFECT_REGISTRY.byId(id + '_woman') || e;
 };
 `;
 
@@ -185,7 +207,7 @@ const refs     = effects.reduce((n, e) => n + (e.refs || 0), 0);
 
 console.log(`\n[emit-registry] wrote ${path.relative(process.cwd(), OUT)}`);
 console.log(`  silos    ${silos.length}`);
-const variants = effects.filter(e => /_woman$/.test(e.id)).length;
+const variants = effects.filter(e => e.variantOf || (/_woman$/.test(e.id) && effects.some(x => x.id === e.id.replace(/_woman$/, '')))).length;
 console.log(`  effects  ${effects.length}   live ${live} · authored ${authored} · todo ${todo}`);
 console.log(`  tiles    ${effects.length - variants}   (${variants} gendered variants behind toggles)`);
 console.log(`  poses    ${poses.length}`);
@@ -194,7 +216,7 @@ console.log(`  refs     ${refs} plates approved`);
 // Tiles, not rows. A gendered costume variant (`*_woman`) lives behind its
 // base tile's men/women toggle and must not be counted as a tile of its own —
 // Another Age is 7 tiles and 14 rows by design.
-const isVariant = id => /_woman$/.test(id);
+const isVariant = id => { const e = effects.find(x => x.id === id); return !!(e && e.variantOf) || (/_woman$/.test(id) && effects.some(x => x.id === id.replace(/_woman$/, ''))); };
 
 silos.forEach(s => {
   const rows  = effects.filter(e => e.category === s.id);
