@@ -57,7 +57,7 @@ No remaining assignments were guessed from old silo names. Supply the approved
 mapping file to complete the other 124 memberships and validate all 143 totals.
 This partial review must not be promoted as a complete customer journey.
 
-## Final strip files needed
+## Provisional desktop strip files needed
 
 Replace `src`/`position` in `public/simplified/world-assets.next.js`; no navigation
 or layout changes are needed. Existing verified assets are temporary references,
@@ -130,3 +130,21 @@ interface using existing infrastructure:
 
 All new UI modules are authored under the explicit Stage C layout and interaction
 brief, not claimed as byte-ports of an unavailable HTML design source.
+
+## Mobile-only artwork integration — 2026-11-11
+
+All 11 JPEGs from `H:/liteneco art files/Litenco_worlds_menu_images-assets` were copied
+byte-identically, with their original filenames, to `public/simplified/assets/worlds/mobile/`.
+No image processing or generation. Binary equality checked for all 11 files.
+Manifest entries now separate `mobile` and `desktop`; existing desktop paths and
+positions are preserved. Native picture/source selection uses the existing phone
+breakpoint (max-width 600px). Tablet and desktop never request the mobile crops.
+The materials filenames map to the approved Elemental world; no effect IDs change.
+
+Verified: 11 unit tests and 45 Chromium checks at 390×844, 768×1024, 1440×900.
+All three mobile world screens visually inspected. Four/four/three strips fit the
+viewport; no horizontal overflow. Source selection, asset loading and no mobile
+asset requests on tablet/desktop are explicitly checked. Existing gallery/selection
+checks pass. Same static-server and in-memory photo fixture limitations apply.
+No production deployment or Shape connection. Release status could not read Vercel
+authentication; this does not prevent isolated local verification.

@@ -18,9 +18,9 @@ async function check(label, work) { await work(); results.push({ label, passed: 
         const context = await browser.newContext({ viewport: { width, height } });
         const page = await context.newPage();
         page.setDefaultTimeout(10000);
-        const errors = [], mutations = [];
+        const errors = [], mutations = [], mobileRequests = [];
         page.on('pageerror', error => errors.push(error.message));
-        page.on('request', request => { if (request.method() === 'POST') mutations.push(request.url()); });
+        page.on('request', request => { if (request.method() === 'POST') mutations.push(request.url()); if (request.url().includes('/worlds/mobile/')) mobileRequests.push(request.url()); });
         const label = series + ' ' + width + 'x' + height;
         await page.goto(base + '/' + series + '-simplified.next.html', { waitUntil: 'domcontentloaded' });
         const reject = page.getByRole('button', { name: 'Reject Optional', exact: true });
@@ -34,6 +34,14 @@ async function check(label, work) { await work(); results.push({ label, passed: 
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           const bottom = await page.locator('.sc-worlds').evaluate(element => element.getBoundingClientRect().bottom);
           assert.ok(Math.abs(bottom - height) < 3, 'strips fit viewport: ' + bottom);
+        });
+        await check(label + ': mobile artwork isolated from desktop', async () => {
+          assert.ok(await page.evaluate(() => [...document.querySelectorAll('.sc-strip')].every(strip => {
+            const asset = window.LitenWorldAssets.series[window.LitenDiscoverySeries].worlds[strip.dataset.world];
+            const target = matchMedia(window.LitenWorldAssets.mobileMedia).matches ? 'mobile' : 'desktop';
+            return strip.querySelector('img').currentSrc === new URL(asset[target].src, location.href).href;
+          })));
+          if (width > 600) assert.deepEqual(mobileRequests, []);
         });
         await page.screenshot({ path: path.join(output, series + '-worlds-' + width + 'x' + height + '.png') });
         await page.locator('.sc-strip[data-world="toys"]').click();

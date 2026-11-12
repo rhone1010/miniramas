@@ -36,7 +36,10 @@ for (const [series, source, destination] of pages) {
   test(series + ': verified asset paths and registry identities', () => {
     const catalog = registries[series].effects;
     for (const [world, asset] of Object.entries(manifest.series[series].worlds)) {
-      assert.ok(fs.existsSync('public' + asset.src), asset.src);
+      for (const target of ['mobile', 'desktop']) assert.ok(fs.existsSync('public' + asset[target].src), asset[target].src);
+      assert.ok(asset.mobile.src.startsWith('/simplified/assets/worlds/mobile/'));
+      assert.ok(!asset.desktop.src.includes('/worlds/mobile/'));
+      assert.equal(asset.desktop.provisional, true);
       assert.ok(catalog.some(effect => effect.id === asset.effectId && effect.body === 'live'), asset.effectId);
       assert.equal(manifest.series[series].assignments[asset.effectId], world);
     }
@@ -58,7 +61,7 @@ test('Shape stays disconnected; incomplete mapping is explicitly identified', ()
   assert.equal(config.connectShape, false);
   assert.equal(manifest.mappingComplete, false);
   assert.equal(manifest.series.groups.worlds['ages-past'], undefined);
-  assert.equal(new Set(Object.values(manifest.series).flatMap(series => Object.values(series.worlds).map(asset => asset.finalFilename))).size, 11);
+  assert.equal(new Set(Object.values(manifest.series).flatMap(series => Object.values(series.worlds).map(asset => asset.desktop.finalFilename))).size, 11);
 });
 test('Classic configuration does not mount the Simplified presentation or adapter', () => {
   for (const file of ['public/simplified/discovery.next.js', 'public/simplified/studio-bridge.next.js']) {

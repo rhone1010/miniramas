@@ -41,10 +41,14 @@
   worlds.forEach(world => {
     const asset = series.worlds[world.id];
     const strip = button(world.label, 'sc-strip'); strip.dataset.world = world.id;
-    const img = document.createElement('img'); img.src = asset.src; img.alt = '';
-    img.style.objectPosition = asset.position; img.draggable = false;
+    const picture = document.createElement('picture');
+    const source = document.createElement('source'); source.media = assets.mobileMedia; source.srcset = asset.mobile.src;
+    const img = document.createElement('img'); img.src = asset.desktop.src; img.alt = '';
+    strip.style.setProperty('--sc-desktop-position', asset.desktop.position);
+    strip.style.setProperty('--sc-mobile-position', asset.mobile.position); img.draggable = false;
+    picture.append(source, img);
     const label = document.createElement('span'); label.textContent = world.label;
-    strip.append(img, label); strip.onclick = () => openWorld(world.id);
+    strip.append(picture, label); strip.onclick = () => openWorld(world.id);
     strips.append(strip);
     const tab = button(world.label, ''); tab.textContent = world.label; tab.dataset.world = world.id;
     tab.onclick = () => openWorld(world.id); tabs.append(tab);
