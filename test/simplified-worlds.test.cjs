@@ -41,7 +41,8 @@ for (const [series, source, destination] of pages) {
       for (const target of ['mobile', 'desktop']) assert.ok(fs.existsSync('public' + asset[target].src), asset[target].src);
       assert.ok(asset.mobile.src.startsWith('/simplified/assets/worlds/mobile/'));
       assert.ok(!asset.desktop.src.includes('/worlds/mobile/'));
-      assert.equal(asset.desktop.provisional, true);
+      assert.equal(asset.desktop.provisional, false);
+      assert.ok(fs.existsSync('public' + asset.desktop.icon));
       assert.ok(catalog.some(effect => effect.id === asset.effectId && effect.body === 'live'), asset.effectId);
       assert.equal(manifest.series[series].assignments[asset.effectId], world);
     }
@@ -63,7 +64,10 @@ test('Shape stays disconnected; approved mapping is complete', () => {
   assert.equal(config.connectShape, false);
   assert.equal(manifest.mappingComplete, true);
   assert.equal(manifest.series.groups.worlds['ages-past'], undefined);
-  assert.equal(new Set(Object.values(manifest.series).flatMap(series => Object.values(series.worlds).map(asset => asset.desktop.finalFilename))).size, 11);
+  assert.equal(new Set(Object.values(manifest.series).flatMap(series => Object.values(series.worlds).map(asset => asset.desktop.src))).size, 4);
+  assert.ok(fs.existsSync('public' + manifest.desktopLogo));
+  assert.ok(fs.existsSync('public' + manifest.desktopBackground));
+  assert.equal(manifest.mobileMedia, '(max-width: 767px)');
 });
 
 for (const [series, counts] of Object.entries({

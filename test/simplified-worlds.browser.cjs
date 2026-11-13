@@ -14,8 +14,10 @@ async function check(label, work) { await work(); results.push({ label, passed: 
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true });
   try {
     for (const series of ['portraits', 'pets', 'groups']) {
-      for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
-        const context = await browser.newContext({ viewport: { width, height } });
+      const viewports = [[390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]];
+      if (series === 'portraits') viewports.push([767, 900], [991, 800], [1024, 600]);
+      for (const [width, height] of viewports) {
+        const context = await browser.newContext({ viewport: { width, height }, hasTouch: width <= 1024 });
         const page = await context.newPage();
         page.setDefaultTimeout(10000);
         const errors = [], mutations = [], mobileRequests = [];
@@ -30,10 +32,17 @@ async function check(label, work) { await work(); results.push({ label, passed: 
         await check(label + ': strips, images, fit, no overflow', async () => {
           assert.equal(await page.locator('.sc-strip').count(), series === 'groups' ? 3 : 4);
           await page.waitForFunction(() => [...document.querySelectorAll('.sc-strip img')].every(img => img.complete && img.naturalWidth > 0));
-          await page.waitForFunction(() => Math.abs(document.querySelector('.sc-worlds').getBoundingClientRect().bottom - innerHeight) < 3);
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-          const bottom = await page.locator('.sc-worlds').evaluate(element => element.getBoundingClientRect().bottom);
-          assert.ok(Math.abs(bottom - height) < 3, 'strips fit viewport: ' + bottom);
+          if (width > 1000) assert.ok(await page.locator('.liten-masthead .masthead__nav').evaluate(nav => nav.getBoundingClientRect().bottom <= nav.closest('header').getBoundingClientRect().bottom && nav.getBoundingClientRect().left >= nav.closest('header').querySelector('.masthead__brand img').getBoundingClientRect().right), 'navigation stays inside masthead without overlapping logo');
+          if (width < 768) {
+            await page.waitForFunction(() => Math.abs(document.querySelector('.sc-worlds').getBoundingClientRect().bottom - innerHeight) < 3);
+          } else {
+            const proportions = await page.locator('.sc-editorial').evaluate(element => element.getBoundingClientRect().width / innerWidth);
+            const expected = width >= 1920 ? .22 : width >= 1440 ? .25 : width >= 1024 ? .29 : .32;
+            assert.ok(Math.abs(proportions - expected) < .005);
+            assert.equal(await page.locator('.sc-worlds').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length), 2);
+            assert.ok(await page.locator('.sc-enter').evaluateAll(buttons => buttons.every(button => button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight)));
+          }
         });
         await check(label + ': mobile artwork isolated from desktop', async () => {
           assert.ok(await page.evaluate(() => [...document.querySelectorAll('.sc-strip')].every(strip => {
@@ -41,10 +50,55 @@ async function check(label, work) { await work(); results.push({ label, passed: 
             const target = matchMedia(window.LitenWorldAssets.mobileMedia).matches ? 'mobile' : 'desktop';
             return strip.querySelector('img').currentSrc === new URL(asset[target].src, location.href).href;
           })));
-          if (width > 600) assert.deepEqual(mobileRequests, []);
+          if (width >= 768) assert.deepEqual(mobileRequests, []);
         });
         await page.screenshot({ path: path.join(output, series + '-worlds-' + width + 'x' + height + '.png') });
-        await page.locator('.sc-strip[data-world="toys"]').click();
+        async function enterWorld(world) {
+          if (width < 768) await page.locator('.sc-strip[data-world="' + world + '"]').click();
+          else await page.locator('.sc-world-card:has(.sc-strip[data-world="' + world + '"]) .sc-enter').click();
+        }
+        if (width >= 768) await check(label + ': index, direct effect jump, double click, keyboard and touch entry', async () => {
+          const strip = page.locator('.sc-strip[data-world="elemental"]');
+          const before = await page.evaluate(() => window.LitenDiscoveryBridge.selected());
+          await strip.click();
+          assert.equal(await page.locator('.sc-gallery').isVisible(), false);
+          const expected = await page.evaluate(() => Object.entries(window.LitenWorldAssets.series[window.LitenDiscoverySeries].assignments).filter(([,world]) => world === 'elemental').map(([id]) => id).sort());
+          assert.deepEqual(await page.locator('.sc-index button').evaluateAll(buttons => buttons.map(button => button.dataset.effect).sort()), expected);
+          const columns = width >= 1920 ? 3 : width >= 1024 ? 2 : 1;
+          assert.equal(await page.locator('.sc-index-grid').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length), columns);
+          assert.ok(await page.locator('.sc-index-grid').evaluate(element => element.clientHeight >= 44), 'index has a usable scroll area');
+          assert.ok(await page.locator('.sc-support').evaluate(element => element.getBoundingClientRect().bottom <= element.closest('.sc-editorial').getBoundingClientRect().bottom), 'support controls stay inside panel');
+          await page.screenshot({path:path.join(output,series+'-world-index-'+width+'x'+height+'.png')});
+          const target = await page.locator('.sc-index button').last().getAttribute('data-effect');
+          await page.locator('.sc-index button').last().click();
+          const located = page.locator('.sc-effect[data-effect="'+target+'"]');
+          assert.ok((await located.getAttribute('class')).includes('sc-located'));
+          await page.waitForFunction(id => {
+            const rect = [...document.querySelectorAll('.sc-effect')].find(card => card.dataset.effect === id).getBoundingClientRect();
+            const center = rect.top + rect.height / 2;
+            return center >= document.querySelector('.sc-tabs').getBoundingClientRect().bottom && center <= document.querySelector('.sc-action').getBoundingClientRect().top;
+          }, target);
+          assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), before);
+          await page.locator('#sc-back').click();
+          await strip.dblclick();
+          assert.equal(await page.locator('.sc-gallery').isVisible(), true);
+          await page.locator('#sc-back').click();
+          await strip.focus(); await page.keyboard.press('Enter');
+          assert.equal(await page.locator('.sc-gallery').isVisible(), false);
+          const enter = page.locator('.sc-world-card:has(.sc-strip[data-world="elemental"]) .sc-enter');
+          await enter.focus(); await page.keyboard.press('Enter');
+          assert.equal(await page.locator('.sc-gallery').isVisible(), true);
+          await page.locator('#sc-back').click();
+          if (width <= 1024) {
+            await strip.tap();
+            assert.equal(await page.locator('.sc-gallery').isVisible(), false);
+            await enter.tap();
+            assert.equal(await page.locator('.sc-gallery').isVisible(), true);
+            await page.locator('#sc-back').click();
+          }
+          assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), before);
+        });
+        await enterWorld('toys');
         await check(label + ': complete world galleries, unique tiles, all preview images load', async () => {
           const worlds = await page.locator('.sc-tabs button').evaluateAll(buttons => buttons.map(button => button.dataset.world));
           const allIds = [];
@@ -95,7 +149,7 @@ async function check(label, work) { await work(); results.push({ label, passed: 
           await page.locator('.sc-tabs button[data-world="toys"]').click();
           assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), before);
           await page.locator('#sc-back').click();
-          await page.locator('.sc-strip[data-world="toys"]').click();
+          await enterWorld('toys');
           assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), before);
           await page.locator('#sc-continue').click();
           assert.ok(await page.locator('.sc-checkpoint').evaluate(element => element.open));

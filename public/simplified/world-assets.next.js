@@ -1,9 +1,12 @@
-/* Stage C review assets. Mobile crops and provisional desktop assets are independent.
+/* Stage C review assets. Approved mobile crops and desktop assets are independent.
    Assignments follow the approved 150-tile November 11 mapping and its overrides.
    Preserve registry IDs; paired variants remain behind their selectable tile. */
 window.LitenWorldAssets = Object.freeze({
   mappingComplete: true,
-  mobileMedia: '(max-width: 600px)',
+  mobileMedia: '(max-width: 767px)',
+  desktopLogo: '/simplified/assets/worlds/desktop/liten-and-co_logo_icon.png',
+  desktopBackground: '/homepage/simplified/assets/liten-oxblood-leather-seamless.jpg',
+  desktopOrder: ['toys', 'elemental', 'ages-past', 'artists-studio'],
   worlds: [
     { id: 'ages-past', label: 'Ages Past' },
     { id: 'elemental', label: 'Elemental' },
@@ -14,10 +17,10 @@ window.LitenWorldAssets = Object.freeze({
     portraits: {
       label: 'Portraits',
       worlds: {
-        'ages-past': { effectId: 'victorian', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_ages.jpg', position: 'center' }, desktop: { src: '/previews/effects/victorian/man@2x.jpg', finalFilename: 'portraits-ages-past.jpg', position: 'center 20%', provisional: true } },
-        elemental: { effectId: 'bronze', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_materials.jpg', position: 'center' }, desktop: { src: '/previews/effects/bronze/man@2x.jpg', finalFilename: 'portraits-elemental.jpg', position: 'center 20%', provisional: true } },
-        'artists-studio': { effectId: 'impressionist', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_artists.jpg', position: 'center' }, desktop: { src: '/previews/effects/impressionist/man@2x.jpg', finalFilename: 'portraits-artists-studio.jpg', position: 'center 20%', provisional: true } },
-        toys: { effectId: 'action_figure', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_toys.jpg', position: 'center' }, desktop: { src: '/previews/effects/action_figure/man@2x.jpg', finalFilename: 'portraits-toys.jpg', position: 'center top', provisional: true } }
+        'ages-past': { effectId: 'victorian', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_ages.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_ages_past_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_another_age_icon.png', position: 'center', provisional: false } },
+        elemental: { effectId: 'bronze', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_materials.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_icon.png', position: 'center', provisional: false } },
+        'artists-studio': { effectId: 'impressionist', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_artists.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_artist_gallery_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_artists_gallery_icon.png', position: 'center', provisional: false } },
+        toys: { effectId: 'action_figure', mobile: { src: '/simplified/assets/worlds/mobile/portraits_worlds_toys.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_toys_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_toys_icon.png', position: 'center', provisional: false } }
       },
       assignments: {
         marionettes_portrait: 'toys',
@@ -91,10 +94,10 @@ window.LitenWorldAssets = Object.freeze({
     pets: {
       label: 'Pets',
       worlds: {
-        'ages-past': { effectId: 'samurai', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_ages.jpg', position: 'center' }, desktop: { src: '/previews/pets/pets_samurai.jpg', finalFilename: 'pets-ages-past.jpg', position: 'center 20%', provisional: true } },
-        elemental: { effectId: 'stone', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_materials.jpg', position: 'center' }, desktop: { src: '/previews/pets/pets_stone.jpg', finalFilename: 'pets-elemental.jpg', position: 'center 20%', provisional: true } },
-        'artists-studio': { effectId: 'mosaic_portrait', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_artists.jpg', position: 'center' }, desktop: { src: '/previews/pets/pets_mosaic_portrait.jpg', finalFilename: 'pets-artists-studio.jpg', position: 'center 20%', provisional: true } },
-        toys: { effectId: 'plushy', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_toys.jpg', position: 'center' }, desktop: { src: '/previews/pets/pets_plushy.jpg', finalFilename: 'pets-toys.jpg', position: 'center 20%', provisional: true } }
+        'ages-past': { effectId: 'samurai', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_ages.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_ages_past_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_another_age_icon.png', position: 'center', provisional: false } },
+        elemental: { effectId: 'stone', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_materials.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_icon.png', position: 'center', provisional: false } },
+        'artists-studio': { effectId: 'mosaic_portrait', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_artists.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_artist_gallery_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_artists_gallery_icon.png', position: 'center', provisional: false } },
+        toys: { effectId: 'plushy', mobile: { src: '/simplified/assets/worlds/mobile/worlds_pets_toys.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_toys_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_toys_icon.png', position: 'center', provisional: false } }
       },
       assignments: {
         bronze: 'elemental',
@@ -138,9 +141,9 @@ window.LitenWorldAssets = Object.freeze({
     groups: {
       label: 'Groups',
       worlds: {
-        elemental: { effectId: 'driftwood_resin', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_materials.jpg', position: 'center' }, desktop: { src: '/previews/groups/groups_driftwood_resin.jpg', finalFilename: 'groups-elemental.jpg', position: 'center 18%', provisional: true } },
-        'artists-studio': { effectId: 'art_deco', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_artists.jpg', position: 'center' }, desktop: { src: '/previews/groups/groups_art_deco.jpg', finalFilename: 'groups-artists-studio.jpg', position: 'center 18%', provisional: true } },
-        toys: { effectId: 'designer_vinyl', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_toys.jpg', position: 'center' }, desktop: { src: '/previews/groups/groups_designer_vinyl.jpg', finalFilename: 'groups-toys.jpg', position: 'center 18%', provisional: true } }
+        elemental: { effectId: 'driftwood_resin', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_materials.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_icon.png', position: 'center', provisional: false } },
+        'artists-studio': { effectId: 'art_deco', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_artists.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_artist_gallery_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_artists_gallery_icon.png', position: 'center', provisional: false } },
+        toys: { effectId: 'designer_vinyl', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_toys.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_toys_button.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_toys_icon.png', position: 'center', provisional: false } }
       },
       assignments: {
         marionettes: 'toys',
