@@ -7,6 +7,7 @@
   if (!bridge || !series) return;
   const worlds = assets.worlds.filter(world => series.worlds[world.id]);
   const root = document.createElement('main'); root.id = 'stage-c';
+  root.dataset.series = window.LitenDiscoverySeries;
   root.innerHTML = `
     <div class="sc-top"><button type="button" id="sc-back">‹ Back</button><h1></h1><img class="sc-photo" alt="Your Photo" hidden></div>
     <div class="sc-landing">
@@ -20,9 +21,9 @@
       </aside>
       <section class="sc-worlds" aria-label="Creative worlds"></section>
     </div>
-    <section class="sc-gallery" hidden><nav class="sc-tabs" aria-label="Creative worlds"></nav><div class="sc-grid"></div></section>
+    <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-grid"></div><nav class="sc-scroll" aria-label="Gallery sections"><div class="sc-pips"></div><div class="sc-scroll-track" role="progressbar" aria-label="Gallery scroll position" aria-valuemin="0" aria-valuemax="100"><span></span></div></nav></section>
     <div class="sc-action" hidden><output aria-live="polite"></output><button type="button" id="sc-continue" disabled>Continue</button></div>
-    <dialog class="sc-preview" aria-labelledby="sc-preview-title"><header><h2 id="sc-preview-title"></h2><button type="button" class="sc-close" aria-label="Close preview">×</button></header><img alt=""><button type="button" class="sc-select">Select Effect</button></dialog>
+    <dialog class="sc-preview" aria-labelledby="sc-preview-title"><header><h2 id="sc-preview-title"></h2><button type="button" class="sc-close" aria-label="Close preview">×</button></header><div class="sc-preview-art"><img alt=""><p role="status" hidden></p></div><button type="button" class="sc-select">Select Effect</button></dialog>
     <dialog class="sc-checkpoint" aria-labelledby="sc-checkpoint-title"><h2 id="sc-checkpoint-title">Stage C review checkpoint</h2><p>Shape is not connected. Approval is required before connecting the next step.</p><button type="button">Back</button></dialog>`;
   document.body.append(root);
   document.body.classList.add('stage-c-active');
@@ -32,6 +33,10 @@
   const index = root.querySelector('.sc-index');
   const gallery = root.querySelector('.sc-gallery');
   const tabs = root.querySelector('.sc-tabs');
+  const collection = root.querySelector('.sc-collection');
+  const back = root.querySelector('#sc-back');
+  const pips = root.querySelector('.sc-pips');
+  const track = root.querySelector('.sc-scroll-track');
   const grid = root.querySelector('.sc-grid');
   const action = root.querySelector('.sc-action');
   const next = root.querySelector('#sc-continue');
@@ -39,11 +44,13 @@
   const checkpoint = root.querySelector('.sc-checkpoint');
   let worldId = null, previewId = null, returnFocus = null, indexedWorld = null;
   let signature = '', lastPhoto = null;
+  let sections = [], scrollFrame = 0;
   const scrollPositions = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia(assets.mobileMedia);
   root.querySelector('.sc-brand img').src = assets.desktopLogo;
   landing.style.setProperty('--sc-leather', 'url("' + assets.desktopBackground + '")');
+  collection.style.setProperty('--sc-leather', 'url("' + assets.desktopBackground + '")');
   root.querySelectorAll('.sc-support a').forEach(link => {
     link.href = '/help.html?returnTo=' + encodeURIComponent(location.pathname + location.search) + '#questions';
   });
@@ -64,10 +71,11 @@
     strip.setAttribute('aria-pressed', 'false');
     const picture = document.createElement('picture');
     const source = document.createElement('source'); source.media = assets.mobileMedia; source.srcset = asset.mobile.src;
+    const compactSource = document.createElement('source'); compactSource.media = assets.compactDesktopMedia; compactSource.srcset = assets.compactDesktop[world.id];
     const img = document.createElement('img'); img.src = asset.desktop.src; img.alt = '';
     strip.style.setProperty('--sc-desktop-position', asset.desktop.position);
     strip.style.setProperty('--sc-mobile-position', asset.mobile.position); img.draggable = false;
-    picture.append(source, img);
+    picture.append(source, compactSource, img);
     const label = document.createElement('span'); label.className = 'sc-mobile-name'; label.textContent = world.label;
     strip.append(picture, label);
     strip.onclick = () => mobile.matches ? openWorld(world.id) : showIndex(world.id);
@@ -80,7 +88,11 @@
     caption.append(verb, name); enter.append(icon, caption);
     enter.onclick = () => openWorld(world.id);
     card.append(strip, enter); strips.append(card);
-    const tab = button(world.label, ''); tab.textContent = world.label; tab.dataset.world = world.id;
+    const tab = button(world.label, ''); tab.dataset.world = world.id;
+    tab.style.order = assets.desktopOrder.indexOf(world.id);
+    const tabIcon = document.createElement('img'); tabIcon.src = asset.desktop.icon; tabIcon.alt = '';
+    const tabLabel = document.createElement('span'); tabLabel.textContent = world.label;
+    tab.append(tabIcon, tabLabel);
     tab.onclick = () => openWorld(world.id); tabs.append(tab);
   });
   function showIndex(id) {
@@ -110,19 +122,24 @@
       if (source && image.getAttribute('src') !== source) image.src = source;
     });
     // Existing multi-selection resumes are not silently cleared or advanced.
-    next.disabled = selected.length !== 1 || !bridge.photo();
     const effect = selected.length === 1 ? bridge.registry.byId(selected[0]) : null;
-    root.querySelector('output').textContent = effect?.label || '';
+    root.querySelector('output').textContent = effect ? 'SELECTED: ' + effect.label.toUpperCase() : 'CHOOSE AN EFFECT FIRST';
     const photo = root.querySelector('.sc-photo'), source = bridge.photo();
     photo.hidden = !source;
     if (source && photo.getAttribute('src') !== source) photo.src = source;
+    next.disabled = selected.length !== 1 || !source || !photo.complete || !photo.naturalWidth;
   }
+  root.querySelector('.sc-photo').onload = refreshSelection;
+  root.querySelector('.sc-photo').onerror = () => { next.disabled = true; };
   function openWorld(id) {
     if (worldId) scrollPositions.set(worldId, scrollY);
     worldId = id;
     title.textContent = series.label;
     landing.hidden = true; gallery.hidden = false; action.hidden = false;
     root.classList.add('sc-in-gallery');
+    collection.prepend(back);
+    collection.querySelector('.sc-collection-title img').src = series.worlds[id].desktop.icon;
+    collection.querySelector('h2').textContent = 'THE ' + worlds.find(world => world.id === id).label.toUpperCase() + ' COLLECTION';
     tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.world === id)));
     grid.replaceChildren();
     eligibleEffects(id).forEach(effect => {
@@ -133,26 +150,37 @@
     });
     refreshSelection();
     scrollTo({ top: scrollPositions.get(id) || 0, behavior: 'instant' });
+    measureSections();
   }
   function showWorlds() {
     if (worldId) scrollPositions.set(worldId, scrollY);
     worldId = null; title.textContent = series.label;
     landing.hidden = false; gallery.hidden = true; action.hidden = true;
     root.classList.remove('sc-in-gallery');
+    root.querySelector('.sc-top').prepend(back);
     if (indexedWorld) showIndex(indexedWorld);
     refreshSelection(); scrollTo({ top: 0, behavior: 'instant' });
   }
   function openPreview(id, card) {
+    refreshSelection();
     previewId = id; returnFocus = card;
     const effect = bridge.registry.byId(id);
     dialog.querySelector('h2').textContent = effect.label;
-    const img = dialog.querySelector('img'); img.src = bridge.preview(id, true); img.alt = effect.label;
+    const img = dialog.querySelector('img');
+    const status = dialog.querySelector('[role=status]');
+    const select = dialog.querySelector('.sc-select');
+    status.hidden = false; status.textContent = 'Loading preview…'; img.style.visibility = 'hidden';
+    dialog.setAttribute('aria-busy', 'true'); select.disabled = true;
+    img.onload = () => { status.hidden = true; img.style.visibility = ''; dialog.removeAttribute('aria-busy'); select.disabled = false; };
+    img.onerror = () => { status.textContent = 'Preview unavailable. Please try again.'; dialog.removeAttribute('aria-busy'); };
+    img.src = bridge.preview(id, true); img.alt = effect.label;
     dialog.showModal(); dialog.querySelector('.sc-close').focus();
   }
   dialog.querySelector('.sc-close').onclick = () => dialog.close();
   dialog.addEventListener('close', () => { returnFocus?.focus({ preventScroll: true }); previewId = null; });
   dialog.querySelector('.sc-select').onclick = () => {
-    if (!bridge.photo()) { dialog.close(); bridge.choosePhoto(); return; }
+    const photo = root.querySelector('.sc-photo');
+    if (!bridge.photo() || (photo.complete && !photo.naturalWidth)) { dialog.close(); bridge.choosePhoto(); return; }
     if (!bridge.select(previewId)) return;
     dialog.close(); refreshSelection();
     returnFocus?.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
@@ -164,9 +192,50 @@
   };
   next.onclick = () => {
     if (next.disabled) return;
+    next.setAttribute('aria-busy', 'true');
     checkpoint.showModal();
   };
+  checkpoint.addEventListener('close', () => { next.removeAttribute('aria-busy'); next.focus({ preventScroll: true }); });
   checkpoint.querySelector('button').onclick = () => checkpoint.close();
+  function updateScroll() {
+    scrollFrame = 0;
+    if (!worldId || !sections.length) return;
+    let active = 0;
+    sections.forEach((top, index) => { if (scrollY >= top - 2) active = index; });
+    pips.querySelectorAll('button').forEach((pip, index) => pip.setAttribute('aria-current', String(index === active)));
+    const maximum = document.documentElement.scrollHeight - innerHeight;
+    const progress = maximum > 0 ? Math.max(0, Math.min(1, scrollY / maximum)) : 0;
+    track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    track.style.setProperty('--sc-scroll-progress', progress);
+  }
+  function measureSections() {
+    if (!worldId) return;
+    const header = collection.getBoundingClientRect();
+    const mastheadHeight = parseFloat(getComputedStyle(document.body).getPropertyValue('--sc-header')) || 0;
+    const headerBottom = mastheadHeight + header.height;
+    root.style.setProperty('--sc-collection-height', header.height + 'px');
+    const clearance = action.getBoundingClientRect().height;
+    root.style.setProperty('--sc-action-height', clearance + 'px');
+    const available = Math.max(1, innerHeight - headerBottom - clearance);
+    const cards = [...grid.children];
+    const rows = [...new Set(cards.map(card => Math.round(card.getBoundingClientRect().top + scrollY)))];
+    const rowHeight = cards[0]?.getBoundingClientRect().height || 1;
+    const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+    const rowsPerSection = Math.max(1, Math.floor((available + gap) / (rowHeight + gap)));
+    const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    sections = [...new Set(rows.filter((_, index) => index % rowsPerSection === 0).map(top => Math.max(0, Math.min(maximum, top - headerBottom))))];
+    pips.replaceChildren();
+    sections.forEach((top, index) => {
+      const pip = button('Scroll to gallery section ' + (index + 1), '');
+      pip.onclick = () => scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
+      pips.append(pip);
+    });
+    updateScroll();
+  }
+  addEventListener('scroll', () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }, { passive: true });
+  addEventListener('resize', measureSections);
+  const geometry = new ResizeObserver(measureSections);
+  geometry.observe(grid); geometry.observe(collection); geometry.observe(action);
   function sync() {
     const photo = bridge.photo();
     const value = JSON.stringify([bridge.selected(), window.SUBJECT]);

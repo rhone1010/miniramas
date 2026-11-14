@@ -4,6 +4,13 @@
 window.LitenWorldAssets = Object.freeze({
   mappingComplete: true,
   mobileMedia: '(max-width: 767px)',
+  compactDesktopMedia: '(min-width: 768px) and (max-width: 1660px)',
+  compactDesktop: {
+    'ages-past': '/simplified/assets/worlds/desktop-1660/desktop_1660_worlds_ages_past_button.jpg',
+    elemental: '/simplified/assets/worlds/desktop-1660/desktop_1660_worlds_elemental_button.jpg',
+    'artists-studio': '/simplified/assets/worlds/desktop-1660/desktop_1660_worlds_artist_gallery_button.jpg',
+    toys: '/simplified/assets/worlds/desktop-1660/desktop_1660_worlds_toys_button.jpg'
+  },
   desktopLogo: '/simplified/assets/worlds/desktop/liten-and-co_logo_icon.png',
   desktopBackground: '/homepage/simplified/assets/liten-oxblood-leather-seamless.jpg',
   desktopOrder: ['toys', 'elemental', 'ages-past', 'artists-studio'],

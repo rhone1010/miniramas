@@ -47,8 +47,9 @@ async function check(label, work) { await work(); results.push({ label, passed: 
         await check(label + ': mobile artwork isolated from desktop', async () => {
           assert.ok(await page.evaluate(() => [...document.querySelectorAll('.sc-strip')].every(strip => {
             const asset = window.LitenWorldAssets.series[window.LitenDiscoverySeries].worlds[strip.dataset.world];
-            const target = matchMedia(window.LitenWorldAssets.mobileMedia).matches ? 'mobile' : 'desktop';
-            return strip.querySelector('img').currentSrc === new URL(asset[target].src, location.href).href;
+            const manifest = window.LitenWorldAssets;
+            const source = matchMedia(manifest.mobileMedia).matches ? asset.mobile.src : matchMedia(manifest.compactDesktopMedia).matches ? manifest.compactDesktop[strip.dataset.world] : asset.desktop.src;
+            return strip.querySelector('img').currentSrc === new URL(source, location.href).href;
           })));
           if (width >= 768) assert.deepEqual(mobileRequests, []);
         });
