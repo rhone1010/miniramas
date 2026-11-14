@@ -142,3 +142,15 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
   #stage-c .sc-enter{font-size:clamp(20px,calc(2.3vw * 472 / 561),calc(44px * 472 / 561))}
   #stage-c .sc-enter>img{width:clamp(32px,calc(3.8vw * 472 / 561),calc(74px * 472 / 561))}
 }
+
+/* Approved compact world navigation refinements. */
+@media(min-width:768px) and (max-width:1024px){
+  #stage-c .sc-collection{grid-template-columns:minmax(28px,1fr) auto minmax(0,1fr)}
+  #stage-c .sc-collection-title{justify-self:center;color:var(--sc-gold)}
+  #stage-c .sc-collection #sc-back{justify-self:start}
+}
+@media(max-width:767px){
+  #stage-c .sc-tabs button[aria-pressed=true]{display:none}
+  #stage-c .sc-tabs button{min-width:36px}
+  #stage-c .sc-tabs img{width:28px;height:28px}
+}

@@ -120,7 +120,7 @@
     });
     // Existing multi-selection resumes are not silently cleared or advanced.
     const effect = selected.length === 1 ? bridge.registry.byId(selected[0]) : null;
-    root.querySelector('output').textContent = effect ? 'SELECTED: ' + effect.label.toUpperCase() : 'CHOOSE AN EFFECT FIRST';
+    root.querySelector('output').textContent = effect ? 'Selected: ' + effect.label : 'Choose an effect first';
     const photo = root.querySelector('.sc-photo'), source = bridge.photo();
     photo.hidden = !source;
     if (source && photo.getAttribute('src') !== source) photo.src = source;
@@ -137,7 +137,7 @@
     collection.prepend(back);
     collection.querySelector('.sc-collection-title img').src = series.worlds[id].desktop.icon;
     const worldLabel = worlds.find(world => world.id === id).label;
-    const wideTitle = document.createElement('span'); wideTitle.className = 'sc-title-wide'; wideTitle.textContent = 'THE ' + worldLabel.toUpperCase() + ' COLLECTION';
+    const wideTitle = document.createElement('span'); wideTitle.className = 'sc-title-wide'; wideTitle.textContent = worldLabel;
     const compactTitle = document.createElement('span'); compactTitle.className = 'sc-title-compact'; compactTitle.textContent = worldLabel;
     collection.querySelector('h2').replaceChildren(wideTitle, compactTitle);
     tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.world === id)));

@@ -79,3 +79,7 @@ Rich requested 3:4 portrait gallery tiles, no scrollbar/pips, and small overlay 
 Removed the gallery pips/track markup and its scroll-position logic. Native scrollbar visuals are hidden only on the isolated gallery; normal wheel/touch/keyboard scrolling remains available. Header/footer measurement remains for sticky clearance. The approved compact header and 5px/10px mobile spacing remain intact.
 
 Validation: 14 focused tests passed; the production build passed (`.temp/stage-c-worlds/portrait-gallery-build.log`). The gallery browser suite verifies all three series at seven viewports, portrait proportions, centered overlays, absence of scroll controls, ordinary keyboard scrolling when content exceeds the viewport, footer clearance, preview/selection/error states and the disconnected Shape checkpoint. Updated review PNGs use the existing `*-final-gallery-*` filenames. No deployment or Shape integration.
+
+## Compact title and icon refinement — 2026-11-14
+
+Tablet (768–1024px) gallery titles are centered on the screen and use the existing antique-gold token. Mobile hides the currently selected world icon and reduces the remaining icons from 32px to 28px. Accessible world names remain available on the icon buttons. All-caps collection/footer strings are replaced by the world name and sentence-case guidance; CTA/button wording retains title case. Existing effect names remain unchanged. Updated browser assertions cover the visible mobile icon set. No deployment or Shape integration.

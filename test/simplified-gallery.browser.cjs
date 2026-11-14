@@ -21,12 +21,12 @@ const results = [];
         else await page.locator('.sc-world-card:has(.sc-strip[data-world="toys"]) .sc-enter').click();
         await page.locator('.sc-effect img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
         await page.evaluate(() => document.fonts.ready);
-        assert.equal(await page.locator('.sc-action output').textContent(), 'CHOOSE AN EFFECT FIRST');
+        assert.equal(await page.locator('.sc-action output').textContent(), 'Choose an effect first');
         assert.ok(await page.locator('#sc-continue').isDisabled());
         const layout = await page.evaluate(() => {
           const grid = document.querySelector('.sc-grid'), header = document.querySelector('.sc-collection');
           const cards = [...grid.children];
-          const tabs = [...document.querySelectorAll('.sc-tabs button')].sort((a,b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+          const tabs = [...document.querySelectorAll('.sc-tabs button')].filter(tab => getComputedStyle(tab).display !== 'none').sort((a,b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
           return {
             overflow: document.documentElement.scrollWidth > innerWidth,
             columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
@@ -34,7 +34,7 @@ const results = [];
             portrait: cards.every(card => Math.abs(card.querySelector('img').getBoundingClientRect().width / card.querySelector('img').getBoundingClientRect().height - .75) < .001),
             order: tabs.map(tab => tab.dataset.world),
             tabs: tabs.every(tab => getComputedStyle(tab).borderTopWidth === '0px' && getComputedStyle(tab).backgroundColor === 'rgba(0, 0, 0, 0)'),
-            glow: getComputedStyle(document.querySelector('.sc-tabs [aria-pressed=true] img')).filter.includes('drop-shadow'),
+            glow: innerWidth < 768 || getComputedStyle(document.querySelector('.sc-tabs [aria-pressed=true] img')).filter.includes('drop-shadow'),
             tiles: cards.every(card => {
               const style = getComputedStyle(card), image = card.querySelector('img'), title = card.querySelector('span');
               return style.borderRadius === '0px' && style.borderTopWidth === '0px' && getComputedStyle(image).borderRadius === '0px' && getComputedStyle(title).position === 'absolute' && getComputedStyle(title).textAlign === 'center' && Math.abs(title.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom) < 1;
@@ -46,7 +46,7 @@ const results = [];
         });
         assert.equal(layout.overflow, false); assert.equal(layout.columns, width >= 1024 ? 4 : width >= 768 ? 3 : 2);
         assert.ok(layout.noScrollUI); assert.ok(layout.portrait);
-        assert.deepEqual(layout.order, series === 'groups' ? ['toys','elemental','artists-studio'] : ['toys','elemental','ages-past','artists-studio']);
+        assert.deepEqual(layout.order, (series === 'groups' ? ['toys','elemental','artists-studio'] : ['toys','elemental','ages-past','artists-studio']).filter(id => width >= 768 || id !== 'toys'));
         for (const key of ['tabs','glow','tiles','centered','titleFits']) assert.ok(layout[key], key + ' ' + series + ' ' + width);
         assert.equal(layout.footerRadius, '5px');
         if (width <= 1024) {
@@ -91,7 +91,7 @@ const results = [];
           await page.waitForFunction(() => !document.querySelector('#sc-continue').disabled);
           assert.equal(await page.locator('.sc-effect[aria-pressed=true]').count(), 1);
           assert.equal(await card.getAttribute('aria-pressed'), 'true');
-          assert.equal(await page.locator('.sc-action output').textContent(), 'SELECTED: ' + (await card.getAttribute('aria-label')).toUpperCase());
+          assert.equal(await page.locator('.sc-action output').textContent(), 'Selected: ' + (await card.getAttribute('aria-label')));
         }
         await page.locator('#sc-continue').click(); assert.equal(await page.locator('#sc-continue').getAttribute('aria-busy'), 'true');
         assert.ok(await page.locator('.sc-checkpoint').isVisible()); await page.locator('.sc-checkpoint button').click();
