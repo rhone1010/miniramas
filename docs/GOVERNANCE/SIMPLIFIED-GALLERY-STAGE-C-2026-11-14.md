@@ -63,3 +63,11 @@ All screenshots/results: `.temp/stage-c-worlds/` (local review artifacts, not co
 - The release status command could not read the live Vercel deployment with the available CLI authentication; it changed nothing. Local release lineage is confirmed. No deployment is requested or attempted.
 - Classic, registry IDs/pairing, Curator logic, uploaded artwork storage, payment and generation code remain unchanged.
 - Await Rich’s visual approval before further integration. Shape remains at the existing review checkpoint.
+
+## Tablet/mobile revision â€” 2026-11-14
+
+Rich approved 1440px desktop and requested compact tablet/mobile treatment. Applied only through 1024px: icon-only world navigation shares the title row; the title uses the world name in title case; Back uses a triangle with an accessible Back label; effect titles use 16px Arial/sans-serif. On mobile below 768px, grid gaps are 5px with 10px side padding, and the scroll control uses dots in a 10px gutter with no track. The desktop composition remains unchanged.
+
+Updated `discovery.next.js` presentation strings/spans, responsive `discovery.next.css`, and the existing gallery browser assertions. No ported markup blocks or image changes in this revision. Classic, selection, registry, and Shape boundary remain unchanged.
+
+Validation: 14 focused tests and all 21 gallery browser scenarios passed, with additional assertions for inline header alignment, icon-only navigation, title case, triangle Back, sans-serif labels, exact mobile gaps/padding and dots-only controls. Updated screenshots retain the filenames listed above. Production build result is recorded in `.temp/stage-c-worlds/compact-gallery-build.log`. Release status could not query Vercel with current CLI authentication; no deployment was attempted.

@@ -9,7 +9,7 @@
   const root = document.createElement('main'); root.id = 'stage-c';
   root.dataset.series = window.LitenDiscoverySeries;
   root.innerHTML = `
-    <div class="sc-top"><button type="button" id="sc-back">‹ Back</button><h1></h1><img class="sc-photo" alt="Your Photo" hidden></div>
+    <div class="sc-top"><button type="button" id="sc-back" aria-label="Back"><span class="sc-back-wide" aria-hidden="true">‹ Back</span><span class="sc-back-compact" aria-hidden="true">◀</span></button><h1></h1><img class="sc-photo" alt="Your Photo" hidden></div>
     <div class="sc-landing">
       <aside class="sc-editorial" aria-label="Choose Your World">
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
@@ -139,7 +139,10 @@
     root.classList.add('sc-in-gallery');
     collection.prepend(back);
     collection.querySelector('.sc-collection-title img').src = series.worlds[id].desktop.icon;
-    collection.querySelector('h2').textContent = 'THE ' + worlds.find(world => world.id === id).label.toUpperCase() + ' COLLECTION';
+    const worldLabel = worlds.find(world => world.id === id).label;
+    const wideTitle = document.createElement('span'); wideTitle.className = 'sc-title-wide'; wideTitle.textContent = 'THE ' + worldLabel.toUpperCase() + ' COLLECTION';
+    const compactTitle = document.createElement('span'); compactTitle.className = 'sc-title-compact'; compactTitle.textContent = worldLabel;
+    collection.querySelector('h2').replaceChildren(wideTitle, compactTitle);
     tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.world === id)));
     grid.replaceChildren();
     eligibleEffects(id).forEach(effect => {

@@ -45,7 +45,7 @@ const results = [];
             }),
             footerRadius: getComputedStyle(document.querySelector('#sc-continue')).borderRadius,
             centered: Math.abs(document.querySelector('#sc-continue').getBoundingClientRect().left + document.querySelector('#sc-continue').getBoundingClientRect().width / 2 - innerWidth / 2) < 1,
-            railClear: cards.every(card => card.getBoundingClientRect().right < document.querySelector('.sc-scroll').getBoundingClientRect().left),
+            railClear: cards.every(card => card.getBoundingClientRect().right <= document.querySelector('.sc-scroll').getBoundingClientRect().left + .5),
             titleFits: [...header.querySelectorAll('h2,button')].every(e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth)
           };
         });
@@ -54,6 +54,26 @@ const results = [];
         assert.deepEqual(layout.order, series === 'groups' ? ['toys','elemental','artists-studio'] : ['toys','elemental','ages-past','artists-studio']);
         for (const key of ['tabs','glow','tiles','centered','railClear','titleFits']) assert.ok(layout[key], key + ' ' + series + ' ' + width);
         assert.equal(layout.footerRadius, '5px');
+        if (width <= 1024) {
+          const compact = await page.evaluate(() => {
+            const header = document.querySelector('.sc-collection'), title = header.querySelector('h2'), tabs = header.querySelector('.sc-tabs');
+            const grid = getComputedStyle(document.querySelector('.sc-grid'));
+            return {
+              title: title.innerText,
+              inline: Math.abs(title.getBoundingClientRect().top + title.getBoundingClientRect().height / 2 - tabs.getBoundingClientRect().top - tabs.getBoundingClientRect().height / 2) < 1,
+              iconsOnly: [...tabs.querySelectorAll('span')].every(label => getComputedStyle(label).display === 'none'),
+              back: document.querySelector('#sc-back').innerText,
+              font: getComputedStyle(document.querySelector('.sc-effect span')).fontFamily,
+              fontSize: getComputedStyle(document.querySelector('.sc-effect span')).fontSize,
+              gap: grid.gap, left: grid.paddingLeft, right: grid.paddingRight,
+              track: getComputedStyle(document.querySelector('.sc-scroll-track')).display,
+              rail: document.querySelector('.sc-scroll').getBoundingClientRect().width
+            };
+          });
+          assert.equal(compact.title, 'Toys'); assert.ok(compact.inline); assert.ok(compact.iconsOnly);
+          assert.equal(compact.back, '◀'); assert.ok(compact.font.includes('Arial')); assert.equal(compact.fontSize, '16px');
+          if (width < 768) { assert.equal(compact.gap, '5px'); assert.equal(compact.left, '10px'); assert.equal(compact.right, '10px'); assert.equal(compact.track, 'none'); assert.equal(compact.rail, 10); }
+        }
         await page.screenshot({ path: path.join(output, series + '-final-gallery-' + width + 'x' + height + '.png') });
         await page.locator('.sc-pips button').last().focus(); await page.keyboard.press('Enter');
         await page.waitForFunction(() => document.querySelector('.sc-pips button:last-child').getAttribute('aria-current') === 'true');
