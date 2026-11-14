@@ -83,3 +83,9 @@ Validation: 14 focused tests passed; the production build passed (`.temp/stage-c
 ## Compact title and icon refinement — 2026-11-14
 
 Tablet (768–1024px) gallery titles are centered on the screen and use the existing antique-gold token. Mobile hides the currently selected world icon and reduces the remaining icons from 32px to 28px. Accessible world names remain available on the icon buttons. All-caps collection/footer strings are replaced by the world name and sentence-case guidance; CTA/button wording retains title case. Existing effect names remain unchanged. Updated browser assertions cover the visible mobile icon set. No deployment or Shape integration.
+
+## Visual approval lock — 2026-11-14
+
+Rich approved the gallery and requested moving on to Shape, without deployment. The approved Stage C implementation is commit `77a2a9b9` on `feature/liten-simplified-ui`. Preserve this visual baseline: 3:4 images, small Century Gothic-compatible overlays, no pips/scrollbar, centered gold tablet title, mobile unselected-world icons, sentence-case guidance and title-case buttons.
+
+Shape preparation: the existing isolated pages retain the Classic Shape markup and engine. Portraits/Pets expose `showAspect`; existing shape-chooser artwork is under `public/assets/shape-chooser/` (four formats for each series). The current Simplified configuration remains `connectShape: false` pending confirmation of the approved Shape presentation source. Do not invent or reconstruct a new Shape design. No deployment, generation, purchase, or source-artwork changes were made in this preparation step.
