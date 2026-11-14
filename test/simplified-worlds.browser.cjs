@@ -136,7 +136,7 @@ async function check(label, work) { await work(); results.push({ label, passed: 
           const blob = await (await fetch(source)).blob();
           const photo = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); });
           if (window.LitenDiscoverySeries === 'groups') {
-            window.__SRC.dataUrl = photo; document.getElementById('cur').dataset.state = 'ready';
+            window.__SRC.dataUrl = photo; window.__SRC.subjectCount = 3; document.getElementById('cur').dataset.state = 'ready';
           } else window.uploadedPhotoDataUrl = photo;
         });
         await check(label + ': native selection, highlight, back preservation, Shape blocked', async () => {
@@ -153,8 +153,12 @@ async function check(label, work) { await work(); results.push({ label, passed: 
           await enterWorld('toys');
           assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), before);
           await page.locator('#sc-continue').click();
+          await page.locator('#aspectRow .aspect-opt:not(:disabled)').first().click();
+          await page.waitForFunction(() => !document.querySelector('#sc-continue').disabled);
+          await page.locator('#sc-continue').click();
           assert.ok(await page.locator('.sc-checkpoint').evaluate(element => element.open));
           await page.locator('.sc-checkpoint button').click();
+          await page.locator('#stage-c .revision-back').click();
         });
         await page.screenshot({ path: path.join(output, series + '-gallery-' + width + 'x' + height + '.png') });
         if (series === 'portraits') await check(label + ': 15 Ages Past tiles and explicit man/woman selection', async () => {

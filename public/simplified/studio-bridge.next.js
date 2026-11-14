@@ -5,6 +5,8 @@
   const registry = window.EFFECT_REGISTRY;
   window.LitenDiscoveryBridge = {
     registry,
+    renderShape: () => renderAspects(),
+    shapeChosen: () => ASPECT_FORCED && ASPECT,
     photo: () => uploadedPhotoDataUrl,
     selected: () => SELECTED.map(item => registry.tileOf?.(item.baseId || item.key) || item.baseId || item.key),
     preview(id, large = false) {

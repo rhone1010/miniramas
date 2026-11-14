@@ -83,7 +83,7 @@ const results = [];
         await page.evaluate(async () => {
           const blob = await (await fetch(document.querySelector('.sc-effect img').src)).blob();
           const source = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); });
-          if (window.LitenDiscoverySeries === 'groups') { window.__SRC.dataUrl = source; document.getElementById('cur').dataset.state = 'ready'; }
+          if (window.LitenDiscoverySeries === 'groups') { window.__SRC.dataUrl = source; window.__SRC.subjectCount = 3; document.getElementById('cur').dataset.state = 'ready'; }
           else window.uploadedPhotoDataUrl = source;
         });
         for (const index of [0, 1]) {
@@ -93,9 +93,22 @@ const results = [];
           assert.equal(await card.getAttribute('aria-pressed'), 'true');
           assert.equal(await page.locator('.sc-action output').textContent(), 'Selected: ' + (await card.getAttribute('aria-label')));
         }
+        await page.locator('#sc-continue').click();
+        assert.ok(await page.locator('#stage-c').evaluate(e => e.classList.contains('sc-in-shape')));
+        assert.ok(await page.locator('#sc-continue').isDisabled());
+        assert.equal(await page.locator('#aspectRow [aria-checked=true]').count(), 0);
+        await page.locator('#aspectRow .aspect-opt:not(:disabled)').first().click();
+        await page.waitForFunction(() => !document.querySelector('#sc-continue').disabled);
+        assert.equal(await page.locator('#aspectRow [aria-checked=true]').count(), 1);
+        assert.ok(await page.locator('#aspectRow .is-chosen').evaluate(e => getComputedStyle(e).borderTopWidth === '3px' && getComputedStyle(e,'::after').display === 'none'));
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('#aspectRow .is-chosen')).borderTopColor === 'rgb(84, 28, 35)');
+        await page.locator('#aspectRow img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        await page.screenshot({path:path.join(output,series+'-shape-'+width+'x'+height+'.png')});
         await page.locator('#sc-continue').click(); assert.equal(await page.locator('#sc-continue').getAttribute('aria-busy'), 'true');
         assert.ok(await page.locator('.sc-checkpoint').isVisible()); await page.locator('.sc-checkpoint button').click();
         await page.waitForFunction(() => !document.querySelector('#sc-continue').hasAttribute('aria-busy'));
+        await page.locator('#stage-c .revision-back').click();
+        assert.ok(await page.locator('.sc-gallery').isVisible());
         // Existing safety rejection must not close the preview or replace selection.
         const before = await page.evaluate(() => window.LitenDiscoveryBridge.selected());
         await page.evaluate(() => { window.__originalSelect = window.LitenDiscoveryBridge.select; window.LitenDiscoveryBridge.select = () => false; });

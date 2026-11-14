@@ -59,9 +59,9 @@ for (const [series, source, destination] of pages) {
     }
   });
 }
-test('Shape stays disconnected; approved mapping is complete', () => {
+test('Shape screen is enabled; approved mapping is complete', () => {
   const config = load('public/simplified/discovery-config.next.js').LitenDiscoveryConfig;
-  assert.equal(config.connectShape, false);
+  assert.equal(config.connectShape, true);
   assert.equal(manifest.mappingComplete, true);
   assert.equal(manifest.series.groups.worlds['ages-past'], undefined);
   assert.equal(new Set(Object.values(manifest.series).flatMap(series => Object.values(series.worlds).map(asset => asset.desktop.src))).size, 4);

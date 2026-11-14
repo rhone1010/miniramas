@@ -154,3 +154,27 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
   #stage-c .sc-tabs button{min-width:36px}
   #stage-c .sc-tabs img{width:28px;height:28px}
 }
+/* Shape uses the existing DOM, artwork, and native selection handlers. */
+#stage-c.sc-in-shape{padding-bottom:100px}
+#stage-c.sc-in-shape #aspectView,#stage-c.sc-in-shape #groupsShapes{position:relative;display:block;inset:auto;width:100%;height:auto;min-height:0;max-width:1100px;margin:auto;overflow:visible}
+#stage-c.sc-in-shape .aspect-floor{padding:12px 10px 20px;overflow:visible;min-height:0;width:100%;display:block}
+#stage-c.sc-in-shape .aspect-gallery{width:100%;gap:14px;max-width:none}
+#stage-c.sc-in-shape .aspect-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;align-items:stretch}
+#stage-c.sc-in-shape .aspect-opt{position:relative;min-width:0;min-height:220px;padding:16px 10px;justify-content:center;border:1px solid var(--sc-gold)!important;box-shadow:none!important;opacity:1;transform:none}
+#stage-c.sc-in-shape .aspect-opt::after{display:none!important;content:none!important}
+#stage-c.sc-in-shape .aspect-opt.is-chosen{border:3px solid var(--sc-wine)!important;outline:none!important}
+#stage-c.sc-in-shape .aspect-opt:disabled{opacity:.45}
+#stage-c.sc-in-shape .aspect-opt__label{font-size:22px}
+#stage-c.sc-in-shape .groups-forward{display:none}
+#stage-c.sc-in-shape #groupsShapes{padding:12px 10px 20px}
+@media(max-width:1024px){
+ #stage-c.sc-in-shape .aspect-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #stage-c.sc-in-shape .aspect-opt{min-height:clamp(180px,calc((100dvh - var(--sc-header) - 210px)/2),280px)}
+ #stage-c.sc-in-shape .revision-shape-icon{width:140px!important;height:140px!important;max-width:100%}
+ #stage-c.sc-in-shape .aspect-opt__say{display:none}
+}
+#stage-c.sc-in-shape #btnBackAspect,#stage-c.sc-in-shape .revision-shape-header .revision-back{display:block!important;visibility:visible!important}
+#stage-c.sc-in-shape #aspectRow .aspect-opt.is-chosen{border:3px solid var(--sc-wine)!important;outline:none!important}
+
+#stage-c.sc-in-shape #aspectFloor{background:none!important}
+#stage-c.sc-in-shape .aspect-gallery__title,#stage-c.sc-in-shape .aspect-gallery__say{color:var(--oxblood);text-shadow:none}

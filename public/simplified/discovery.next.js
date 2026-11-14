@@ -38,6 +38,8 @@
   const grid = root.querySelector('.sc-grid');
   const action = root.querySelector('.sc-action');
   const next = root.querySelector('#sc-continue');
+  const shape = document.querySelector('#aspectView,#groupsShapes');
+  let inShape = false;
   const dialog = root.querySelector('.sc-preview');
   const checkpoint = root.querySelector('.sc-checkpoint');
   let worldId = null, previewId = null, returnFocus = null, indexedWorld = null;
@@ -125,6 +127,7 @@
     photo.hidden = !source;
     if (source && photo.getAttribute('src') !== source) photo.src = source;
     next.disabled = selected.length !== 1 || !source || !photo.complete || !photo.naturalWidth;
+    if (inShape) syncShape();
   }
   root.querySelector('.sc-photo').onload = refreshSelection;
   root.querySelector('.sc-photo').onerror = () => { next.disabled = true; };
@@ -192,11 +195,53 @@
   };
   next.onclick = () => {
     if (next.disabled) return;
+    if (!inShape) { openShape(); return; }
+    checkpoint.querySelector('h2').textContent = 'Shape';
+    checkpoint.querySelector('p').textContent = 'Approval is required before connecting the next step.';
     next.setAttribute('aria-busy', 'true');
     checkpoint.showModal();
   };
   checkpoint.addEventListener('close', () => { next.removeAttribute('aria-busy'); next.focus({ preventScroll: true }); });
   checkpoint.querySelector('button').onclick = () => checkpoint.close();
+  function syncShape() {
+    const chosen = bridge.shapeChosen();
+    shape.querySelectorAll('.aspect-opt').forEach(tile => {
+      const selected = tile.dataset.aspect === chosen;
+      tile.classList.toggle('is-chosen', selected);
+      tile.setAttribute('aria-checked', String(selected));
+    });
+    next.disabled = !chosen || !bridge.photo();
+    action.querySelector('output').hidden = true;
+  }
+  function openShape() {
+    if (!shape || !bridge.renderShape) return;
+    inShape = true;
+    // Reuse the existing Shape page's limestone ground without duplicating its embedded asset.
+    for (const sheet of document.styleSheets) {
+      let rules; try { rules = sheet.cssRules; } catch { continue; }
+      const ground = [...rules].find(rule => rule.selectorText === 'body' && rule.style?.backgroundImage !== '' && rule.style?.backgroundImage);
+      if (ground) {
+        for (const property of ['backgroundImage', 'backgroundSize', 'backgroundRepeat']) root.style[property] = ground.style[property];
+        break;
+      }
+    }
+    root.append(shape); shape.hidden = false;
+    shape.classList.add('active'); root.classList.add('sc-in-shape');
+    gallery.hidden = true;
+    bridge.renderShape(); syncShape();
+    scrollTo({ top: 0, behavior: 'instant' });
+  }
+  if (shape) shape.addEventListener('click', event => {
+    if (!inShape) return;
+    if (event.target.closest('.revision-back,#btnBackAspect')) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      inShape = false; shape.hidden = true; root.classList.remove('sc-in-shape');
+      for (const property of ['backgroundImage', 'backgroundSize', 'backgroundRepeat']) root.style[property] = '';
+      action.querySelector('output').hidden = false;
+      openWorld(worldId); return;
+    }
+    if (event.target.closest('.aspect-opt')) requestAnimationFrame(syncShape);
+  }, true);
   function measureSections() {
     if (!worldId) return;
     const header = collection.getBoundingClientRect();

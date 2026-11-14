@@ -12,6 +12,8 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
   if (window.LitenDiscoveryConfig && window.LitenDiscoveryConfig.mode === 'simplified') {
     window.LitenDiscoveryBridge = {
       registry:R,
+      renderShape:function(){renderAspects();},
+      shapeChosen:function(){return ASPECT_FORCED && groupsShapeAllowed(SRC.subjectCount,ASPECT) && ASPECT;},
       photo:function(){return SRC.dataUrl;},
       selected:function(){return QUEUE.map(function(q){return q.effectId;});},
       preview:previewFor,
