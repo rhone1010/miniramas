@@ -21,7 +21,7 @@
       </aside>
       <section class="sc-worlds" aria-label="Creative worlds"></section>
     </div>
-    <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-grid"></div><nav class="sc-scroll" aria-label="Gallery sections"><div class="sc-pips"></div><div class="sc-scroll-track" role="progressbar" aria-label="Gallery scroll position" aria-valuemin="0" aria-valuemax="100"><span></span></div></nav></section>
+    <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-grid"></div></section>
     <div class="sc-action" hidden><output aria-live="polite"></output><button type="button" id="sc-continue" disabled>Continue</button></div>
     <dialog class="sc-preview" aria-labelledby="sc-preview-title"><header><h2 id="sc-preview-title"></h2><button type="button" class="sc-close" aria-label="Close preview">×</button></header><div class="sc-preview-art"><img alt=""><p role="status" hidden></p></div><button type="button" class="sc-select">Select Effect</button></dialog>
     <dialog class="sc-checkpoint" aria-labelledby="sc-checkpoint-title"><h2 id="sc-checkpoint-title">Stage C review checkpoint</h2><p>Shape is not connected. Approval is required before connecting the next step.</p><button type="button">Back</button></dialog>`;
@@ -35,8 +35,6 @@
   const tabs = root.querySelector('.sc-tabs');
   const collection = root.querySelector('.sc-collection');
   const back = root.querySelector('#sc-back');
-  const pips = root.querySelector('.sc-pips');
-  const track = root.querySelector('.sc-scroll-track');
   const grid = root.querySelector('.sc-grid');
   const action = root.querySelector('.sc-action');
   const next = root.querySelector('#sc-continue');
@@ -44,7 +42,6 @@
   const checkpoint = root.querySelector('.sc-checkpoint');
   let worldId = null, previewId = null, returnFocus = null, indexedWorld = null;
   let signature = '', lastPhoto = null;
-  let sections = [], scrollFrame = 0;
   const scrollPositions = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia(assets.mobileMedia);
@@ -200,42 +197,13 @@
   };
   checkpoint.addEventListener('close', () => { next.removeAttribute('aria-busy'); next.focus({ preventScroll: true }); });
   checkpoint.querySelector('button').onclick = () => checkpoint.close();
-  function updateScroll() {
-    scrollFrame = 0;
-    if (!worldId || !sections.length) return;
-    let active = 0;
-    sections.forEach((top, index) => { if (scrollY >= top - 2) active = index; });
-    pips.querySelectorAll('button').forEach((pip, index) => pip.setAttribute('aria-current', String(index === active)));
-    const maximum = document.documentElement.scrollHeight - innerHeight;
-    const progress = maximum > 0 ? Math.max(0, Math.min(1, scrollY / maximum)) : 0;
-    track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
-    track.style.setProperty('--sc-scroll-progress', progress);
-  }
   function measureSections() {
     if (!worldId) return;
     const header = collection.getBoundingClientRect();
-    const mastheadHeight = parseFloat(getComputedStyle(document.body).getPropertyValue('--sc-header')) || 0;
-    const headerBottom = mastheadHeight + header.height;
     root.style.setProperty('--sc-collection-height', header.height + 'px');
     const clearance = action.getBoundingClientRect().height;
     root.style.setProperty('--sc-action-height', clearance + 'px');
-    const available = Math.max(1, innerHeight - headerBottom - clearance);
-    const cards = [...grid.children];
-    const rows = [...new Set(cards.map(card => Math.round(card.getBoundingClientRect().top + scrollY)))];
-    const rowHeight = cards[0]?.getBoundingClientRect().height || 1;
-    const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
-    const rowsPerSection = Math.max(1, Math.floor((available + gap) / (rowHeight + gap)));
-    const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-    sections = [...new Set(rows.filter((_, index) => index % rowsPerSection === 0).map(top => Math.max(0, Math.min(maximum, top - headerBottom))))];
-    pips.replaceChildren();
-    sections.forEach((top, index) => {
-      const pip = button('Scroll to gallery section ' + (index + 1), '');
-      pip.onclick = () => scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
-      pips.append(pip);
-    });
-    updateScroll();
   }
-  addEventListener('scroll', () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }, { passive: true });
   addEventListener('resize', measureSections);
   const geometry = new ResizeObserver(measureSections);
   geometry.observe(grid); geometry.observe(collection); geometry.observe(action);

@@ -71,3 +71,11 @@ Rich approved 1440px desktop and requested compact tablet/mobile treatment. Appl
 Updated `discovery.next.js` presentation strings/spans, responsive `discovery.next.css`, and the existing gallery browser assertions. No ported markup blocks or image changes in this revision. Classic, selection, registry, and Shape boundary remain unchanged.
 
 Validation: 14 focused tests and all 21 gallery browser scenarios passed, with additional assertions for inline header alignment, icon-only navigation, title case, triangle Back, sans-serif labels, exact mobile gaps/padding and dots-only controls. Updated screenshots retain the filenames listed above. Production build result is recorded in `.temp/stage-c-worlds/compact-gallery-build.log`. Release status could not query Vercel with current CLI authentication; no deployment was attempted.
+
+## Portrait tiles revision — 2026-11-14
+
+Rich requested 3:4 portrait gallery tiles, no scrollbar/pips, and small overlay type compatible with Century Gothic. All effect galleries now use 3:4 tiles; the original imagery and full-size preview behavior remain unchanged. Labels are centered bottom overlays at 16px using Century Gothic / Avenir Next, with the existing locally hosted Manrope regular font as the cross-platform fallback. No external font or dependency was added.
+
+Removed the gallery pips/track markup and its scroll-position logic. Native scrollbar visuals are hidden only on the isolated gallery; normal wheel/touch/keyboard scrolling remains available. Header/footer measurement remains for sticky clearance. The approved compact header and 5px/10px mobile spacing remain intact.
+
+Validation: 14 focused tests passed; the production build passed (`.temp/stage-c-worlds/portrait-gallery-build.log`). The gallery browser suite verifies all three series at seven viewports, portrait proportions, centered overlays, absence of scroll controls, ordinary keyboard scrolling when content exceeds the viewport, footer clearance, preview/selection/error states and the disconnected Shape checkpoint. Updated review PNGs use the existing `*-final-gallery-*` filenames. No deployment or Shape integration.
