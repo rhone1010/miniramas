@@ -5852,7 +5852,7 @@ body.groups-cart #groupsShapeRail{display:flex;flex:1;flex-direction:column;}
          did with it, what you have done with it. -->
     <div class="mh-fm mh-fm-create mh-series"><button class="mh-series-btn" id="mhFmCreateBtn" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="mhFmCreateMenu">Create <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2 8 10.6l4.8-4.4"/></svg></button><div class="mh-series-menu" id="mhFmCreateMenu" role="menu" hidden><a href="/portraits" role="menuitem">Portraits</a><a href="/groups" role="menuitem">Groups</a><a href="/pets" role="menuitem">Pets</a></div></div>
     <a class="mh-fm-legacy" href="/community">Community</a>
-    <a href="/collection?from=groups">My Collection</a><a href="/print">Print Shop</a>
+    <a href="/collection-simplified.next.html?from=groups">My Collection</a><a href="/print">Print Shop</a>
     <div class="mh-fm mh-fm-more mh-series"><button class="mh-series-btn" id="mhFmMoreBtn" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="mhFmMoreMenu">More <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2 8 10.6l4.8-4.4"/></svg></button><div class="mh-series-menu" id="mhFmMoreMenu" role="menu" hidden><a href="/gallery" role="menuitem">Gallery</a><a href="/community" role="menuitem">Community</a><a href="#" role="menuitem" data-fm="help">Help</a><a href="#" role="menuitem" data-fm="feedback">Feedback</a></div></div>
     <div class="mh-fm mh-fm-account mh-series"><button class="mh-series-btn" id="mhFmAccountBtn" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="mhFmAccountMenu">Account <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2 8 10.6l4.8-4.4"/></svg></button><div class="mh-series-menu" id="mhFmAccountMenu" role="menu" hidden><a href="/account" role="menuitem">Account</a><a href="/account" role="menuitem" data-fm-orders>Orders</a><a href="#" role="menuitem" data-fm="signout">Sign out</a></div></div>
     <a class="mh-fm-legacy" href="/account">Account</a>
@@ -5904,7 +5904,7 @@ body.groups-cart #groupsShapeRail{display:flex;flex:1;flex-direction:column;}
     <a href="/wallpapers">Mobile Wallpapers</a>
     <a href="/gallery">Gallery</a>
     <a href="/community">Community</a>
-    <a href="/collection?from=groups">My Collection</a><a href="/print">Print Shop</a>
+    <a href="/collection-simplified.next.html?from=groups">My Collection</a><a href="/print">Print Shop</a>
     <a href="/account">Account</a>
     <a href="#" data-concierge>Ask the Concierge</a>
     <!-- CUI 41A, 23 Aug 2026. The way out, on a phone. The real
@@ -11027,7 +11027,7 @@ function reusableUnlocksAvailable(){
   })();
 
   function showCollection(){
-    try { sessionStorage.setItem('liten_collection_return', '/groups'); } catch (_) {} location.assign('/collection?from=groups');
+    try { sessionStorage.setItem('liten_collection_return', '/groups-simplified.next.html'); } catch (_) {} location.assign('/collection-simplified.next.html?from=groups');
   }
   function hideCollection(){
     if (!mycoll) return;
@@ -13746,6 +13746,18 @@ function chooseAspect(id){
     window.LitenDiscoveryBridge = {
       registry:R,
       renderShape:function(){renderAspects();},
+      craft:function(){
+        saveResume();if(!ME){PENDING_CRAFT=true;openSignin();return;}
+        var nativeNotice=groupsNotice,lastNotice='';
+        groupsNotice=function(){nativeNotice.apply(null,arguments);lastNotice=tbcGoSub.textContent;};
+        return window.__runAll().finally(function(){
+          groupsNotice=nativeNotice;
+          if(lastNotice)tbcGoSub.textContent=lastNotice;
+        });
+      },
+      busy:function(){return BUSY || BETA_STUDIO_PENDING;},
+      craftControl:function(){return tbcGo;},
+      persist:saveResume,
       shapeChosen:function(){return ASPECT_FORCED && groupsShapeAllowed(SRC.subjectCount,ASPECT) && ASPECT;},
       photo:function(){return SRC.dataUrl;},
       selected:function(){return QUEUE.map(function(q){return q.effectId;});},
@@ -14381,7 +14393,7 @@ window.CONCIERGE_POINTS = [
   { sel:'#mhCreditsBtn', phrases:['credits','credit','balance','buy more'] },
   { sel:'#mhCartBtn',  phrases:['cart','basket'] },
   { sel:'#mhSeriesBtn', phrases:['Series'] },
-  { sel:'.mh-nav a[href="/collection?from=groups"]', phrases:['My Collection','collection'] },
+  { sel:'.mh-nav a[href="/collection-simplified.next.html?from=groups"]', phrases:['My Collection','collection'] },
   { sel:'.mh-nav a[href="/community"]',  phrases:['Community','the board'] },
   { sel:'.mh-nav a[href="/gallery"]',    phrases:['gallery'] },
   { sel:'.mh-nav a[href="/account"]',    phrases:['account'] },

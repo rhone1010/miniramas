@@ -7267,7 +7267,7 @@ var AUTH_ME_URL     = '/api/v1/auth/me';
       at:     Date.now(),
       queue:  SELECTED.map(function(q){ return { key: q.key, baseId: q.baseId, name: q.name, siloName: q.siloName }; }),
       pose:   POSE || null,
-      aspect: (typeof ASPECT !== 'undefined' && ASPECT) ? ASPECT : null,
+      aspectForced: !!ASPECT_FORCED, aspect: (typeof ASPECT !== 'undefined' && ASPECT) ? ASPECT : null,
       subject:         SUBJECT,
       subjectForced:   !!SUBJECT_FORCED,
       subjectDetected: SUBJECT_DETECTED || null,
@@ -7341,7 +7341,7 @@ var AUTH_ME_URL     = '/api/v1/auth/me';
         if (!SELECTED.some(function(s){ return s.key === q.key; })) SELECTED.push(q);
       });
       if (core.pose) POSE = core.pose;
-      if (core.aspect && typeof ASPECT !== 'undefined') ASPECT = core.aspect;
+      if (core.aspect && typeof ASPECT !== 'undefined') { ASPECT = core.aspect; ASPECT_FORCED = !!core.aspectForced; }
 
       repaintSubject();
       paintAgeTog();
@@ -8957,7 +8957,7 @@ var mycollGrid = document.getElementById('mycollGrid');
 
 var railBeforeMycoll = 'discovery';
 function openMyCollection(){
-  if (location.pathname !== '/collection'){ try { sessionStorage.setItem('liten_collection_return', '/discovery'); } catch (_) {} location.assign('/collection?from=portraits'); return; }
+  if (location.pathname !== '/collection'){ try { sessionStorage.setItem('liten_collection_return', '/portraits-simplified.next.html'); } catch (_) {} location.assign('/collection-simplified.next.html?from=portraits'); return; }
   mcUnlockRefresh();
   act('open My Collection');
   railBeforeMycoll = reviewView.classList.contains('active') ? 'review' : 'discovery';

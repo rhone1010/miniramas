@@ -84,7 +84,7 @@ const results = [];
           const blob = await (await fetch(document.querySelector('.sc-effect img').src)).blob();
           const source = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); });
           if (window.LitenDiscoverySeries === 'groups') { window.__SRC.dataUrl = source; window.__SRC.subjectCount = 3; document.getElementById('cur').dataset.state = 'ready'; }
-          else window.uploadedPhotoDataUrl = source;
+          else { window.uploadedPhotoDataUrl = source; window.SRC_B64 = source.split(",")[1]; }
         });
         for (const index of [0, 1]) {
           const card = page.locator('.sc-effect').nth(index); await card.click(); await page.locator('.sc-select').click();
@@ -104,9 +104,19 @@ const results = [];
         await page.waitForFunction(() => getComputedStyle(document.querySelector('#aspectRow .is-chosen')).borderTopColor === 'rgb(84, 28, 35)');
         await page.locator('#aspectRow img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
         await page.screenshot({path:path.join(output,series+'-shape-'+width+'x'+height+'.png')});
-        await page.locator('#sc-continue').click(); assert.equal(await page.locator('#sc-continue').getAttribute('aria-busy'), 'true');
-        assert.ok(await page.locator('.sc-checkpoint').isVisible()); await page.locator('.sc-checkpoint button').click();
+        await page.locator('#sc-continue').click();
+        await page.locator('#signinModal.is-open').waitFor();
+        await page.locator('#signinX').click();
         await page.waitForFunction(() => !document.querySelector('#sc-continue').hasAttribute('aria-busy'));
+        if (width === 390 && series !== 'groups') {
+          // Authenticated UI fixture against the static server's deliberate 503.
+          // Verify the native failure is visible and the same action can retry.
+          await page.evaluate(() => { window.ME = {id:'local-ui-fixture'}; });
+          await page.locator('#sc-continue').click();
+          await page.locator('.sc-action #checkoutError').waitFor();
+          assert.ok(await page.locator('#sc-continue').isEnabled());
+          await page.evaluate(() => { window.ME = null; });
+        }
         await page.locator('#stage-c .revision-back').click();
         assert.ok(await page.locator('.sc-gallery').isVisible());
         // Existing safety rejection must not close the preview or replace selection.

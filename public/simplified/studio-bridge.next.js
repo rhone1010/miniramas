@@ -5,7 +5,11 @@
   const registry = window.EFFECT_REGISTRY;
   window.LitenDiscoveryBridge = {
     registry,
-    renderShape: () => renderAspects(),
+    renderShape: () => { renderAspects(); renderAspectRail(); },
+    craft: () => { saveResume(); return startCheckout(); },
+    busy: () => !!document.getElementById('btnCraft')?.disabled,
+    craftControl: () => document.getElementById('btnCraft'),
+    persist: () => saveResume(),
     shapeChosen: () => ASPECT_FORCED && ASPECT,
     photo: () => uploadedPhotoDataUrl,
     selected: () => SELECTED.map(item => registry.tileOf?.(item.baseId || item.key) || item.baseId || item.key),

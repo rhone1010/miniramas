@@ -24,7 +24,7 @@
     <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-grid"></div></section>
     <div class="sc-action" hidden><output aria-live="polite"></output><button type="button" id="sc-continue" disabled>Continue</button></div>
     <dialog class="sc-preview" aria-labelledby="sc-preview-title"><header><h2 id="sc-preview-title"></h2><button type="button" class="sc-close" aria-label="Close preview">×</button></header><div class="sc-preview-art"><img alt=""><p role="status" hidden></p></div><button type="button" class="sc-select">Select Effect</button></dialog>
-    <dialog class="sc-checkpoint" aria-labelledby="sc-checkpoint-title"><h2 id="sc-checkpoint-title">Stage C review checkpoint</h2><p>Shape is not connected. Approval is required before connecting the next step.</p><button type="button">Back</button></dialog>`;
+    `;
   document.body.append(root);
   document.body.classList.add('stage-c-active');
   const title = root.querySelector('h1');
@@ -39,14 +39,24 @@
   const action = root.querySelector('.sc-action');
   const next = root.querySelector('#sc-continue');
   const shape = document.querySelector('#aspectView,#groupsShapes');
-  let inShape = false;
+  let inShape = false, resumeOpened = false, controlObserver;
   const dialog = root.querySelector('.sc-preview');
-  const checkpoint = root.querySelector('.sc-checkpoint');
+  let crafting = false;
   let worldId = null, previewId = null, returnFocus = null, indexedWorld = null;
   let signature = '', lastPhoto = null;
   const scrollPositions = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia(assets.mobileMedia);
+  // Port the engine's existing upload control, retaining its delegated handler.
+  const sourceControl = document.querySelector('.photo-stamp,#curSlot');
+  const upload = sourceControl?.cloneNode(true);
+  if (upload) {
+    upload.removeAttribute('id');
+    upload.onclick = event => { event.stopPropagation(); bridge.choosePhoto(); };
+    upload.setAttribute('role', 'button'); upload.tabIndex = 0;
+    upload.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bridge.choosePhoto(); } };
+    root.querySelector('.sc-top').after(upload);
+  }
   root.querySelector('.sc-brand img').src = assets.desktopLogo;
   landing.style.setProperty('--sc-leather', 'url("' + assets.desktopBackground + '")');
   collection.style.setProperty('--sc-leather', 'url("' + assets.desktopBackground + '")');
@@ -124,6 +134,7 @@
     const effect = selected.length === 1 ? bridge.registry.byId(selected[0]) : null;
     root.querySelector('output').textContent = effect ? 'Selected: ' + effect.label : 'Choose an effect first';
     const photo = root.querySelector('.sc-photo'), source = bridge.photo();
+    if (upload) upload.hidden = !!source;
     photo.hidden = !source;
     if (source && photo.getAttribute('src') !== source) photo.src = source;
     next.disabled = selected.length !== 1 || !source || !photo.complete || !photo.naturalWidth;
@@ -131,7 +142,9 @@
   }
   root.querySelector('.sc-photo').onload = refreshSelection;
   root.querySelector('.sc-photo').onerror = () => { next.disabled = true; };
+  root.querySelector('.sc-photo').onclick = () => bridge.choosePhoto();
   function openWorld(id) {
+    resumeOpened = true;
     if (worldId) scrollPositions.set(worldId, scrollY);
     worldId = id;
     title.textContent = series.label;
@@ -193,16 +206,22 @@
     // Back leaves this isolated preview without clearing the existing source or selection.
     history.back();
   };
-  next.onclick = () => {
+  next.onclick = async () => {
     if (next.disabled) return;
     if (!inShape) { openShape(); return; }
-    checkpoint.querySelector('h2').textContent = 'Shape';
-    checkpoint.querySelector('p').textContent = 'Approval is required before connecting the next step.';
+    if (crafting || bridge.busy()) return;
+    crafting = true;
+    next.disabled = true;
     next.setAttribute('aria-busy', 'true');
-    checkpoint.showModal();
+    try { await bridge.craft(); }
+    finally {
+      crafting = false;
+      next.removeAttribute('aria-busy');
+      const error = document.getElementById('checkoutError');
+      if (error) action.append(error);
+      syncShape();
+    }
   };
-  checkpoint.addEventListener('close', () => { next.removeAttribute('aria-busy'); next.focus({ preventScroll: true }); });
-  checkpoint.querySelector('button').onclick = () => checkpoint.close();
   function syncShape() {
     const chosen = bridge.shapeChosen();
     shape.querySelectorAll('.aspect-opt').forEach(tile => {
@@ -210,7 +229,7 @@
       tile.classList.toggle('is-chosen', selected);
       tile.setAttribute('aria-checked', String(selected));
     });
-    next.disabled = !chosen || !bridge.photo();
+    next.disabled = !chosen || !bridge.photo() || crafting || bridge.busy();
     action.querySelector('output').hidden = true;
   }
   function openShape() {
@@ -229,6 +248,18 @@
     shape.classList.add('active'); root.classList.add('sc-in-shape');
     gallery.hidden = true;
     bridge.renderShape(); syncShape();
+    const nativeControl = bridge.craftControl();
+    if (nativeControl) {
+      const status = document.getElementById('tbcGoSub');
+      if (status) action.append(status);
+      controlObserver?.disconnect();
+      controlObserver = new MutationObserver(() => {
+        if (!inShape) return;
+        next.textContent = bridge.busy() ? nativeControl.textContent.trim() : 'Continue';
+        syncShape();
+      });
+      controlObserver.observe(nativeControl, {childList:true, subtree:true, attributes:true});
+    }
     scrollTo({ top: 0, behavior: 'instant' });
   }
   if (shape) shape.addEventListener('click', event => {
@@ -240,7 +271,7 @@
       action.querySelector('output').hidden = false;
       openWorld(worldId); return;
     }
-    if (event.target.closest('.aspect-opt')) requestAnimationFrame(syncShape);
+    if (event.target.closest('.aspect-opt')) requestAnimationFrame(() => { bridge.persist(); syncShape(); });
   }, true);
   function measureSections() {
     if (!worldId) return;
@@ -256,10 +287,14 @@
     const photo = bridge.photo();
     const value = JSON.stringify([bridge.selected(), window.SUBJECT]);
     if (signature !== value || lastPhoto !== photo) { signature = value; lastPhoto = photo; refreshSelection(); }
+    if (!resumeOpened && photo && bridge.selected().length === 1) {
+      const restoredWorld = series.assignments[bridge.selected()[0]];
+      if (restoredWorld) { openWorld(restoredWorld); if (bridge.shapeChosen()) openShape(); }
+    }
   }
   // Observe the existing engine's state presentation, including async photo restore.
   const observer = new MutationObserver(sync);
-  for (const element of document.querySelectorAll('.shell,#workshop')) observer.observe(element, { childList: true, subtree: true, attributes: true });
+  for (const element of document.querySelectorAll('.shell,#workshop,#cur')) observer.observe(element, { childList: true, subtree: true, attributes: true });
   const masthead = document.querySelector('.liten-masthead');
   if (masthead) {
     new ResizeObserver(() => {
@@ -267,5 +302,8 @@
     }).observe(masthead);
   }
   addEventListener('pageshow', sync);
+  addEventListener('pagehide', () => bridge.persist());
+  const brand = document.querySelector('.masthead__brand');
+  if (brand) brand.href = '/homepage/simplified/index.next.html';
   showWorlds();
 })();

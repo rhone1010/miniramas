@@ -13,6 +13,18 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
     window.LitenDiscoveryBridge = {
       registry:R,
       renderShape:function(){renderAspects();},
+      craft:function(){
+        saveResume();if(!ME){PENDING_CRAFT=true;openSignin();return;}
+        var nativeNotice=groupsNotice,lastNotice='';
+        groupsNotice=function(){nativeNotice.apply(null,arguments);lastNotice=tbcGoSub.textContent;};
+        return window.__runAll().finally(function(){
+          groupsNotice=nativeNotice;
+          if(lastNotice)tbcGoSub.textContent=lastNotice;
+        });
+      },
+      busy:function(){return BUSY || BETA_STUDIO_PENDING;},
+      craftControl:function(){return tbcGo;},
+      persist:saveResume,
       shapeChosen:function(){return ASPECT_FORCED && groupsShapeAllowed(SRC.subjectCount,ASPECT) && ASPECT;},
       photo:function(){return SRC.dataUrl;},
       selected:function(){return QUEUE.map(function(q){return q.effectId;});},
@@ -49,7 +61,23 @@ function generate(series, source) {
     if (!output.includes('  window.PhoneGroupsState=function')) throw new Error('Groups bridge anchor missing');
     output = output.replace('  window.PhoneGroupsState=function', insert.bridge + '  window.PhoneGroupsState=function');
   }
+  // Only isolated copies return from delivery to the same Simplified series.
+  output = output.replace(/sessionStorage.setItem\('liten_collection_return', '[^']+'\)/g,
+    "sessionStorage.setItem('liten_collection_return', '/" + series + "-simplified.next.html')");
+  output = output.replaceAll('/collection?from=', '/collection-simplified.next.html?from=');
+  if (series !== 'groups') {
+    output = output.replace('aspect: (typeof ASPECT', 'aspectForced: !!ASPECT_FORCED, aspect: (typeof ASPECT');
+    output = output.replace("if (core.aspect && typeof ASPECT !== 'undefined') ASPECT = core.aspect;",
+      "if (core.aspect && typeof ASPECT !== 'undefined') { ASPECT = core.aspect; ASPECT_FORCED = !!core.aspectForced; }");
+  }
   return output.replace('</body>', insert.tail + '</body>');
+}
+function generateCollection(source) {
+  return source.replaceAll("'/collection'", "'/collection-simplified.next.html'")
+    .replaceAll('/collection?from=', '/collection-simplified.next.html?from=')
+    .replaceAll("'/discovery'", "'/portraits-simplified.next.html'")
+    .replaceAll("'/pets/discovery'", "'/pets-simplified.next.html'")
+    .replaceAll("'/groups'", "'/groups-simplified.next.html'");
 }
 if (require.main === module) for (const [series, source, destination] of pages) {
   const input = fs.readFileSync(path.join(root, 'public', source), 'utf8');
@@ -57,4 +85,6 @@ if (require.main === module) for (const [series, source, destination] of pages) 
   fs.writeFileSync(path.join(root, 'public', destination), output);
   console.log(series + ': ' + input.split('\n').length + ' -> ' + output.split('\n').length + ' lines');
 }
-module.exports = { pages, generate, additions };
+if (require.main === module) fs.writeFileSync(path.join(root, 'public/collection-simplified.next.html'),
+  generateCollection(fs.readFileSync(path.join(root, 'public/pets.html'), 'utf8')));
+module.exports = { pages, generate, additions, generateCollection };

@@ -2,9 +2,19 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { pages, additions, generate } = require('../scripts/review/build-stage-c-pages.cjs');
+const { pages, additions, generate, generateCollection } = require('../scripts/review/build-stage-c-pages.cjs');
 function load(file) { const context = { window: {} }; vm.runInNewContext(fs.readFileSync(file, 'utf8'), context); return context.window; }
 const manifest = load('public/simplified/world-assets.next.js').LitenWorldAssets;
+test('isolated collection preserves the shared delivery page and all three return destinations', () => {
+  const source = fs.readFileSync('public/pets.html','utf8');
+  const collection = fs.readFileSync('public/collection-simplified.next.html','utf8');
+  assert.equal(collection, generateCollection(source));
+  assert.equal(collection.split('\n').length, source.split('\n').length);
+  for (const series of ['portraits','pets','groups']) assert.ok(collection.includes("'/"+series+"-simplified.next.html'"));
+  for (const script of collection.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (!/\bsrc=|application\/ld\+json/.test(script[1])) new vm.Script(script[2]);
+  }
+});
 function petsRegistry() {
   const source = fs.readFileSync('public/pets.html', 'utf8');
   const start = source.indexOf('{', source.indexOf('window.PETS_REGISTRY ='));
@@ -24,13 +34,19 @@ const registries = {
   groups: load('public/groups-registry.js').EFFECT_REGISTRY
 };
 for (const [series, source, destination] of pages) {
-  test(series + ': isolated page preserves every original source byte', () => {
+  test(series + ': isolated page preserves source except its explicit collection return path', () => {
     const original = fs.readFileSync('public/' + source, 'utf8');
     const staged = fs.readFileSync('public/' + destination, 'utf8');
     assert.equal(staged, generate(series, original));
     const insert = additions(series, original.includes('\r\n') ? '\r\n' : '\n');
     let restored = staged.replace(insert.head, '').replace(insert.tail, '');
     if (series === 'groups') restored = restored.replace(insert.bridge, '');
+    restored = restored.replaceAll('/collection-simplified.next.html?from=', '/collection?from=');
+    restored = restored.replace('aspectForced: !!ASPECT_FORCED, aspect: (typeof ASPECT', 'aspect: (typeof ASPECT')
+      .replace("if (core.aspect && typeof ASPECT !== 'undefined') { ASPECT = core.aspect; ASPECT_FORCED = !!core.aspectForced; }",
+        "if (core.aspect && typeof ASPECT !== 'undefined') ASPECT = core.aspect;");
+    restored = restored.replace(/sessionStorage.setItem\('liten_collection_return', '[^']+'\)/g,
+      original.match(/sessionStorage.setItem\('liten_collection_return', '[^']+'\)/)[0]);
     assert.equal(restored, original);
   });
   test(series + ': verified asset paths and registry identities', () => {

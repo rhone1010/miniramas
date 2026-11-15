@@ -29,7 +29,7 @@
       button.onclick = () => { positions[series] = i; paintDeck(kind, true); document.getElementById(kind + '-dots').children[i].focus(); };
       return button;
     }));
-    if (kind === 'people') document.getElementById('people-action').href = '/' + series;
+    if (kind === 'people') document.getElementById('people-action').href = '/' + series + '-simplified.next.html';
     if (announce) document.getElementById('slide-status').textContent = slide[1];
   }
   document.querySelectorAll('[data-slide]').forEach(button => {
@@ -48,6 +48,7 @@
     };
   });
   paintDeck('people'); paintDeck('pets');
+  document.querySelector('.pet-card .card-action, a.card-action[href="/pets"]').href = '/pets-simplified.next.html';
 
   // Preserve the source hero's front/back faces, perspective and continuous
   // 180-degree rotation. Independent card clocks add the approved manual pause.
