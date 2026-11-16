@@ -22,7 +22,14 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const layer=host.querySelector('.sc-upload-layer'), panel=host.querySelector('.sc-upload-panel');
   const drawer=host.querySelector('.sc-photo-drawer'), tab=host.querySelector('.sc-photo-tab');
   const dock=document.createElement('div');dock.className='sc-photo-ui sc-photo-tab-row';dock.hidden=true;
-  root.querySelector('.sc-collection').after(dock);dock.append(tab);
+  root.querySelector('.sc-collection').after(dock);
+  const cameraButton=document.createElement('button');cameraButton.type='button';cameraButton.className='sc-spine-camera';cameraButton.setAttribute('aria-label','Change Photo');cameraButton.title='Change Photo';
+  cameraButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>';
+  cameraButton.onclick=()=>openUpload();
+  const expand=document.createElement('button');expand.type='button';expand.className='sc-spine-expand';expand.textContent='›';expand.setAttribute('aria-label','Expand photo panel');
+  expand.onclick=()=>tab.click();
+  dock.append(cameraButton,tab,expand);
+  const navigation=root.querySelector('.sc-tabs');
   tab.onclick=()=>{expanded=true;paintDrawer();drawer.querySelector('button').focus();};
   const status=host.querySelector('.sc-upload-status'), camera=host.querySelector('.sc-camera');
   const video=camera.querySelector('video'), still=camera.querySelector('img');
@@ -39,6 +46,9 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   function paintDrawer(){
     drawer.hidden=!gallery||!acceptedPhoto||!expanded;tab.hidden=!gallery||!acceptedPhoto||expanded;
     root.classList.toggle('sc-has-photo-tab',!tab.hidden);
+    root.classList.toggle('sc-photo-expanded',gallery && expanded);
+    if(expanded)drawer.querySelector('[data-photo=change]').before(navigation);
+    else expand.before(navigation);
     dock.hidden=tab.hidden;
     tab.setAttribute('aria-expanded',String(expanded));
     host.querySelector('.sc-drawer-image').src=acceptedPhoto||'';tab.querySelector('img').src=acceptedPhoto||'';

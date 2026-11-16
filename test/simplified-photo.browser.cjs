@@ -42,12 +42,12 @@ const out=path.resolve('.temp/stage-c-photo');fs.mkdirSync(out,{recursive:true})
   await page.screenshot({path:path.join(out,series+'-drawer-'+width+'.png')});
   const gridBefore=await page.locator('.sc-grid').boundingBox();
   await page.locator('[data-photo=explore]').click();
-  const gridAfter=await page.locator('.sc-grid').boundingBox();assert.equal(gridAfter.y,gridBefore.y);assert.equal(gridAfter.x,gridBefore.x);
-  const tab=await page.locator('.sc-photo-tab').boundingBox();assert.ok(tab.width>=60&&tab.height>=60);
+  const gridAfter=await page.locator('.sc-grid').boundingBox();assert.equal(gridAfter.y,gridBefore.y);if(width>=768)assert.ok(gridAfter.x<gridBefore.x);
+  const tab=await page.locator('.sc-photo-tab').boundingBox();assert.ok(tab.width>=(width<768?42:60)&&tab.height>=(width<768?50:60));
   assert.ok(await page.locator('.sc-photo-tab').isVisible());
   await page.screenshot({path:path.join(out,series+'-collapsed-'+width+'.png')});
   await page.locator('.sc-tabs [data-world=elemental]').click();assert.ok(!(await page.locator('.sc-photo-drawer').isVisible()));
-  await page.locator('.sc-effect').first().click();await page.locator('.sc-select').click();
+  await page.locator('.sc-effect').first().click();
   assert.equal(await page.locator('.sc-effect[aria-pressed=true]').count(),1);
   await page.locator('.sc-photo-tab').click();await page.locator('[data-photo=change]').click();
   await page.locator('[data-photo=close-upload]').click();

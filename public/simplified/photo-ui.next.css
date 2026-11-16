@@ -54,3 +54,34 @@ body.stage-c-active #sc-upload-panel .sc-camera-button{border:2px solid var(--ph
  .sc-drop strong{font-size:28px}
  .sc-photo-ui .sc-camera-button{width:100%;font-size:24px}
 }
+/* Photo panel contains the existing world navigation in both states. */
+#stage-c .sc-photo-tab-row{left:24px;top:calc(var(--sc-header,76px) + var(--sc-photo-header,104px) + 12px);width:80px;height:auto;max-height:calc(100dvh - var(--sc-header,76px) - var(--sc-photo-header,104px) - var(--sc-photo-action,104px) - 24px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;background:#f3ede1;border:1px solid #b99a68;border-radius:16px;box-shadow:0 4px 8px #0002}
+#stage-c .sc-photo-tab-row .sc-photo-tab{background:transparent!important;border:0!important;padding:0!important;width:60px;height:64px!important;min-height:64px;position:static}
+#stage-c .sc-photo-tab-row .sc-photo-tab img{width:60px;height:64px;object-fit:cover;border:1px solid #b99a68;border-radius:6px}
+#stage-c .sc-photo-tab-row .sc-photo-tab span{display:none}
+.sc-photo-ui .sc-spine-camera,#stage-c .sc-spine-expand{border:0!important;background:transparent;color:#541c23;width:56px;min-height:44px;padding:4px;font-size:32px}
+.sc-spine-camera svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5}
+.sc-photo-ui .sc-tabs{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.sc-photo-ui .sc-tabs button,#stage-c .sc-photo-ui .sc-tabs button{display:flex;align-items:center;justify-content:center;padding:6px;min-width:44px;width:56px;min-height:48px;border:1px solid transparent!important;border-radius:6px;background:transparent}
+.sc-photo-ui .sc-tabs button[aria-pressed=true],#stage-c .sc-photo-ui .sc-tabs button[aria-pressed=true]{background:#541c23;border-color:#b99a68!important}
+.sc-photo-ui .sc-tabs span{display:none!important}
+.sc-photo-ui .sc-tabs img,#stage-c .sc-photo-ui .sc-tabs img{width:34px;height:34px;object-fit:contain;filter:none}
+.sc-photo-ui .sc-tabs button:focus-visible{outline:2px solid #541c23;outline-offset:1px}
+.sc-photo-drawer .sc-tabs{flex-direction:row;flex-wrap:wrap;flex:none;gap:4px}
+.sc-photo-drawer{background:#f3ede1;border-radius:12px;box-shadow:0 4px 8px #0002;left:24px}
+.sc-photo-interior{padding:12px;gap:12px}
+.sc-photo-drawer .sc-tabs button{width:48px;min-width:44px}
+@media(min-width:768px) and (max-width:1199px){#stage-c .sc-photo-tab-row{left:12px;width:72px}.sc-photo-drawer{left:12px}}
+@media(max-width:767px){
+ #stage-c .sc-photo-tab-row{left:10px;right:10px;top:calc(var(--sc-header,64px) + var(--sc-photo-header,58px) + 4px);width:auto;height:62px;max-height:none;flex-direction:row;gap:2px;padding:4px 6px;border-radius:12px}
+ #stage-c .sc-photo-tab-row .sc-photo-tab{width:44px;height:52px!important;min-height:52px}
+ #stage-c .sc-photo-tab-row .sc-photo-tab img{width:42px;height:50px}
+ #stage-c .sc-spine-camera{width:32px;min-width:32px;padding:2px}
+ .sc-spine-camera svg{width:24px;height:24px}
+ #stage-c .sc-photo-tab-row .sc-tabs{flex-direction:row;gap:0;margin-left:auto}
+ #stage-c .sc-photo-ui .sc-tabs button{width:36px;min-width:36px;min-height:44px;padding:4px}
+ #stage-c .sc-photo-ui .sc-tabs img{width:28px;height:28px}
+ #stage-c .sc-spine-expand{width:28px;min-width:28px;font-size:28px;padding:0}
+ .sc-photo-drawer{left:10px;right:10px}
+ .sc-photo-drawer .sc-tabs button{display:flex!important}
+}
