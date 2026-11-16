@@ -47,16 +47,11 @@
   const scrollPositions = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia(assets.mobileMedia);
-  // Port the engine's existing upload control, retaining its delegated handler.
-  const sourceControl = document.querySelector('.photo-stamp,#curSlot');
-  const upload = sourceControl?.cloneNode(true);
-  if (upload) {
-    upload.removeAttribute('id');
-    upload.onclick = event => { event.stopPropagation(); bridge.choosePhoto(); };
-    upload.setAttribute('role', 'button'); upload.tabIndex = 0;
-    upload.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bridge.choosePhoto(); } };
-    root.querySelector('.sc-top').after(upload);
-  }
+  const photoUI = window.LitenPhotoUI({root, bridge,
+    onAccepted: replacing => { if (!replacing || !worldId) showWorlds(); refreshSelection(); },
+    onExit: () => location.assign('/homepage/simplified/index.next.html'),
+    focusGallery: () => grid.querySelector('button')?.focus({preventScroll:true})
+  });
   root.querySelector('.sc-brand img').src = assets.desktopLogo;
   landing.style.setProperty('--sc-leather', 'url("' + assets.desktopBackground + '")');
   collection.style.setProperty('--sc-leather', 'url("' + assets.desktopBackground + '")');
@@ -134,16 +129,16 @@
     const effect = selected.length === 1 ? bridge.registry.byId(selected[0]) : null;
     root.querySelector('output').textContent = effect ? 'Selected: ' + effect.label : 'Choose an effect first';
     const photo = root.querySelector('.sc-photo'), source = bridge.photo();
-    if (upload) upload.hidden = !!source;
     photo.hidden = !source;
     if (source && photo.getAttribute('src') !== source) photo.src = source;
-    next.disabled = selected.length !== 1 || !source || !photo.complete || !photo.naturalWidth;
+    next.disabled = selected.length !== 1 || !source || !bridge.photoReady() || !photo.complete || !photo.naturalWidth;
     if (inShape) syncShape();
   }
   root.querySelector('.sc-photo').onload = refreshSelection;
   root.querySelector('.sc-photo').onerror = () => { next.disabled = true; };
-  root.querySelector('.sc-photo').onclick = () => bridge.choosePhoto();
+  root.querySelector('.sc-photo').onclick = () => photoUI.openUpload();
   function openWorld(id) {
+    if (!photoUI.canBrowse()) return;
     resumeOpened = true;
     if (worldId) scrollPositions.set(worldId, scrollY);
     worldId = id;
@@ -167,8 +162,10 @@
     refreshSelection();
     scrollTo({ top: scrollPositions.get(id) || 0, behavior: 'instant' });
     measureSections();
+    photoUI.setGallery(true);
   }
   function showWorlds() {
+    photoUI.setGallery(false);
     if (worldId) scrollPositions.set(worldId, scrollY);
     worldId = null; title.textContent = series.label;
     landing.hidden = false; gallery.hidden = true; action.hidden = true;
@@ -196,7 +193,7 @@
   dialog.addEventListener('close', () => { returnFocus?.focus({ preventScroll: true }); previewId = null; });
   dialog.querySelector('.sc-select').onclick = () => {
     const photo = root.querySelector('.sc-photo');
-    if (!bridge.photo() || (photo.complete && !photo.naturalWidth)) { dialog.close(); bridge.choosePhoto(); return; }
+    if (!bridge.photo() || (photo.complete && !photo.naturalWidth)) { dialog.close(); photoUI.openUpload(); return; }
     if (!bridge.select(previewId)) return;
     dialog.close(); refreshSelection();
     returnFocus?.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
@@ -235,6 +232,7 @@
   function openShape() {
     if (!shape || !bridge.renderShape) return;
     inShape = true;
+    photoUI.setGallery(false);
     // Reuse the existing Shape page's limestone ground without duplicating its embedded asset.
     for (const sheet of document.styleSheets) {
       let rules; try { rules = sheet.cssRules; } catch { continue; }
@@ -279,11 +277,14 @@
     root.style.setProperty('--sc-collection-height', header.height + 'px');
     const clearance = action.getBoundingClientRect().height;
     root.style.setProperty('--sc-action-height', clearance + 'px');
+    document.body.style.setProperty('--sc-photo-header', header.height + 'px');
+    document.body.style.setProperty('--sc-photo-action', clearance + 'px');
   }
   addEventListener('resize', measureSections);
   const geometry = new ResizeObserver(measureSections);
   geometry.observe(grid); geometry.observe(collection); geometry.observe(action);
   function sync() {
+    photoUI.update();
     const photo = bridge.photo();
     const value = JSON.stringify([bridge.selected(), window.SUBJECT]);
     if (signature !== value || lastPhoto !== photo) { signature = value; lastPhoto = photo; refreshSelection(); }
@@ -306,4 +307,5 @@
   const brand = document.querySelector('.masthead__brand');
   if (brand) brand.href = '/homepage/simplified/index.next.html';
   showWorlds();
+  photoUI.start();
 })();

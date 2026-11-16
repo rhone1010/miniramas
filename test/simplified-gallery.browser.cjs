@@ -17,8 +17,17 @@ const results = [];
         const reject = page.getByRole('button', { name: 'Reject Optional', exact: true });
         if (await reject.count()) await reject.first().click();
         await page.locator('#stage-c').waitFor(); await page.evaluate(() => document.fonts.ready);
+        // Presentation fixture: native upload/validation is covered by simplified-photo.browser.cjs.
+        await page.evaluate(async () => {
+          const blob = await (await fetch('/homepage/assets/splash/Portrait_2A.jpg')).blob();
+          const source = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); });
+          if (window.LitenDiscoverySeries === 'groups') { Object.assign(window.__SRC,{dataUrl:source,b64:source.split(',')[1],subjectCount:3,analyze:{subject_count:3}}); document.getElementById('cur').dataset.state='ready'; }
+          else { window.uploadedPhotoDataUrl=source;window.SRC_B64=source.split(',')[1];window.UPLOAD_STATE='ready'; }
+        });
+        await page.locator('.sc-upload-layer').waitFor({state:'hidden'});
         if (width < 768) await page.locator('.sc-strip[data-world="toys"]').click();
         else await page.locator('.sc-world-card:has(.sc-strip[data-world="toys"]) .sc-enter').click();
+        await page.locator('[data-photo=explore]').click();
         await page.locator('.sc-effect img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.locator('.sc-action output').textContent(), 'Choose an effect first');
@@ -79,13 +88,6 @@ const results = [];
         await page.waitForFunction(() => !document.querySelector('.sc-select').disabled);
         assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), []);
         await page.keyboard.press('Escape');
-        // Native in-memory photo fixture; no upload API is invoked.
-        await page.evaluate(async () => {
-          const blob = await (await fetch(document.querySelector('.sc-effect img').src)).blob();
-          const source = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); });
-          if (window.LitenDiscoverySeries === 'groups') { window.__SRC.dataUrl = source; window.__SRC.subjectCount = 3; document.getElementById('cur').dataset.state = 'ready'; }
-          else { window.uploadedPhotoDataUrl = source; window.SRC_B64 = source.split(",")[1]; }
-        });
         for (const index of [0, 1]) {
           const card = page.locator('.sc-effect').nth(index); await card.click(); await page.locator('.sc-select').click();
           await page.waitForFunction(() => !document.querySelector('#sc-continue').disabled);

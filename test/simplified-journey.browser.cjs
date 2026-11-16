@@ -11,6 +11,8 @@ const assert=require('node:assert/strict');
    const req=route.request(),path=new URL(req.url()).pathname;
    let body={},status=200;
    if(path==='/api/v1/auth/me')body={user:{id:'local-contract-fixture',email:'fixture@example.invalid'}};
+   else if(path.endsWith('/analyze'))body={ok:true,subject:series==='pets'?'pet':'man',age_group:'adult',subject_count:series==='groups'?3:1,advisories:[]};
+   else if(path.endsWith('/discovery/sessions'))body={session:{sessionId:'journey-fixture'}};
    else if(path==='/api/v1/runtime-config')body={freeBetaMode:true};
    else if(path==='/api/v1/skus')body={skus:[{id:'fixture',kind:'groups',count:1,active:true,priceCents:100,currency:'usd'}]};
    else if(path==='/api/v1/portfolios' && req.method()==='POST') {
@@ -21,13 +23,11 @@ const assert=require('node:assert/strict');
   await page.goto('http://127.0.0.1:4261/'+series+'-simplified.next.html');
   await page.waitForLoadState('networkidle');
   const reject=page.getByRole('button',{name:'Reject Optional',exact:true});if(await reject.count())await reject.click();
+  const chooser=page.waitForEvent('filechooser');await page.locator('[data-photo=browse]').click();
+  await(await chooser).setFiles(require('node:path').resolve('public/homepage/assets/splash/Portrait_2A.jpg'));
+  await page.locator('.sc-upload-layer').waitFor({state:'hidden'});
   await page.locator('.sc-strip[data-world="toys"]').click();
-  await page.evaluate(async()=>{
-   const blob=await(await fetch(document.querySelector('.sc-effect img').src)).blob();
-   const photo=await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(blob);});
-   if(window.LitenDiscoverySeries==='groups'){Object.assign(window.__SRC,{dataUrl:photo,b64:photo.split(',')[1],subjectCount:3});document.getElementById('cur').dataset.state='ready';}
-   else {window.uploadedPhotoDataUrl=photo;window.SRC_B64=photo.split(',')[1];}
-  });
+  await page.locator('[data-photo=explore]').click();
   await page.locator('.sc-effect img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   await page.locator('.sc-effect').first().click();
   await page.locator('.sc-select').click({timeout:5000});

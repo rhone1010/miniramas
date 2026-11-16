@@ -1,0 +1,43 @@
+/* Approved upload mockup and overlay drawer. Does not restyle the gallery. */
+.sc-photo-ui{--photo-wine:#541c23;--photo-gold:#b99a68;--photo-cream:#f3ede1;font:400 22px/1.3 'Cormorant Garamond',Georgia,serif;color:var(--photo-wine)}
+.sc-photo-ui *{box-sizing:border-box}.sc-photo-ui [hidden]{display:none!important}
+.sc-photo-ui button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--photo-gold);border-radius:5px;background:transparent;padding:10px 16px}
+.sc-photo-ui button:focus-visible{outline:3px solid var(--photo-gold);outline-offset:2px}
+.sc-upload-layer{position:fixed;inset:0;z-index:100;background:#140b0873;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:flex-start;padding:16px}
+.sc-upload-panel{width:min(620px,100%);max-height:calc(100dvh - 32px);overflow:auto;border:2px solid var(--photo-gold);border-radius:5px;background:var(--photo-cream);box-shadow:0 12px 32px #140b0840;animation:sc-photo-slide .25s ease-out}
+.sc-upload-panel>header{position:relative;display:flex;justify-content:center;align-items:center;padding:12px 54px;background:var(--photo-wine) url('/homepage/simplified/assets/liten-oxblood-leather-seamless.jpg') center/768px auto;border-bottom:2px solid var(--photo-gold)}
+.sc-upload-panel>header img{width:112px;height:76px;object-fit:contain}
+.sc-upload-panel>header button{position:absolute;right:10px;top:10px;border:0;color:var(--photo-cream);font:400 36px/1 Arial,sans-serif;padding:0;width:44px}
+.sc-upload-body{padding:20px 28px;text-align:center}.sc-upload-body h2{margin:0;font:400 42px/1.1 'Cormorant Garamond',Georgia,serif}.sc-upload-intro{font-style:italic;margin:14px 0 24px;font-size:24px}
+.sc-photo-ui .sc-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:190px;border:2px dashed var(--photo-gold);gap:8px;padding:20px}
+.sc-drop svg{width:54px;height:54px;stroke:var(--photo-gold);stroke-width:1.4;fill:none}.sc-drop strong{font-size:32px;font-weight:400}.sc-drop span{font-size:22px;color:#514438}
+.sc-photo-or{display:flex;align-items:center;gap:14px;margin:18px 10%;color:#94713f}.sc-photo-or::before,.sc-photo-or::after{content:'';height:1px;background:var(--photo-gold);flex:1}
+.sc-photo-ui .sc-camera-button{width:84%;font-size:28px;border-width:2px}.sc-photo-guidance{font-size:22px;font-style:italic;margin:20px 0 0}.sc-upload-status{font-size:20px;margin:12px 0 0}.sc-upload-status:empty{display:none}
+.sc-camera video,.sc-camera>img{display:block;width:100%;max-height:220px;object-fit:contain;margin-top:16px}.sc-camera>div{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.sc-photo-drawer{position:fixed;left:12px;top:calc(var(--sc-header,76px) + var(--sc-photo-header,88px) + 8px);bottom:calc(var(--sc-photo-action,100px) + 10px);z-index:30;width:328px;max-width:calc(100vw - 24px);padding:12px;background:var(--photo-wine);border:1px solid var(--photo-gold);border-radius:5px;box-shadow:0 8px 20px #140b0833;animation:sc-photo-slide .25s ease-out}
+.sc-photo-interior{display:flex;flex-direction:column;gap:16px;height:100%;padding:16px;background:var(--photo-cream);border-radius:5px;overflow:auto}
+.sc-photo-interior header{display:flex;justify-content:space-between;align-items:center;gap:8px}.sc-photo-interior h2{margin:0;font-size:30px;font-weight:400}.sc-photo-interior header button{border:0;font:28px/1 Arial,sans-serif;padding:0;width:44px;flex:none}
+.sc-drawer-image{width:100%;min-height:0;flex:1;object-fit:contain;display:block}.sc-photo-ui .sc-photo-primary{background:var(--photo-wine);color:var(--photo-cream);border-color:var(--photo-wine)}
+.sc-photo-tab{position:fixed;left:0;top:calc(var(--sc-header,76px) + var(--sc-photo-header,88px) + 4px);z-index:31;display:flex;align-items:center;gap:2px;width:60px;height:48px!important;padding:4px!important;background:var(--photo-wine)!important;color:var(--photo-cream)!important}.sc-photo-tab img{width:36px;height:36px;object-fit:contain}.sc-photo-tab span{font-size:24px}
+@media(min-width:768px) and (max-width:1199px){.sc-photo-drawer{width:300px}.sc-photo-tab{width:52px}.sc-photo-tab img{width:30px}}
+@media(max-width:767px){
+ .sc-upload-layer{padding:10px}.sc-upload-panel{max-height:calc(100dvh - 20px)}.sc-upload-panel>header{padding:8px 46px}.sc-upload-panel>header img{height:58px;width:92px}
+ .sc-upload-body{padding:18px 16px}.sc-upload-body h2{font-size:34px}.sc-upload-intro{font-size:22px;margin:12px 0 18px}.sc-photo-ui .sc-drop{min-height:164px;padding:14px}.sc-drop strong{font-size:28px}.sc-photo-ui .sc-camera-button{width:100%;font-size:24px}.sc-photo-guidance{font-size:20px}
+ .sc-photo-drawer{left:10px;right:10px;top:auto;bottom:10px;width:auto;height:min(560px,72dvh);max-width:none;animation:sc-photo-up .25s ease-out}.sc-photo-interior{gap:10px;padding:12px}.sc-photo-interior h2{font-size:28px}
+ .sc-photo-tab{left:10px;top:calc(var(--sc-header,76px) + var(--sc-photo-header,60px) + 4px);width:42px;height:40px!important;min-height:40px!important}.sc-photo-tab img{width:26px;height:30px}.sc-photo-tab span{font-size:18px}
+}
+@keyframes sc-photo-slide{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes sc-photo-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.sc-upload-panel,.sc-photo-drawer{animation:none}}
+
+#stage-c .sc-photo-tab-row{position:sticky;top:calc(var(--sc-header,76px) + var(--sc-photo-header,88px));z-index:5;height:52px;background:#f3ede1;padding:2px 10px}
+#stage-c .sc-photo-tab-row .sc-photo-tab{position:static;margin:0;min-height:40px;color:#f3ede1}
+
+.sc-photo-ui .sc-upload-panel{border:2px solid var(--photo-gold)!important}
+.sc-photo-ui .sc-upload-panel>header img{filter:brightness(0) invert(1)}
+.sc-photo-ui .sc-upload-panel>header button,.sc-photo-ui .sc-photo-interior header button{border:0!important}
+.sc-photo-ui .sc-drop{border:2px dashed var(--photo-gold)!important}
+.sc-photo-ui .sc-camera-button{border:2px solid var(--photo-gold)!important}
+
+body.stage-c-active #sc-upload-panel .sc-drop{border:2px dashed var(--photo-gold)!important}
+body.stage-c-active #sc-upload-panel .sc-camera-button{border:2px solid var(--photo-gold)!important}

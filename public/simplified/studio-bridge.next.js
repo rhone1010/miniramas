@@ -5,6 +5,13 @@
   const registry = window.EFFECT_REGISTRY;
   window.LitenDiscoveryBridge = {
     registry,
+    uploadInput: () => photoFileInput,
+    uploadFiles(files) {
+      const transfer = new DataTransfer(); for (const file of files) transfer.items.add(file);
+      photoFileInput.files = transfer.files; photoFileInput.dispatchEvent(new Event('change', {bubbles:true}));
+    },
+    photoReady: () => !!uploadedPhotoDataUrl && UPLOAD_STATE === 'ready' && !LitenSubjectGate.pending && !LitenSubjectGate.blocked && !!SRC_B64,
+    uploadFeedback: () => UPLOAD_ERROR || document.querySelector('.up-state')?.textContent || '',
     renderShape: () => { renderAspects(); renderAspectRail(); },
     craft: () => { saveResume(); return startCheckout(); },
     busy: () => !!document.getElementById('btnCraft')?.disabled,

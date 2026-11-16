@@ -5817,6 +5817,7 @@ body.groups-cart #groupsShapeRail{display:flex;flex:1;flex-direction:column;}
 <link rel="stylesheet" href="/discovery-pick.review.next.css">
 <script src="/simplified/discovery-config.next.js"></script>
 <link rel="stylesheet" href="/simplified/discovery.next.css">
+<link rel="stylesheet" href="/simplified/photo-ui.next.css">
 </head>
 <body>
 
@@ -13745,6 +13746,10 @@ function chooseAspect(id){
   if (window.LitenDiscoveryConfig && window.LitenDiscoveryConfig.mode === 'simplified') {
     window.LitenDiscoveryBridge = {
       registry:R,
+      uploadInput:function(){return srcFile;},
+      uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
+      photoReady:function(){return !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
+      uploadFeedback:function(){if(!curSay||!SRC.analyze)return '';var copy=curSay.cloneNode(true);copy.querySelectorAll('.sign').forEach(function(el){el.remove();});return copy.textContent;},
       renderShape:function(){renderAspects();},
       craft:function(){
         saveResume();if(!ME){PENDING_CRAFT=true;openSignin();return;}
@@ -14907,6 +14912,7 @@ LCFeedback.mount({ trigger: '#mhScarab', endpoint: '/api/v1/feedback', context: 
 <script src="/site-masthead.next.js"></script>
 <script>window.LitenDiscoverySeries="groups";</script>
 <script src="/simplified/world-assets.next.js"></script>
+<script src="/simplified/photo-ui.next.js"></script>
 <script src="/simplified/discovery.next.js"></script>
 </body>
 </html>

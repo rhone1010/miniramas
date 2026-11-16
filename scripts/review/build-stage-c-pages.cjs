@@ -12,6 +12,10 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
   if (window.LitenDiscoveryConfig && window.LitenDiscoveryConfig.mode === 'simplified') {
     window.LitenDiscoveryBridge = {
       registry:R,
+      uploadInput:function(){return srcFile;},
+      uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
+      photoReady:function(){return !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
+      uploadFeedback:function(){if(!curSay||!SRC.analyze)return '';var copy=curSay.cloneNode(true);copy.querySelectorAll('.sign').forEach(function(el){el.remove();});return copy.textContent;},
       renderShape:function(){renderAspects();},
       craft:function(){
         saveResume();if(!ME){PENDING_CRAFT=true;openSignin();return;}
@@ -45,11 +49,12 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
 `;
 function additions(series, newline) {
   return {
-    head: '<script src="/simplified/discovery-config.next.js"></script>' + newline + '<link rel="stylesheet" href="/simplified/discovery.next.css">' + newline,
+    head: '<script src="/simplified/discovery-config.next.js"></script>' + newline + '<link rel="stylesheet" href="/simplified/discovery.next.css">' + newline + '<link rel="stylesheet" href="/simplified/photo-ui.next.css">' + newline,
     bridge: groupBridge.replace(/\n/g, newline),
     tail: '<script>window.LitenDiscoverySeries=' + JSON.stringify(series) + ';</script>' + newline +
       (series === 'groups' ? '' : '<script src="/simplified/studio-bridge.next.js"></script>' + newline) +
       '<script src="/simplified/world-assets.next.js"></script>' + newline +
+      '<script src="/simplified/photo-ui.next.js"></script>' + newline +
       '<script src="/simplified/discovery.next.js"></script>' + newline
   };
 }
