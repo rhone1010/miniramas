@@ -32,18 +32,20 @@ const results = [];
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.locator('.sc-action output').textContent(), 'Choose an effect first');
         assert.ok(await page.locator('#sc-continue').isDisabled());
+        assert.equal(await page.locator('.sc-collection .sc-tabs').count(),0);
+        assert.equal(await page.locator('.sc-effect .sc-brush').count(),await page.locator('.sc-effect').count());
         const layout = await page.evaluate(() => {
           const grid = document.querySelector('.sc-grid'), header = document.querySelector('.sc-collection');
           const cards = [...grid.children];
-          const tabs = [...document.querySelectorAll('.sc-tabs button')].filter(tab => getComputedStyle(tab).display !== 'none').sort((a,b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+          const tabs = [...document.querySelectorAll('.sc-tabs button')].filter(tab => getComputedStyle(tab).display !== 'none').sort((a,b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
           return {
             overflow: document.documentElement.scrollWidth > innerWidth,
             columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
             hasScrollUI: !!document.querySelector('.sc-pips,.sc-scroll,.sc-scroll-track'),
             responsiveAspect: cards.every(card => Math.abs(card.querySelector('img').getBoundingClientRect().width / card.querySelector('img').getBoundingClientRect().height - (innerWidth > 1024 ? 4/3 : innerWidth < 768 ? .75 : 1)) < .001),
             order: tabs.map(tab => tab.dataset.world),
-            tabs: tabs.every(tab => getComputedStyle(tab).borderTopWidth === '0px' && getComputedStyle(tab).backgroundColor === 'rgba(0, 0, 0, 0)'),
-            glow: innerWidth < 768 || getComputedStyle(document.querySelector('.sc-tabs [aria-pressed=true] img')).filter.includes('drop-shadow'),
+            tabs: tabs.every(tab => getComputedStyle(tab).borderTopWidth === '1px'),
+            glow: getComputedStyle(document.querySelector('.sc-tabs [aria-pressed=true] img')).filter === 'none',
             tiles: cards.every(card => {
               const style = getComputedStyle(card), image = card.querySelector('img'), title = card.querySelector('span');
               return style.borderRadius === '0px' && style.borderTopWidth === '0px' && getComputedStyle(image).borderRadius === '0px' && getComputedStyle(title).position === 'absolute' && getComputedStyle(title).textAlign === (innerWidth>1024?'left':'center') && Math.abs(title.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom) < 1;
@@ -55,12 +57,12 @@ const results = [];
         });
         assert.equal(layout.overflow, false); assert.equal(layout.columns, width >= 1024 ? 4 : width >= 768 ? 3 : 2);
         assert.ok(layout.hasScrollUI); assert.ok(layout.responsiveAspect);
-        assert.deepEqual(layout.order, (series === 'groups' ? ['toys','elemental','artists-studio'] : ['toys','elemental','ages-past','artists-studio']).filter(id => width >= 768 || id !== 'toys'));
+        assert.deepEqual(layout.order, (series === 'groups' ? ['toys','elemental','artists-studio'] : ['toys','elemental','ages-past','artists-studio']));
         for (const key of ['tabs','glow','tiles','centered','titleFits']) assert.ok(layout[key], key + ' ' + series + ' ' + width);
         assert.equal(layout.footerRadius, '5px');
         if (width <= 1024) {
           const compact = await page.evaluate(() => {
-            const header = document.querySelector('.sc-collection'), title = header.querySelector('h2'), tabs = header.querySelector('.sc-tabs');
+            const header = document.querySelector('.sc-collection'), title = header.querySelector('h2'), tabs = document.querySelector('.sc-tabs');
             const grid = getComputedStyle(document.querySelector('.sc-grid'));
             return {
               title: title.innerText,
@@ -72,7 +74,7 @@ const results = [];
               gap: grid.gap, left: grid.paddingLeft, right: grid.paddingRight
             };
           });
-          assert.equal(compact.title, 'Toys'); assert.ok(compact.inline); assert.ok(compact.iconsOnly);
+          assert.equal(compact.title, 'Toys'); assert.ok(await page.locator('.sc-photo-tab-row .sc-tabs').isVisible()); assert.ok(compact.iconsOnly);
           assert.equal(compact.back, '◀'); assert.ok(compact.font.includes('Century Gothic')); assert.equal(compact.fontSize, '16px');
           if (width < 768) { assert.equal(compact.gap, '5px'); assert.equal(compact.left, '10px'); assert.equal(compact.right, '10px'); }
         }
@@ -81,6 +83,11 @@ const results = [];
         assert.ok(await page.locator('.sc-effect').last().evaluate(card => card.getBoundingClientRect().bottom <= document.querySelector('.sc-action').getBoundingClientRect().top + 1));
         await page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); document.activeElement?.blur(); });
         const canScroll = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight);
+        if(width>1024 && await page.locator('.sc-pips button').count()>1){
+          await page.locator('.sc-pips button').last().click();await page.waitForFunction(()=>scrollY>0);
+          await page.waitForFunction(()=>Number(document.querySelector('.sc-scroll-track').getAttribute('aria-valuenow'))>0);
+          await page.locator('.sc-pips button').first().click();
+        }
         await page.keyboard.press('PageDown');
         if (canScroll) await page.waitForFunction(() => scrollY > 0);
         await page.locator('.sc-effect').first().click();
@@ -89,10 +96,12 @@ const results = [];
         assert.deepEqual(await page.evaluate(() => window.LitenDiscoveryBridge.selected()), []);
         await page.keyboard.press('Escape');
         for (const index of [0, 1]) {
-          const card = page.locator('.sc-effect').nth(index); await card.click(); await page.locator('.sc-select').click();
+          const card = page.locator('.sc-effect').nth(index); await card.focus(); await page.keyboard.press('Enter'); await page.locator('.sc-select').click();
           await page.waitForFunction(() => !document.querySelector('#sc-continue').disabled);
           assert.equal(await page.locator('.sc-effect[aria-pressed=true]').count(), 1);
           assert.equal(await card.getAttribute('aria-pressed'), 'true');
+          assert.equal(await card.locator('.sc-paint-splash').evaluate(e=>getComputedStyle(e).display),'block');
+          assert.equal(await card.evaluate(e=>getComputedStyle(e).outlineWidth),'2px');
           assert.equal(await page.locator('.sc-action output').textContent(), 'Selected: ' + (await card.getAttribute('aria-label')));
         }
         await page.locator('#sc-continue').click();

@@ -214,3 +214,30 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
 }
 @media(max-width:1024px){#stage-c .sc-scroll{display:none}}
 #stage-c.sc-in-shape .sc-scroll{display:none}
+/* Final ivory polish: scoped to the existing Simplified presentation. */
+#stage-c{--sc-control-radius:5px;--sc-control-height:48px}
+#stage-c .sc-collection{min-height:76px;padding-block:6px;grid-template-columns:80px minmax(0,1fr) 80px}
+#stage-c .sc-collection-title{gap:16px}
+#stage-c .sc-collection-title>img{width:48px;height:48px}
+#stage-c .sc-collection h2{padding-left:16px;line-height:1.15}
+#stage-c .sc-effect{box-shadow:none!important;border-radius:0}
+#stage-c .sc-effect[aria-pressed=true]{outline:2px solid var(--sc-gold);outline-offset:-2px;box-shadow:none!important}
+#stage-c .sc-effect:focus-visible{outline:2px solid var(--sc-wine);outline-offset:2px}
+#stage-c .sc-brush{position:absolute;right:8px;top:8px;width:28px;height:28px;fill:none;stroke:var(--sc-cream);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #0008);pointer-events:none}
+#stage-c .sc-paint-splash{display:none}
+#stage-c .sc-effect[aria-pressed=true] .sc-brush{fill:var(--sc-gold);stroke:var(--sc-gold)}
+#stage-c .sc-effect[aria-pressed=true] .sc-paint-splash{display:block;fill:none}
+#stage-c .sc-action button,#stage-c .sc-select{min-height:var(--sc-control-height);border-radius:var(--sc-control-radius);font-size:24px;font-weight:400;border:1px solid var(--sc-gold)!important;box-shadow:none}
+#stage-c .sc-action button:not(:disabled):hover,#stage-c .sc-select:not(:disabled):hover{filter:brightness(1.08)}
+#stage-c .sc-action button:focus-visible,#stage-c .sc-select:focus-visible{outline:2px solid var(--sc-wine);outline-offset:3px}
+@media(max-width:1024px){
+ #stage-c .sc-collection{min-height:52px;padding:6px 10px;grid-template-columns:44px minmax(0,1fr) 44px}
+ #stage-c .sc-collection-title{justify-self:center;justify-content:center}
+ #stage-c .sc-collection h2{padding:0}
+ #stage-c .sc-collection #sc-back{min-height:40px;width:44px}
+}
+@media(max-width:767px){
+ #stage-c .sc-collection h2{font-size:24px}
+ #stage-c .sc-grid{padding-top:82px}
+ #stage-c .sc-brush{width:24px;height:24px;right:6px;top:6px}
+}

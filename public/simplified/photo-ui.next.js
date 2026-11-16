@@ -23,6 +23,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const drawer=host.querySelector('.sc-photo-drawer'), tab=host.querySelector('.sc-photo-tab');
   const dock=document.createElement('div');dock.className='sc-photo-ui sc-photo-tab-row';dock.hidden=true;
   root.querySelector('.sc-collection').after(dock);dock.append(tab);
+  const navigation=root.querySelector('.sc-tabs');
   tab.onclick=()=>{expanded=true;paintDrawer();drawer.querySelector('button').focus();};
   const status=host.querySelector('.sc-upload-status'), camera=host.querySelector('.sc-camera');
   const video=camera.querySelector('video'), still=camera.querySelector('img');
@@ -40,6 +41,8 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     drawer.hidden=!gallery||!acceptedPhoto||!expanded;tab.hidden=!gallery||!acceptedPhoto||expanded;
     root.classList.toggle('sc-has-photo-tab',!tab.hidden);
     dock.hidden=tab.hidden;
+    if(expanded)drawer.querySelector('[data-photo=change]').before(navigation);
+    else dock.append(navigation);
     tab.setAttribute('aria-expanded',String(expanded));
     host.querySelector('.sc-drawer-image').src=acceptedPhoto||'';tab.querySelector('img').src=acceptedPhoto||'';
   }

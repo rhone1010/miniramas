@@ -99,7 +99,7 @@
     tab.style.order = assets.desktopOrder.indexOf(world.id);
     const tabIcon = document.createElement('img'); tabIcon.src = asset.desktop.icon; tabIcon.alt = '';
     const tabLabel = document.createElement('span'); tabLabel.textContent = world.label;
-    tab.append(tabIcon, tabLabel);
+    tab.title = world.label; tab.append(tabIcon, tabLabel);
     tab.onclick = () => openWorld(world.id); tabs.append(tab);
   });
   function showIndex(id) {
@@ -160,7 +160,11 @@
       const card = button(effect.label, 'sc-effect'); card.dataset.effect = effect.id;
       const img = document.createElement('img'); img.src = bridge.preview(effect.id); img.alt = ''; img.loading = 'lazy';
       const label = document.createElement('span'); label.textContent = effect.label;
-      card.append(img, label); card.onclick = () => openPreview(effect.id, card); grid.append(card);
+      const brush = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      brush.setAttribute('viewBox', '0 0 32 32'); brush.setAttribute('aria-hidden', 'true'); brush.classList.add('sc-brush');
+      brush.innerHTML = '<path class="sc-brush-handle" d="M12 19 24 4a3 3 0 0 1 4 4L16 23Z"/><path class="sc-brush-tip" d="M12 19c-5-1-4 7-9 8 7 3 12 0 13-4Z"/><path class="sc-paint-splash" d="m20 26 2 3m-7-1-1 3m11-8 4 1"/>';
+      card.append(img, label, brush);
+      card.onclick = () => openPreview(effect.id, card); grid.append(card);
     });
     refreshSelection();
     scrollTo({ top: scrollPositions.get(id) || 0, behavior: 'instant' });
@@ -193,7 +197,7 @@
     dialog.showModal(); dialog.querySelector('.sc-close').focus();
   }
   dialog.querySelector('.sc-close').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { returnFocus?.focus({ preventScroll: true }); previewId = null; });
+  dialog.addEventListener('close', () => { if (dialog.open) return; returnFocus?.focus({ preventScroll: true }); previewId = null; });
   dialog.querySelector('.sc-select').onclick = () => {
     const photo = root.querySelector('.sc-photo');
     if (!bridge.photo() || (photo.complete && !photo.naturalWidth)) { dialog.close(); photoUI.openUpload(); return; }
