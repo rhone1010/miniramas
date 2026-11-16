@@ -41,3 +41,16 @@
 
 body.stage-c-active #sc-upload-panel .sc-drop{border:2px dashed var(--photo-gold)!important}
 body.stage-c-active #sc-upload-panel .sc-camera-button{border:2px solid var(--photo-gold)!important}
+/* Approved floating thumbnail and quarter-width desktop upload. */
+#stage-c .sc-photo-tab-row{position:fixed;left:10px;top:calc(var(--sc-header,76px) + var(--sc-photo-header,88px) + 4px);z-index:31;height:60px;width:60px;padding:0;background:transparent}
+#stage-c .sc-photo-tab-row .sc-photo-tab{width:60px;height:60px!important;min-height:60px;padding:4px!important}
+#stage-c .sc-photo-tab-row .sc-photo-tab img{width:44px;height:48px}
+@media(min-width:1025px){
+ .sc-upload-panel{width:25vw}
+ .sc-upload-body{padding:18px 16px}
+ .sc-upload-body h2{font-size:34px}
+ .sc-upload-intro{font-size:22px;margin:12px 0 18px}
+ .sc-photo-ui .sc-drop{padding:14px;min-height:164px}
+ .sc-drop strong{font-size:28px}
+ .sc-photo-ui .sc-camera-button{width:100%;font-size:24px}
+}

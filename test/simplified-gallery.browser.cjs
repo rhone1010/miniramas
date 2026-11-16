@@ -28,7 +28,7 @@ const results = [];
         if (width < 768) await page.locator('.sc-strip[data-world="toys"]').click();
         else await page.locator('.sc-world-card:has(.sc-strip[data-world="toys"]) .sc-enter').click();
         await page.locator('[data-photo=explore]').click();
-        await page.locator('.sc-effect img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        await page.locator('.sc-effect img').evaluateAll(images => Promise.all(images.map(image => { image.loading="eager"; return image.decode(); })));
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.locator('.sc-action output').textContent(), 'Choose an effect first');
         assert.ok(await page.locator('#sc-continue').isDisabled());
@@ -40,7 +40,7 @@ const results = [];
             overflow: document.documentElement.scrollWidth > innerWidth,
             columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
             noScrollUI: !document.querySelector('.sc-pips,.sc-scroll,.sc-scroll-track'),
-            portrait: cards.every(card => Math.abs(card.querySelector('img').getBoundingClientRect().width / card.querySelector('img').getBoundingClientRect().height - .75) < .001),
+            responsiveAspect: cards.every(card => Math.abs(card.querySelector('img').getBoundingClientRect().width / card.querySelector('img').getBoundingClientRect().height - (innerWidth < 768 ? .75 : 1)) < .001),
             order: tabs.map(tab => tab.dataset.world),
             tabs: tabs.every(tab => getComputedStyle(tab).borderTopWidth === '0px' && getComputedStyle(tab).backgroundColor === 'rgba(0, 0, 0, 0)'),
             glow: innerWidth < 768 || getComputedStyle(document.querySelector('.sc-tabs [aria-pressed=true] img')).filter.includes('drop-shadow'),
@@ -54,7 +54,7 @@ const results = [];
           };
         });
         assert.equal(layout.overflow, false); assert.equal(layout.columns, width >= 1024 ? 4 : width >= 768 ? 3 : 2);
-        assert.ok(layout.noScrollUI); assert.ok(layout.portrait);
+        assert.ok(layout.noScrollUI); assert.ok(layout.responsiveAspect);
         assert.deepEqual(layout.order, (series === 'groups' ? ['toys','elemental','artists-studio'] : ['toys','elemental','ages-past','artists-studio']).filter(id => width >= 768 || id !== 'toys'));
         for (const key of ['tabs','glow','tiles','centered','titleFits']) assert.ok(layout[key], key + ' ' + series + ' ' + width);
         assert.equal(layout.footerRadius, '5px');
@@ -105,6 +105,10 @@ const results = [];
         assert.ok(await page.locator('#aspectRow .is-chosen').evaluate(e => getComputedStyle(e).borderTopWidth === '3px' && getComputedStyle(e,'::after').display === 'none'));
         await page.waitForFunction(() => getComputedStyle(document.querySelector('#aspectRow .is-chosen')).borderTopColor === 'rgb(84, 28, 35)');
         await page.locator('#aspectRow img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        if(width>1024){
+          const shapeLayout=await page.evaluate(()=>{const stage=document.querySelector('#stage-c'),panel=stage.querySelector('#aspectView,#groupsShapes');const r=panel.getBoundingClientRect(),s=stage.getBoundingClientRect();return {delta:Math.abs((r.top+r.bottom)/2-(s.top+s.bottom-parseFloat(getComputedStyle(stage).paddingBottom))/2),color:getComputedStyle(panel.querySelector('.aspect-gallery__title')).color};});
+          assert.ok(shapeLayout.delta<2,'Shape vertically centered');assert.equal(shapeLayout.color,'rgb(243, 237, 225)');
+        }
         await page.screenshot({path:path.join(output,series+'-shape-'+width+'x'+height+'.png')});
         await page.locator('#sc-continue').click();
         await page.locator('#signinModal.is-open').waitFor();
