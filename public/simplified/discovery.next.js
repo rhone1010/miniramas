@@ -21,7 +21,7 @@
       </aside>
       <section class="sc-worlds" aria-label="Creative worlds"></section>
     </div>
-    <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-gallery-stage"><div class="sc-grid" tabindex="0" aria-label="Effects"></div><nav class="sc-gallery-scroll" aria-label="Gallery navigation"><input class="sc-scroll-position" type="range" min="0" max="0" value="0" step="1" aria-label="Gallery position"><div class="sc-pips"></div></nav></div></section>
+    <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-grid"></div><nav class="sc-scroll" aria-label="Gallery sections"><div class="sc-pips"></div><div class="sc-scroll-track" role="progressbar" aria-label="Gallery scroll position" aria-valuemin="0" aria-valuemax="100"><span></span></div></nav></section>
     <div class="sc-action" hidden><output aria-live="polite"></output><button type="button" id="sc-continue" disabled>Continue →</button></div>
     <dialog class="sc-preview" aria-labelledby="sc-preview-title"><header><h2 id="sc-preview-title"></h2><button type="button" class="sc-close" aria-label="Close preview">×</button></header><div class="sc-preview-art"><img alt=""><p role="status" hidden></p></div><button type="button" class="sc-select">Select Effect</button></dialog>
     `;
@@ -35,37 +35,11 @@
   const tabs = root.querySelector('.sc-tabs');
   const collection = root.querySelector('.sc-collection');
   const back = root.querySelector('#sc-back');
+  const pips = root.querySelector('.sc-pips');
+  const track = root.querySelector('.sc-scroll-track');
+  let sections = [], scrollFrame = 0;
   const grid = root.querySelector('.sc-grid');
   const action = root.querySelector('.sc-action');
-  const scrollControl = root.querySelector('.sc-scroll-position');
-  const pips = root.querySelector('.sc-pips');
-  function syncScroll() {
-    if (!worldId || inShape) return;
-    const maximum = Math.max(0, grid.scrollHeight - grid.clientHeight);
-    scrollControl.max = String(maximum); scrollControl.value = String(grid.scrollTop);
-    scrollControl.disabled = maximum === 0;
-    const pages = Math.max(1, Math.ceil(grid.scrollHeight / Math.max(1, grid.clientHeight)));
-    if (pips.children.length !== pages) {
-      pips.replaceChildren();
-      for (let i = 0; i < pages; i++) {
-        const pip = button('Effects page ' + (i + 1), 'sc-pip');
-        pip.onclick = () => grid.scrollTo({top: Math.min(maximum, i * grid.clientHeight), behavior: reduced.matches ? 'instant' : 'smooth'});
-        pips.append(pip);
-      }
-    }
-    const active = maximum && grid.scrollTop >= maximum - 2 ? pages - 1 : Math.floor(grid.scrollTop / Math.max(1, grid.clientHeight));
-    [...pips.children].forEach((pip, i) => pip.setAttribute('aria-current', String(i === active)));
-  }
-  scrollControl.oninput = () => { grid.scrollTop = Number(scrollControl.value); };
-  scrollControl.addEventListener('keydown', event => {
-    const maximum = Number(scrollControl.max);
-    const steps = {ArrowDown:40,ArrowUp:-40,ArrowRight:40,ArrowLeft:-40,PageDown:grid.clientHeight,PageUp:-grid.clientHeight};
-    if (event.key !== 'Home' && event.key !== 'End' && !(event.key in steps)) return;
-    event.preventDefault(); event.stopPropagation();
-    grid.scrollTop = event.key === 'Home' ? 0 : event.key === 'End' ? maximum : Math.max(0, Math.min(maximum, grid.scrollTop + steps[event.key]));
-    syncScroll();
-  });
-  grid.addEventListener('scroll', syncScroll, {passive:true});
   const next = root.querySelector('#sc-continue');
   const shape = document.querySelector('#aspectView,#groupsShapes');
   let inShape = false, resumeOpened = false, controlObserver;
@@ -125,7 +99,7 @@
     tab.style.order = assets.desktopOrder.indexOf(world.id);
     const tabIcon = document.createElement('img'); tabIcon.src = asset.desktop.icon; tabIcon.alt = '';
     const tabLabel = document.createElement('span'); tabLabel.textContent = world.label;
-    tab.title = world.label; tab.append(tabIcon, tabLabel);
+    tab.append(tabIcon, tabLabel);
     tab.onclick = () => openWorld(world.id); tabs.append(tab);
   });
   function showIndex(id) {
@@ -169,15 +143,15 @@
   function openWorld(id) {
     if (!photoUI.canBrowse()) return;
     resumeOpened = true;
-    if (worldId) scrollPositions.set(worldId, grid.scrollTop);
-    worldId = id; next.textContent = 'Continue →';
+    if (worldId) scrollPositions.set(worldId, scrollY);
+    worldId = id;
     title.textContent = series.label;
     landing.hidden = true; gallery.hidden = false; action.hidden = false;
     root.classList.add('sc-in-gallery');
     collection.prepend(back);
     collection.querySelector('.sc-collection-title img').src = series.worlds[id].desktop.icon;
     const worldLabel = worlds.find(world => world.id === id).label;
-    const wideTitle = document.createElement('span'); wideTitle.className = 'sc-title-wide'; wideTitle.textContent = worldLabel;
+    const wideTitle = document.createElement('span'); wideTitle.className = 'sc-title-wide'; wideTitle.textContent = 'THE ' + worldLabel.toUpperCase() + ' COLLECTION';
     const compactTitle = document.createElement('span'); compactTitle.className = 'sc-title-compact'; compactTitle.textContent = worldLabel;
     collection.querySelector('h2').replaceChildren(wideTitle, compactTitle);
     tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.world === id)));
@@ -186,22 +160,12 @@
       const card = button(effect.label, 'sc-effect'); card.dataset.effect = effect.id;
       const img = document.createElement('img'); img.src = bridge.preview(effect.id); img.alt = ''; img.loading = 'lazy';
       const label = document.createElement('span'); label.textContent = effect.label;
-      const brush = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      brush.setAttribute('viewBox', '0 0 32 32'); brush.setAttribute('aria-hidden', 'true'); brush.classList.add('sc-brush');
-      brush.innerHTML = '<path class="sc-brush-handle" d="M12 19 24 4a3 3 0 0 1 4 4L16 23Z"/><path class="sc-brush-tip" d="M12 19c-5-1-4 7-9 8 7 3 12 0 13-4Z"/><path class="sc-paint-splash" d="m20 26 2 3m-7-1-1 3m11-8 4 1"/>';
-      card.append(img, label, brush);
-      card.onclick = () => {
-        const photo = root.querySelector('.sc-photo');
-        if (!bridge.photoReady() || !photo.naturalWidth) { photoUI.openUpload(); return; }
-        if (bridge.select(effect.id)) refreshSelection();
-      };
-      card.ondblclick = () => openPreview(effect.id, card);
-      grid.append(card);
+      card.append(img, label); card.onclick = () => openPreview(effect.id, card); grid.append(card);
     });
     refreshSelection();
-    scrollTo({top:0,behavior:'instant'}); grid.scrollTop = scrollPositions.get(id) || 0;
+    scrollTo({ top: scrollPositions.get(id) || 0, behavior: 'instant' });
     measureSections();
-    photoUI.setGallery(true); requestAnimationFrame(syncScroll);
+    photoUI.setGallery(true);
   }
   function showWorlds() {
     photoUI.setGallery(false);
@@ -270,7 +234,7 @@
   }
   function openShape() {
     if (!shape || !bridge.renderShape) return;
-    inShape = true; next.textContent = 'Continue';
+    inShape = true;
     photoUI.setGallery(false);
     // Reuse the existing Shape page's limestone ground without duplicating its embedded asset.
     for (const sheet of document.styleSheets) {
@@ -310,16 +274,44 @@
     }
     if (event.target.closest('.aspect-opt')) requestAnimationFrame(() => { bridge.persist(); syncShape(); });
   }, true);
+  function updateScroll() {
+    scrollFrame = 0;
+    if (!worldId || !sections.length) return;
+    let active = 0;
+    sections.forEach((top, index) => { if (scrollY >= top - 2) active = index; });
+    pips.querySelectorAll('button').forEach((pip, index) => pip.setAttribute('aria-current', String(index === active)));
+    const maximum = document.documentElement.scrollHeight - innerHeight;
+    const progress = maximum > 0 ? Math.max(0, Math.min(1, scrollY / maximum)) : 0;
+    track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    track.style.setProperty('--sc-scroll-progress', progress);
+  }
   function measureSections() {
-    if (!worldId) return;
+    if (!worldId || inShape) return;
     const header = collection.getBoundingClientRect();
+    const mastheadHeight = parseFloat(getComputedStyle(document.body).getPropertyValue('--sc-header')) || 0;
+    const headerBottom = mastheadHeight + header.height;
     root.style.setProperty('--sc-collection-height', header.height + 'px');
     const clearance = action.getBoundingClientRect().height;
     root.style.setProperty('--sc-action-height', clearance + 'px');
     document.body.style.setProperty('--sc-photo-header', header.height + 'px');
     document.body.style.setProperty('--sc-photo-action', clearance + 'px');
-    syncScroll();
+    const available = Math.max(1, innerHeight - headerBottom - clearance);
+    const cards = [...grid.children];
+    const rows = [...new Set(cards.map(card => Math.round(card.getBoundingClientRect().top + scrollY)))];
+    const rowHeight = cards[0]?.getBoundingClientRect().height || 1;
+    const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+    const rowsPerSection = Math.max(1, Math.floor((available + gap) / (rowHeight + gap)));
+    const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    sections = [...new Set(rows.filter((_, index) => index % rowsPerSection === 0).map(top => Math.max(0, Math.min(maximum, top - headerBottom))))];
+    pips.replaceChildren();
+    sections.forEach((top, index) => {
+      const pip = button('Scroll to gallery section ' + (index + 1), '');
+      pip.onclick = () => scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
+      pips.append(pip);
+    });
+    updateScroll();
   }
+  addEventListener('scroll', () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll); }, { passive: true });
   addEventListener('resize', measureSections);
   const geometry = new ResizeObserver(measureSections);
   geometry.observe(grid); geometry.observe(collection); geometry.observe(action);
