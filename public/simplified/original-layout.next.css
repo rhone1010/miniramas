@@ -1,0 +1,7 @@
+/* Only the requested removals. Original layout and design remain in the engine. */
+#optPickForMe, #pfmSizes, #curPick4Btn, .cur-modebar,
+#tourFab, #tourOverlay, .curator, .mcur__badge, .creation-curator-tools,
+.cur-letter .sign, .creation-photo-guidance p,
+img[src="/icons/curator-c.svg"] {
+  display: none !important;
+}
