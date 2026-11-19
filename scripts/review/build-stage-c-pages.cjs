@@ -49,12 +49,13 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
 `;
 function additions(series, newline) {
   return {
-    head: '<script src="/simplified/discovery-config.next.js"></script>' + newline + '<link rel="stylesheet" href="/simplified/original-layout.next.css">' + newline,
-    bridge: (groupBridge + fs.readFileSync(path.join(root, 'public/simplified/original-groups-bridge.next.js'), 'utf8')).replace(/\n/g, newline),
-    tail: '<script>window.LitenDiscoverySeries=' + JSON.stringify(series) + ';</script>' + newline +
+    head: '<script src="/simplified/upload-timing.next.js"></script>' + newline + '<script src="/simplified/discovery-config.next.js"></script>' + newline + '<link rel="stylesheet" href="/simplified/discovery.next.css">' + newline + '<link rel="stylesheet" href="/simplified/photo-ui.next.css">' + newline,
+    bridge: groupBridge.replace(/\n/g, newline),
+    tail: '<script src="/simplified/entry-links.next.js"></script>' + newline + '<script>window.LitenDiscoverySeries=' + JSON.stringify(series) + ';</script>' + newline +
       (series === 'groups' ? '' : '<script src="/simplified/studio-bridge.next.js"></script>' + newline) +
       '<script src="/simplified/world-assets.next.js"></script>' + newline +
-      '<script src="/simplified/original-layout.next.js"></script>' + newline
+      '<script src="/simplified/photo-ui.next.js"></script>' + newline +
+      '<script src="/simplified/discovery.next.js"></script>' + newline
   };
 }
 function generate(series, source) {

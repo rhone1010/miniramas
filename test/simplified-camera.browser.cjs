@@ -13,7 +13,9 @@ const assert=require('node:assert/strict'),path=require('node:path');
   if(mode)await page.addInitScript(mode=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('fixture',mode);};},mode);
   await page.goto('http://127.0.0.1:4261/portraits-simplified.next.html');
   const reject=page.getByRole('button',{name:'Reject Optional',exact:true});if(await reject.count())await reject.click();
-  await page.waitForLoadState('networkidle');return page;
+  await page.waitForLoadState('networkidle');
+  if(options.isMobile)await page.locator('.sc-strip[data-world=toys]').click();else await page.locator('.sc-world-card:has(.sc-strip[data-world=toys]) .sc-enter').click();
+  await page.locator('.sc-effect').first().click();await page.locator('.sc-select').click();return page;
  }
  try{
   for(const [error,message] of [['NotAllowedError','Camera permission denied'],['NotFoundError','Camera unavailable']]){

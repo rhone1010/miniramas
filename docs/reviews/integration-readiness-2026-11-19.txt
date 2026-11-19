@@ -1,0 +1,58 @@
+LITEN & Co. Integration Readiness Report — 2026-11-19
+
+STATUS
+Implemented for local visual review on feature/liten-simplified-ui. No deployment. Not certified production-ready: real authenticated analysis/provider timing and real delivery were not exercised in this run.
+
+IMPLEMENTED
+Restored the existing approved Worlds interface, its image buttons/sidebar, and ivory desktop four-column gallery. Original artwork remains unchanged. Shortened the sidebar introduction. World navigation stays in the gallery header, available before photo upload.
+Entering Worlds/galleries no longer opens upload. Select Effect without a valid photo opens upload and retains the chosen tile; successful analysis selects it automatically in the same gallery. An existing valid photo avoids another modal. Closing an uncompleted upload returns to the gallery rather than navigating away.
+Upload is 100px wider than the previous 25vw desktop implementation, remains content-height with viewport overflow protection, and has no full-screen blur or dark scrim. Existing device, drop and camera inputs remain native. Processing feedback, duplicate-entry guards, retry, and reduced-motion spinner support added. The Groups input clears its FileList in its original handler; the adapter now observes selection in capture phase before that clearing.
+Created a separate original-homepage review copy. The existing triptych is always shown instead of the alternating large gift banner. The original hidden banner markup remains as the existing geometry anchor: no flattening or changed triptych sizing. All image/source tags and all carousel triptych markup match the source exactly. Other sections remain. Updated headline, supporting copy and section copy. Isolated navigation points into the same review journey.
+
+A. MISSING / UNSUITABLE ASSETS
+No missing files found among 66 Portraits, 36 Pets and 48 Groups selectable-tile preview URLs (150 decoded in Chromium). Full URL/dimension inventory: Asset-audit.json. These are existing production preview assets; no replacements generated.
+All homepage image/srcset files exist and their markup is unchanged.
+Worlds assets: existing eleven mobile strip images and dedicated four desktop/compact desktop image sets are reusable; their paths are validated by the catalog tests. No new images requested. Existing mobile/desktop aspect handling is preserved.
+Review of every gender/species preview variant, every generated result and third-party gift mockup is not covered by the 150-tile asset check. Any such unresolved asset must be reported from live acceptance testing rather than inferred missing.
+
+B. DECISIONS REQUIRING APPROVAL
+1. Privacy wording: DO NOT publish “We don't keep or reuse your photos.” Browser resume stores source photos in IndexedDB (public/foyer-handoff.handoff.next.js). Portfolio checkout stores source_image (lib/store/portfolio-checkout.ts:333); beta portfolio creation passes p_source (lib/store/beta-portfolio.next.ts:26). Recommendation: omit this assurance until a precise retention/deletion policy and provider terms are verified and approved. No retention behavior changed here.
+2. Launch: review the attached desktop/tablet/mobile JPGs and approve the homepage copy. Recommendation: approve visuals independently of live-service acceptance; do not deploy yet.
+3. Gift availability: original homepage labels mugs/cards “not available to purchase.” Recommendation: preserve those disclosures until the existing gift workflows are separately approved for sale. No purchasing capability was invented.
+
+C. TECHNICAL INTEGRATION GAPS
+Confirmed: three analyze endpoints run analyzeUploadRouting after their main analysis, adding an additional classifier round trip. Portraits elapsed_ms is calculated before that extra call and therefore does not represent full endpoint time (app/api/v1/portraits/analyze/route.ts:112-119). This is a confirmed measurement gap, not a measured explanation of current live latency.
+Measured local file preparation for supplied test photos was roughly 40-95ms in Chromium. Requests were about 1.29MB Portraits, 1.74MB Pets, 1.37MB Groups. Mock response timing was deliberately delayed 500ms, so reported ~550-600ms is TEST timing, not production API latency. Exactly one analyze request occurred per normal upload; a failed upload plus explicit retry produced two. No fabricated percentage is shown.
+Added bounded in-memory diagnostics window.LitenUploadTiming: preprocessing duration, response duration, request byte count and HTTP status. No photo bytes, credentials or user identifiers are retained in these samples; they are not sent to telemetry.
+Still needed: authenticated real uploads with server/provider spans to separate transfer, model calls, routing, and client/session completion. No speculative model, resizing, safety or parallelization changes made without those measurements.
+Real authenticated rendering, final delivered artwork, real checkout, email resume and gift fulfillment remain unverified by this UI pass. Contract tests verify requests and return URLs, not successful generation. Preserve existing safety gates and payment behavior.
+Full TypeScript validation fails in untouched code, including generated basket route validators, account/landscape/curator types and other existing test files. See refined-types.log. Production build passes because the existing build configuration skips type validation; this does not clear those errors.
+
+D. VALIDATION / READINESS
+PASS: 15 source-preservation, registry, asset-manifest and inline-script tests.
+PASS: nine responsive journey cases: Portraits/Pets/Groups x 1440, 768 and 390 widths. No upload on entry; selection retained through delayed analysis; existing-photo reuse; direct Shape; no uncaught browser errors.
+PASS: failed-analysis/retry in all three series retains the effect choice.
+PASS: camera permission denied/unavailable; synthetic desktop capture, retake/use and stream release; mobile capture input; unsupported file, oversized-after-fitting branch, drag/drop recovery. Hardware camera quality is not simulated.
+PASS: all three native beta crafting-request and collection-return contracts with mocked APIs. No real billing or generation triggered.
+PASS: 150 base preview decodes; unchanged homepage imagery/triptych markup; homepage 1440/390 screenshots.
+PASS: targeted ESLint and application build with inert process-only service credentials.
+Existing isolated integration suite: see refined-integration.log for the final count. Network-blocking test setup prevents real service writes.
+FAIL (pre-existing/untouched): full TypeScript check, as above.
+Launch blockers: visual/copy approval; privacy statement/policy resolution if the requested claim is to be published; live authenticated delivery/resume/latency acceptance; assessment of existing TypeScript errors.
+
+SOURCE / DESTINATION PORT RECORD
+D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/discovery-consolidated-draft.html:1-10945 (10945 lines) -> D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/portraits-simplified.next.html:1-10955 (10955 lines); inspected 2026-11-19.
+D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/pets.html:1-10491 (10491 lines) -> D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/pets-simplified.next.html:1-10501 (10501 lines); inspected 2026-11-19.
+D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/groups.html:1-14874 (14874 lines) -> D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/groups-simplified.next.html:1-14921 (14921 lines); inspected 2026-11-19.
+D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/homepage.next.html:1-146 (146 lines) -> D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/homepage-refined.next.html:1-147 (147 lines); inspected 2026-11-19.
+D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/homepage/splash.next.js:1-98 (98 lines) -> D:\lanes\canonical-2026-09-24\.temp\beta-admin-integration/public/homepage/splash-refined.next.js:1-98 (98 lines); inspected 2026-11-19.
+
+AUTHORIZED DEVIATIONS
+Creation engine source bytes are preserved by the generator tests after removing exact adapter injections, previously approved collection-return URL substitutions and aspectForced resume fields. New injected files restore the approved Worlds/gallery, add upload timing and keep review links isolated. Original live engines are unchanged.
+Homepage: copy substitutions only in existing text nodes; series hrefs target isolated review pages; splash script URL points to a separate copy; one deferred isolated-navigation script added. All img/source tags and hp-triptych blocks remain byte-identical. Original public homepage/CSS/JS unchanged.
+Splash script: only present(name) forces name='triptych' instead of showing the banner; every other original line retained. Authorized by removing the large banner while preserving the original triptych and remaining layout.
+Spinner geometry/keyframe reused from public/pets.html:2064-2070 with selector renamed to .sc-analysis-spinner and gold token adapted to the upload panel, authorized by the requested analysis indicator. No other visual theme introduced.
+
+LOCAL REVIEW ENTRY
+http://127.0.0.1:4261/homepage-refined.next.html
+The preview server is static: service-dependent operations use test fixtures during automated tests. For a signed-in end-to-end run, start the feature app with its approved local credentials and sign in. No production settings changed.

@@ -5815,8 +5815,10 @@ body.groups-cart #groupsShapeRail{display:flex;flex:1;flex-direction:column;}
 <link rel="stylesheet" href="/groups-recovery.next.css"><link rel="stylesheet" href="/rail-bottom.next.css?v=20261009">
 <link rel="stylesheet" href="/masthead-menus.next.css?v=20261010"><script src="/masthead-menus.next.js?v=20261010" defer></script><link rel="stylesheet" href="/site-masthead.next.css">
 <link rel="stylesheet" href="/discovery-pick.review.next.css">
+<script src="/simplified/upload-timing.next.js"></script>
 <script src="/simplified/discovery-config.next.js"></script>
-<link rel="stylesheet" href="/simplified/original-layout.next.css">
+<link rel="stylesheet" href="/simplified/discovery.next.css">
+<link rel="stylesheet" href="/simplified/photo-ui.next.css">
 </head>
 <body>
 
@@ -13779,16 +13781,6 @@ function chooseAspect(id){
       }
     };
   }
-/* Runs inside the unchanged Groups engine scope in the isolated copy only. */
-  showGroupsReview = function(){
-    GROUPS_FILL_SLOT = null;
-    showAspect();
-  };
-  document.getElementById('groupsCartBack').addEventListener('click', function(event){
-    event.stopImmediatePropagation();
-    hideAspect();
-    showGroupsDiscovery();
-  }, true);
   window.PhoneGroupsState=function(){var n=QUEUE.length,sku=(BLOCKS||[]).find(function(s){return s.count===n;});return {n:n,sizes:(BLOCKS||[]).map(function(s){return s.count;}).sort(function(a,b){return a-b;}),price:sku?priceOf(sku)/100:null,unlocks:sku?sku.includedUnlocks:null,stage:document.body.classList.contains('groups-shapes')?'format':GROUPS_REVIEW?'review':'discovery'};};
   function showGroupsReview(){
     hideAspect();
@@ -14919,8 +14911,10 @@ LCFeedback.mount({ trigger: '#mhScarab', endpoint: '/api/v1/feedback', context: 
 <script src="/groups-recovery-phone.next.js"></script>
 <script src="/creation-navigation.release1.next.js"></script>
 <script src="/site-masthead.next.js"></script>
+<script src="/simplified/entry-links.next.js"></script>
 <script>window.LitenDiscoverySeries="groups";</script>
 <script src="/simplified/world-assets.next.js"></script>
-<script src="/simplified/original-layout.next.js"></script>
+<script src="/simplified/photo-ui.next.js"></script>
+<script src="/simplified/discovery.next.js"></script>
 </body>
 </html>

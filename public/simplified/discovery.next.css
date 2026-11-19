@@ -216,7 +216,7 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
 #stage-c.sc-in-shape .sc-scroll{display:none}
 /* Final ivory polish: scoped to the existing Simplified presentation. */
 #stage-c{--sc-control-radius:5px;--sc-control-height:48px}
-#stage-c .sc-collection{min-height:76px;padding-block:6px;grid-template-columns:80px minmax(0,1fr) 80px}
+#stage-c .sc-collection{min-height:76px;padding-block:6px;grid-template-columns:80px minmax(0,1fr) auto}
 #stage-c .sc-collection-title{gap:16px}
 #stage-c .sc-collection-title>img{width:48px;height:48px}
 #stage-c .sc-collection h2{padding-left:16px;line-height:1.15}
@@ -231,7 +231,7 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
 #stage-c .sc-action button:not(:disabled):hover,#stage-c .sc-select:not(:disabled):hover{filter:brightness(1.08)}
 #stage-c .sc-action button:focus-visible,#stage-c .sc-select:focus-visible{outline:2px solid var(--sc-wine);outline-offset:3px}
 @media(max-width:1024px){
- #stage-c .sc-collection{min-height:52px;padding:6px 10px;grid-template-columns:44px minmax(0,1fr) 44px}
+ #stage-c .sc-collection{min-height:52px;padding:6px 10px;grid-template-columns:44px minmax(0,1fr) auto}
  #stage-c .sc-collection-title{justify-self:center;justify-content:center}
  #stage-c .sc-collection h2{padding:0}
  #stage-c .sc-collection #sc-back{min-height:40px;width:44px}

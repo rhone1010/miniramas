@@ -14,7 +14,7 @@
       <aside class="sc-editorial" aria-label="Choose Your World">
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
         <h2>Choose Your World</h2>
-        <p class="sc-introduction">Each world is a curated collection of effects that transform your photo in a different way, from artistic styles to remarkable materials, playful creations, and other eras.</p>
+        <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
         <div class="sc-instructions"><p><strong>Click</strong><span>to view effects list</span></p><p><strong>Double Click</strong><span>to explore the effects</span></p></div>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
         <div class="sc-support"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
@@ -44,15 +44,21 @@
   const shape = document.querySelector('#aspectView,#groupsShapes');
   let inShape = false, resumeOpened = false, controlObserver;
   const dialog = root.querySelector('.sc-preview');
-  let crafting = false;
+  let crafting = false, pendingEffect = null;
   let worldId = null, previewId = null, returnFocus = null, indexedWorld = null;
   let signature = '', lastPhoto = null;
   const scrollPositions = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia(assets.mobileMedia);
   const photoUI = window.LitenPhotoUI({root, bridge,
-    onAccepted: replacing => { if (!replacing || !worldId) showWorlds(); refreshSelection(); },
-    onExit: () => location.assign('/homepage/simplified/index.next.html'),
+    onAccepted: () => {
+      if (pendingEffect && bridge.photoReady()) {
+        const id = pendingEffect;
+        if (bridge.select(id)) pendingEffect = null;
+      }
+      refreshSelection();
+    },
+    onExit: () => { pendingEffect = null; refreshSelection(); },
     focusGallery: () => grid.querySelector('button')?.focus({preventScroll:true})
   });
   root.querySelector('.sc-brand img').src = assets.desktopLogo;
@@ -141,7 +147,6 @@
   root.querySelector('.sc-photo').onerror = () => { next.disabled = true; };
   root.querySelector('.sc-photo').onclick = () => photoUI.openUpload();
   function openWorld(id) {
-    if (!photoUI.canBrowse()) return;
     resumeOpened = true;
     if (worldId) scrollPositions.set(worldId, scrollY);
     worldId = id;
@@ -200,7 +205,7 @@
   dialog.addEventListener('close', () => { if (dialog.open) return; returnFocus?.focus({ preventScroll: true }); previewId = null; });
   dialog.querySelector('.sc-select').onclick = () => {
     const photo = root.querySelector('.sc-photo');
-    if (!bridge.photo() || (photo.complete && !photo.naturalWidth)) { dialog.close(); photoUI.openUpload(); return; }
+    if (!bridge.photoReady() || window.LitenUploadTiming?.failed || (photo.complete && !photo.naturalWidth)) { pendingEffect = previewId; dialog.close(); photoUI.openUpload(); return; }
     if (!bridge.select(previewId)) return;
     dialog.close(); refreshSelection();
     returnFocus?.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
@@ -341,7 +346,7 @@
   addEventListener('pageshow', sync);
   addEventListener('pagehide', () => bridge.persist());
   const brand = document.querySelector('.masthead__brand');
-  if (brand) brand.href = '/homepage/simplified/index.next.html';
+  if (brand) brand.href = '/homepage-refined.next.html';
   showWorlds();
   photoUI.start();
 })();

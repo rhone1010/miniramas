@@ -12,6 +12,7 @@
     },
     photoReady: () => !!uploadedPhotoDataUrl && UPLOAD_STATE === 'ready' && !LitenSubjectGate.pending && !LitenSubjectGate.blocked && !!SRC_B64,
     uploadFeedback: () => UPLOAD_ERROR || document.querySelector('.up-state')?.textContent || '',
+    uploadFailed: () => UPLOAD_STATE === 'error',
     renderShape: () => { renderAspects(); renderAspectRail(); },
     craft: () => { saveResume(); return startCheckout(); },
     busy: () => !!document.getElementById('btnCraft')?.disabled,
