@@ -15,7 +15,7 @@
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
         <h2>Choose Your World</h2>
         <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
-        <div class="sc-instructions"><p><strong>Click</strong><span>to view effects list</span></p><p><strong>Double Click</strong><span>to explore the effects</span></p></div>
+        <div class="sc-instructions"><p>Click to preview effects · Double-click to enter gallery</p></div>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
         <div class="sc-support"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
       </aside>
@@ -96,9 +96,10 @@
     const enter = button('Enter ' + world.label, 'sc-enter');
     const icon = document.createElement('img'); icon.src = asset.desktop.icon; icon.alt = ''; icon.loading = 'lazy';
     const caption = document.createElement('span');
-    const verb = document.createElement('span'); verb.textContent = 'Enter - ';
-    const name = document.createElement('span'); name.textContent = world.label;
-    caption.append(verb, name); enter.append(icon, caption);
+    caption.textContent = world.label;
+    const worldLabel = document.createElement('span'); worldLabel.className = 'sc-world-label';
+    worldLabel.append(icon, caption); strip.append(worldLabel);
+    enter.textContent = 'EXPLORE WORLD →';
     enter.onclick = () => openWorld(world.id);
     card.append(strip, enter); strips.append(card);
     const tab = button(world.label, ''); tab.dataset.world = world.id;

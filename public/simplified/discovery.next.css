@@ -241,3 +241,34 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
  #stage-c .sc-grid{padding-top:82px}
  #stage-c .sc-brush{width:24px;height:24px;right:6px;top:6px}
 }
+/* Approved Worlds-only polish, 2026-11-20. Existing mobile strip layout is retained. */
+#stage-c .sc-world-label{display:none}
+@media(min-width:768px){
+ #stage-c .sc-worlds{padding:20px;gap:12px}
+ #stage-c .sc-world-card{border-radius:6px;overflow:hidden}
+ #stage-c .sc-strip{border:1px solid var(--sc-gold);border-radius:6px}
+ #stage-c .sc-strip[aria-pressed=true]{outline:1px solid var(--sc-gold);outline-offset:-3px}
+ #stage-c .sc-strip:after{inset:50% 0 0;background:linear-gradient(transparent,rgba(25,12,9,.78))}
+ #stage-c .sc-strip picture>img{transition:transform 300ms ease}
+ #stage-c .sc-world-card:hover .sc-strip picture>img,#stage-c .sc-world-card:focus-within .sc-strip picture>img{transform:scale(1.03)}
+ #stage-c .sc-strip .sc-world-label{display:flex;align-items:center;gap:12px;left:16px;bottom:16px;right:16px;padding:0;color:var(--sc-cream);font:400 clamp(22px,2.3vw,40px)/1.1 'Cormorant Garamond',Georgia,serif;pointer-events:none}
+ #stage-c .sc-world-label>img{position:static;inset:auto;width:40px;height:40px;object-fit:contain;flex:none}
+ #stage-c .sc-world-label>span{position:static;inset:auto;font:inherit;color:inherit;min-width:0}
+ #stage-c .sc-enter{inset:auto 12px 12px auto;width:auto;min-height:44px;padding:8px;color:var(--sc-gold);background:transparent;font:400 12px/1.2 'Liten Gallery Sans',sans-serif;letter-spacing:.08em;opacity:0;transition:opacity 300ms ease}
+ #stage-c .sc-world-card:hover .sc-enter,#stage-c .sc-world-card:focus-within .sc-enter{opacity:1}
+ #stage-c .sc-editorial .sc-brand{margin-bottom:28px}
+ #stage-c .sc-editorial h2{margin-bottom:18px}
+ #stage-c .sc-editorial .sc-instructions,#stage-c .sc-editorial:has(.sc-index:not([hidden])) .sc-instructions{margin:20px 0 0;gap:0}
+ #stage-c .sc-instructions p{padding:0;font:400 13px/1.5 'Liten Gallery Sans',sans-serif;color:var(--sc-wine);opacity:.75}
+ #stage-c .sc-instructions p:before{content:none}
+}
+@media(min-width:768px) and (max-width:1200px){
+ #stage-c .sc-strip .sc-world-label{bottom:52px;left:12px;gap:8px;font-size:22px}
+ #stage-c .sc-world-label>img{width:32px;height:32px}
+ #stage-c .sc-enter{bottom:4px;right:8px;font-size:12px}
+}
+@media(pointer:coarse){#stage-c .sc-world-card .sc-enter{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ #stage-c .sc-world-card .sc-strip picture>img,#stage-c .sc-world-card .sc-enter{transition:none}
+ #stage-c .sc-world-card:hover .sc-strip picture>img,#stage-c .sc-world-card:focus-within .sc-strip picture>img{transform:none}
+}
