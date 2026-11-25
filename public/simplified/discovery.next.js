@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   if (window.LitenDiscoveryConfig?.mode !== 'simplified') return;
+  if (new URLSearchParams(location.search).has('gallery')) return;
   const bridge = window.LitenDiscoveryBridge;
   const assets = window.LitenWorldAssets;
   const series = assets.series[window.LitenDiscoverySeries];
@@ -15,7 +16,7 @@
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
         <h2>Choose Your World</h2>
         <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
-        <div class="sc-instructions"><p>Click to preview effects · Double-click to enter gallery</p></div>
+        <div class="sc-instructions"><p>Click to preview effects. Click again to enter.</p></div>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
         <div class="sc-support"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
       </aside>
@@ -84,22 +85,21 @@
     strip.setAttribute('aria-pressed', 'false');
     const picture = document.createElement('picture');
     const source = document.createElement('source'); source.media = assets.mobileMedia; source.srcset = asset.mobile.src;
-    const compactSource = document.createElement('source'); compactSource.media = assets.compactDesktopMedia; compactSource.srcset = assets.compactDesktop[world.id];
+    const compactSource = document.createElement('source'); compactSource.media = assets.compactDesktopMedia; compactSource.srcset = window.LitenDiscoverySeries === 'portraits' ? assets.compactDesktop[world.id] : asset.desktop.src;
     const img = document.createElement('img'); img.src = asset.desktop.src; img.alt = '';
     strip.style.setProperty('--sc-desktop-position', asset.desktop.position);
     strip.style.setProperty('--sc-mobile-position', asset.mobile.position); img.draggable = false;
     picture.append(source, compactSource, img);
-    const label = document.createElement('span'); label.className = 'sc-mobile-name'; label.textContent = world.label;
+    const label = document.createElement('span'); label.className = 'sc-mobile-name'; label.textContent = world.label; const mobileIcon=document.createElement('img');mobileIcon.src=asset.desktop.icon;mobileIcon.alt='';label.prepend(mobileIcon);
     strip.append(picture, label);
-    strip.onclick = () => mobile.matches ? openWorld(world.id) : showIndex(world.id);
-    strip.ondblclick = () => { if (!mobile.matches) openWorld(world.id); };
+    strip.onclick = () => indexedWorld === world.id ? openWorld(world.id) : showIndex(world.id);
     const enter = button('Enter ' + world.label, 'sc-enter');
     const icon = document.createElement('img'); icon.src = asset.desktop.icon; icon.alt = ''; icon.loading = 'lazy';
     const caption = document.createElement('span');
     caption.textContent = world.label;
     const worldLabel = document.createElement('span'); worldLabel.className = 'sc-world-label';
     worldLabel.append(icon, caption); strip.append(worldLabel);
-    enter.textContent = 'EXPLORE WORLD →';
+    enter.textContent = 'Click again to enter →'; enter.tabIndex = -1;
     enter.onclick = () => openWorld(world.id);
     card.append(strip, enter); strips.append(card);
     const tab = button(world.label, ''); tab.dataset.world = world.id;
@@ -116,17 +116,11 @@
     const list = index.querySelector('.sc-index-grid'); list.replaceChildren();
     eligibleEffects(id).forEach(effect => {
       const entry = button(effect.label, ''); entry.textContent = effect.label; entry.dataset.effect = effect.id;
-      entry.onclick = () => {
-        openWorld(id);
-        const card = [...grid.querySelectorAll('.sc-effect')].find(card => card.dataset.effect === effect.id);
-        card.classList.add('sc-located');
-        card.focus({ preventScroll: true });
-        card.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
-      };
+      entry.onclick = () => openWorld(id, effect.id);
       list.append(entry);
     });
     list.scrollTop = 0;
-    strips.querySelectorAll('.sc-strip').forEach(strip => strip.setAttribute('aria-pressed', String(strip.dataset.world === id)));
+    strips.querySelectorAll('.sc-strip').forEach(strip => { const selected=strip.dataset.world === id; strip.setAttribute('aria-pressed', String(selected)); strip.parentElement.classList.toggle('sc-world-selected',selected); strip.parentElement.querySelector('.sc-enter').tabIndex=selected?0:-1; });
   }
   function refreshSelection() {
     const selected = bridge.selected();
@@ -147,35 +141,10 @@
   root.querySelector('.sc-photo').onload = refreshSelection;
   root.querySelector('.sc-photo').onerror = () => { next.disabled = true; };
   root.querySelector('.sc-photo').onclick = () => photoUI.openUpload();
-  function openWorld(id) {
-    resumeOpened = true;
-    if (worldId) scrollPositions.set(worldId, scrollY);
-    worldId = id;
-    title.textContent = series.label;
-    landing.hidden = true; gallery.hidden = false; action.hidden = false;
-    root.classList.add('sc-in-gallery');
-    collection.prepend(back);
-    collection.querySelector('.sc-collection-title img').src = series.worlds[id].desktop.icon;
-    const worldLabel = worlds.find(world => world.id === id).label;
-    const wideTitle = document.createElement('span'); wideTitle.className = 'sc-title-wide'; wideTitle.textContent = 'THE ' + worldLabel.toUpperCase() + ' COLLECTION';
-    const compactTitle = document.createElement('span'); compactTitle.className = 'sc-title-compact'; compactTitle.textContent = worldLabel;
-    collection.querySelector('h2').replaceChildren(wideTitle, compactTitle);
-    tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.world === id)));
-    grid.replaceChildren();
-    eligibleEffects(id).forEach(effect => {
-      const card = button(effect.label, 'sc-effect'); card.dataset.effect = effect.id;
-      const img = document.createElement('img'); img.src = bridge.preview(effect.id); img.alt = ''; img.loading = 'lazy';
-      const label = document.createElement('span'); label.textContent = effect.label;
-      const brush = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      brush.setAttribute('viewBox', '0 0 32 32'); brush.setAttribute('aria-hidden', 'true'); brush.classList.add('sc-brush');
-      brush.innerHTML = '<path class="sc-brush-handle" d="M12 19 24 4a3 3 0 0 1 4 4L16 23Z"/><path class="sc-brush-tip" d="M12 19c-5-1-4 7-9 8 7 3 12 0 13-4Z"/><path class="sc-paint-splash" d="m20 26 2 3m-7-1-1 3m11-8 4 1"/>';
-      card.append(img, label, brush);
-      card.onclick = () => openPreview(effect.id, card); grid.append(card);
-    });
-    refreshSelection();
-    scrollTo({ top: scrollPositions.get(id) || 0, behavior: 'instant' });
-    measureSections();
-    photoUI.setGallery(true);
+  function openWorld(id, effectId = null) {
+    const target = new URL(location.href); target.searchParams.set('gallery','1'); target.searchParams.set('world',id);
+    if(effectId)target.searchParams.set('effect',effectId);
+    location.assign(target);
   }
   function showWorlds() {
     photoUI.setGallery(false);
@@ -214,7 +183,7 @@
   root.querySelector('#sc-back').onclick = () => {
     if (worldId) { showWorlds(); return; }
     // Back leaves this isolated preview without clearing the existing source or selection.
-    history.back();
+    location.href = '/homepage-semicircle.next.html';
   };
   next.onclick = async () => {
     if (next.disabled) return;
@@ -347,7 +316,7 @@
   addEventListener('pageshow', sync);
   addEventListener('pagehide', () => bridge.persist());
   const brand = document.querySelector('.masthead__brand');
-  if (brand) brand.href = '/homepage-refined.next.html';
+  if (brand) brand.href = '/homepage-semicircle.next.html';
   showWorlds();
   photoUI.start();
 })();

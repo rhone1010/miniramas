@@ -1,0 +1,20 @@
+Desktop regression correction review - 2026-11-22
+Reviewed all 18 JPGs and Readme directly from LITEN-Desktop-Polish-2026-11-22.zip before editing.
+
+One application file changed: public/simplified/native-gallery.next.css.
+Changes are appended desktop-only layout rules. No components, JavaScript, content, assets, typography or interaction logic changed.
+Responsible selectors: #discoveryView #stageScroll, .silo-block, .silo-block .effect-grid, .silo-block .card; #groupsShapes .aspect-row and .aspect-opt.
+
+Completed:
+Pets effects: existing four columns, six cards in two complete visible rows at 1920x1080. Scrollport height now accounts for the rendered header, stage controls, existing padding and gaps. Existing image aspect ratio retained; card widths reduce proportionally. Last card bottom approximately1049px, leaving31px clearance.
+Groups Shape: six original options in original order, 3 columns x 2 rows; existing Pets card width281.5px, 28px grid gaps and flex-start content alignment reused. Selected and unselected screenshots included. Leather, gold glow, text and all visual tokens retained.
+
+Checks:
+Selected effect border3px, radius10px and exterior22px gold glow verified; unselected borders1px. Pets Curator rail and stage-heading region pixel-identical in same-session before/after PNG comparisons. Mobile viewport pixel-identical. No stage title introduced or repositioned. No homepage, Worlds, Collection or mobile rules modified.
+Five requested1920px JPGs captured using existing preview fixtures, not live generation.
+
+Remaining conflicts - acceptance not yet complete:
+Portraits and Groups each contain10 effects. Portraits has4 columns (requires3 rows); Groups has3 columns (requires4 rows). All10 cannot fit in exactly2 rows without changing content or column count. Those galleries remain unchanged pending clarification; included screenshots document their current state.
+Groups Shape retains its ratio labels and14px supporting text under the no-content/no-typography-change constraint. Pets has no ratio labels and18px supporting text. Groups cards are281.5x348.625px versus Pets281.5x330.8125px. Exact Pets height/typography requires a decision on retaining those extra labels. No independent removal or restyling performed.
+
+No deployment. No dependencies added. No application logic changes.

@@ -12,6 +12,8 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
   if (window.LitenDiscoveryConfig && window.LitenDiscoveryConfig.mode === 'simplified') {
     window.LitenDiscoveryBridge = {
       registry:R,
+      openGallery:function(silo){showGroupsDiscovery();showGroupsSilo(silo);},
+      continueGallery:function(){showAspect();},
       uploadInput:function(){return srcFile;},
       uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
       photoReady:function(){return !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
@@ -49,13 +51,13 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
 `;
 function additions(series, newline) {
   return {
-    head: '<script src="/simplified/upload-timing.next.js"></script>' + newline + '<script src="/simplified/discovery-config.next.js"></script>' + newline + '<link rel="stylesheet" href="/simplified/discovery.next.css">' + newline + '<link rel="stylesheet" href="/simplified/photo-ui.next.css">' + newline,
+    head: '<script src="/simplified/upload-timing.next.js"></script>' + newline + '<script src="/simplified/discovery-config.next.js"></script>' + newline + '<link rel="stylesheet" href="/simplified/discovery.next.css">' + newline + '<link rel="stylesheet" href="/simplified/photo-ui.next.css">' + newline + '<link rel="stylesheet" href="/simplified/native-gallery.next.css">' + newline,
     bridge: groupBridge.replace(/\n/g, newline),
     tail: '<script src="/simplified/entry-links.next.js"></script>' + newline + '<script>window.LitenDiscoverySeries=' + JSON.stringify(series) + ';</script>' + newline +
       (series === 'groups' ? '' : '<script src="/simplified/studio-bridge.next.js"></script>' + newline) +
       '<script src="/simplified/world-assets.next.js"></script>' + newline +
       '<script src="/simplified/photo-ui.next.js"></script>' + newline +
-      '<script src="/simplified/discovery.next.js"></script>' + newline
+      '<script src="/simplified/discovery.next.js"></script>' + newline + '<script src="/simplified/native-gallery.next.js"></script>' + newline
   };
 }
 function generate(series, source) {

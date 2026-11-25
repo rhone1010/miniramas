@@ -1,0 +1,27 @@
+LITEN & Co - final UI preview review - 2026-11-21
+
+46 JPGs: 23 desktop at 1920px and 23 mobile at 390px.
+Homepage, all three series (Worlds, photo upload, selected effect, Shape before/after selection), Collection, About, Help, Privacy, AI Artwork & Likenesses, Contact and Accessibility.
+Information pages are full-page captures; journey screenshots use 1920x1080 and 390x844 viewports.
+
+Changed preview files:
+public/simplified/native-gallery.next.js and .css
+public/simplified/discovery.next.js and .css
+public/simplified/photo-ui.next.css
+public/information-content.next.js
+public/information.next.js and .css
+public/homepage/about/rich-hone-designer-vinyl.png
+Added test/final-ui-refinements.browser.cjs
+
+Current Selection, existing gender controls, mobile Worlds icons, photo control styling, burgundy Shape stage and selected state, About artwork/copy and mobile information disclosures updated. Groups Shape now spans the stage without the hidden sidebar column. Homepage's approved burgundy design retained.
+The native gallery's existing inline upload flow remains intact; existing modal CSS was updated without introducing a new modal flow.
+About image copied unchanged from H:\temp\codex-clipboard-72f2d57e-a5d1-44fd-97f7-3986ff6892e9.png. Metadata: Portraits • Crafted Oct 27, 2026.
+
+Validation:
+JavaScript syntax checks passed for the modified scripts.
+Focused browser checks passed for gender filtering, sticky placement, selected effect name, gold Shape selection, exact About copy/artwork/metadata, mobile policy disclosures and contact links.
+All three series exercised upload, effect selection, Continue to Shape and shape selection at both sizes, using isolated API fixtures.
+Diff whitespace checks passed. No Next.js build, lint or type-check run for these static preview files.
+
+Limits:
+Collection uses sample preview records, not newly generated artwork; its wallet-unavailable message reflects the fixture environment. No real delivery, payment or resume verification in this batch. No production deployment. All work remains in preview files.

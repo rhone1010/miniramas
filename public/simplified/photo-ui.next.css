@@ -5,7 +5,7 @@
 .sc-photo-ui button:focus-visible{outline:3px solid var(--photo-gold);outline-offset:2px}
 .sc-upload-layer{position:fixed;inset:0;z-index:100;background:transparent;backdrop-filter:none;display:flex;align-items:center;justify-content:flex-start;padding:16px}
 .sc-upload-panel{width:min(620px,100%);max-height:calc(100dvh - 32px);overflow:auto;border:2px solid var(--photo-gold);border-radius:5px;background:var(--photo-cream);box-shadow:0 12px 32px #140b0840;animation:sc-photo-slide .25s ease-out}
-.sc-upload-panel>header{position:relative;display:flex;justify-content:center;align-items:center;padding:12px 54px;background:var(--photo-wine) url('/homepage/simplified/assets/liten-oxblood-leather-seamless.jpg') center/768px auto;border-bottom:2px solid var(--photo-gold)}
+.sc-upload-panel>header{position:relative;display:flex;justify-content:center;align-items:center;padding:12px 54px;background:var(--photo-wine) url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/768px auto;border-bottom:2px solid var(--photo-gold)}
 .sc-upload-panel>header img{width:112px;height:76px;object-fit:contain}
 .sc-upload-panel>header button{position:absolute;right:10px;top:10px;border:0;color:var(--photo-cream);font:400 36px/1 Arial,sans-serif;padding:0;width:44px}
 .sc-upload-body{padding:20px 28px;text-align:center}.sc-upload-body h2{margin:0;font:400 42px/1.1 'Cormorant Garamond',Georgia,serif}.sc-upload-intro{font-style:italic;margin:14px 0 24px;font-size:24px}
@@ -87,3 +87,23 @@ body.stage-c-active #sc-upload-panel .sc-camera-button{border:2px solid var(--ph
  .sc-photo-interior{gap:10px}
 }
 #stage-c .sc-photo-ui .sc-tabs button[aria-pressed=true] img,#stage-c .sc-photo-ui .sc-tabs button:hover img{filter:none}
+/* Inline Curator photo management: no upload overlay or floating drawer. */
+.sc-photo-inline .sc-upload-layer{position:static;inset:auto;display:block;padding:0;background:none;backdrop-filter:none}
+.sc-photo-inline .sc-upload-panel{width:100%;max-height:none;overflow:visible;border:0;border-radius:0;box-shadow:none;animation:none;background:transparent}
+.sc-photo-inline .sc-upload-panel>header,.sc-photo-inline .sc-upload-intro,.sc-photo-inline .sc-photo-or,.sc-photo-inline .sc-photo-guidance,.sc-photo-inline .sc-drop span{display:none}
+.sc-photo-inline .sc-upload-body{padding:0;text-align:left}
+.sc-photo-inline .sc-upload-body h2{font-size:22px;margin-bottom:12px}
+.sc-photo-inline .sc-inline-thumbnail{display:block;width:100%;height:160px;min-width:100px;min-height:100px;object-fit:contain;margin-bottom:12px}
+.sc-photo-inline .sc-drop{min-height:100px;padding:12px;gap:8px;border-width:1px}
+.sc-photo-inline .sc-drop strong{font-size:22px}
+.sc-photo-inline .sc-drop svg{width:32px;height:32px}
+.sc-photo-inline:has(.sc-inline-thumbnail:not([hidden])) .sc-drop{min-height:44px}
+.sc-photo-inline:has(.sc-inline-thumbnail:not([hidden])) .sc-drop svg{display:none}
+.sc-photo-inline .sc-camera-button{width:100%;font-size:22px;border-width:1px;margin-top:12px}
+.sc-photo-inline .sc-upload-status{font-size:20px}
+@media(max-width:767px){
+ .sc-photo-ui .sc-upload-panel{border-radius:10px}
+ .sc-photo-ui .sc-upload-intro{font:400 16px/1.4 'Century Gothic','Avenir Next','Liten Gallery Sans',sans-serif}
+ .sc-photo-ui .sc-drop span{font:400 14px/1.4 'Century Gothic','Avenir Next','Liten Gallery Sans',sans-serif}
+ .sc-photo-ui .sc-photo-guidance{display:none}
+}

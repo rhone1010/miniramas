@@ -10,3 +10,26 @@ main.querySelectorAll('a[href^="/information.next.html?"],a[href^="/help"]').for
 function focusSection(){var target=document.getElementById(location.hash.slice(1));if(target&&main.contains(target)){target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}}
 window.addEventListener('hashchange',focusSection);if(location.hash)requestAnimationFrame(focusSection);
 })();
+/* Compact mobile reading; full approved policy text remains available. */
+(function(){
+ const key=new URLSearchParams(location.search).get('page');
+ if(!['privacy','artwork','contact','accessibility'].includes(key))return;
+ const media=matchMedia('(max-width:700px)');
+ const sections=[...document.querySelectorAll('.information-article section')];
+ function adapt(){sections.forEach((section,index)=>{
+  const existing=section.querySelector(':scope > details');
+  if(media.matches&&!existing){const heading=section.querySelector('h2');if(!heading)return;const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=heading.textContent;details.open=index<Math.max(1,Math.round(sections.length*.3));heading.hidden=true;details.append(summary);while(heading.nextSibling)details.append(heading.nextSibling);section.append(details);}
+  else if(!media.matches&&existing){const heading=section.querySelector('h2');heading.hidden=false;existing.querySelector('summary').remove();while(existing.firstChild)section.append(existing.firstChild);existing.remove();}
+ });}
+ media.addEventListener('change',adapt);adapt();
+ addEventListener('hashchange',()=>{const section=document.getElementById(location.hash.slice(1));const detail=section?.querySelector('details');if(detail)detail.open=true;});
+})();
+(function(){
+ if(new URLSearchParams(location.search).get('page')!=='about')return;
+ const main=document.getElementById('main'),columns=main.querySelector('.information-columns'),article=main.querySelector('.information-article');
+ main.classList.add('information-about');columns.querySelector('.information-contents').remove();
+ const figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption');
+ image.src='/homepage/about/rich-hone-designer-vinyl.png';image.alt='Rich Hone in the Designer Vinyl effect';image.width=1024;image.height=1024;
+ caption.textContent='Portraits • Crafted Oct 27, 2026';figure.append(image,caption);columns.prepend(figure);article.prepend(main.querySelector('h1'));
+ main.querySelector('.information-intro').remove();article.querySelector('section h2').remove();
+})();

@@ -1,7 +1,7 @@
 /* Route only the isolated review pages through the same journey. */
 (() => {
   const destinations={
-    '/':'/homepage-refined.next.html',
+    '/':'/homepage-semicircle.next.html',
     '/portraits':'/portraits-simplified.next.html',
     '/discovery':'/portraits-simplified.next.html',
     '/pets':'/pets-simplified.next.html',

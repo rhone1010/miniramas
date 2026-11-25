@@ -1,0 +1,23 @@
+LITEN & Co desktop regression corrections - completed 2026-11-23
+
+User decisions applied:
+- Two complete visible effects rows; remaining effects retain existing scrolling.
+- Groups Shape retains all ratio labels and its taller cards.
+
+Application file changed: public/simplified/native-gallery.next.css (226 lines, 2026-11-23).
+Only the desktop layout correction block (lines218-226) changed in this follow-up. The existing Pets viewport sizing now also applies to Portraits. Explicit viewport-based row heights prevent later rows from shrinking the first two rows. No application JavaScript, components, content or assets changed.
+
+1920x1080 verification:
+Portraits: four columns; first8 effects fit completely (second-row bottom approximately1049px). Remaining2 effects reachable by existing scroll.
+Pets: four columns; all6 effects fit in two complete rows (second-row bottom approximately1049px).
+Groups: approved three columns preserved; first6 effects fit (second-row bottom approximately970px). Remaining4 effects reachable by existing scroll. Existing Groups gallery layout required no further changes.
+Groups Shape: six options, original order, three columns/two rows. All6 ratio labels retained. Cards remain281.5px wide and approximately348.625px tall, as authorized. Selected/unselected states captured; both rows fit.
+
+Checks passed:
+All effect counts retained; later effects scroll into view; selection remains intact while scrolling; Continue reaches Shape; shape selection works. Groups shape grid and ratio-label counts verified.
+Portraits Curator sidebar, stage-heading region and mobile viewport are pixel-identical in same-session before/after comparisons. Stage title not added or repositioned.
+Approved 10px effect radius, selected3px antique-gold border/exterior glow, unselected1px border and94% brightness rules unchanged. Background, typography, image assets, category navigation, photo controls and Current Selection styling unchanged.
+Homepage, Worlds, Collection and mobile source/layout rules untouched.
+
+Five1920px JPGs included. Captures use isolated preview API fixtures; no real artwork generation or purchase. No deployment.
+Remaining discrepancies: none against the clarified requirements. Groups Shape intentionally remains taller than Pets because its ratios were retained.

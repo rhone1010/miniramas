@@ -25,3 +25,11 @@
 .information-skip{position:fixed;top:-100px;left:16px;z-index:10000;background:var(--vellum);padding:12px;color:var(--ink)}
 .information-skip:focus{top:12px}
 @media(max-width:700px){.information-page{padding:30px 20px}.information-columns{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:22px}.information-intro{font-size:23px}.information-contents{padding:16px}.information-contents ol{display:flex;flex-wrap:wrap;column-gap:18px}.information-contents a{font-size:14px;padding:9px 0}.information-article h2{font-size:30px}.information-help{padding:22px 18px}.information-help nav{gap:10px}.information-help a{font-size:19px}.information-review{font-size:13px}.information-article section{scroll-margin-top:90px}}
+@media(max-width:700px){.information-article summary{cursor:pointer;font:400 26px/1.2 var(--serif);color:var(--information-green);padding:12px 0;min-height:44px}.information-article details>p{margin-top:12px}.information-article details:not([open]){margin-bottom:0}}
+.information-about{max-width:1400px}
+.information-about .information-columns{grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);gap:48px}
+.information-about figure{margin:0;align-self:start}
+.information-about figure img{width:100%;height:auto;display:block;border:1px solid var(--hairline);border-radius:6px}
+.information-about figcaption{font:400 16px/1.4 var(--sans);margin-top:14px;color:var(--ink-soft)}
+.information-about h1{font-size:44px;color:var(--oxblood)}
+@media(max-width:700px){.information-about .information-columns{grid-template-columns:minmax(0,1fr);gap:28px}.information-about h1{font-size:36px}.information-about figcaption{font-size:14px}}

@@ -1,0 +1,17 @@
+Desktop homepage hero — review build, 2026-11-20
+
+Preview: /homepage-semicircle.next.html. Not deployed.
+Artwork configuration: public/homepage/semicircle-assets.next.js.
+All 12 requested existing preview files resolve and decode. All three supplied PNG masks copied without editing. No missing artwork or masks.
+
+Portraits: art_nouveau/man@2x.jpg; plushy/man@2x.jpg; impressionist/woman@2x.jpg; reclaimed_bronze/man@2x.jpg (under /previews/effects/).
+Pets: pets_jade.jpg (cat), pets_art_deco.jpg, pets_sheet_music.jpg, pets_samurai.jpg (under /previews/pets/).
+Groups: groups_jade.jpg, groups_silver.jpg, groups_designer_vinyl.jpg, groups_action_figures.jpg (under /previews/groups/).
+
+The review page preserves the entire original homepage body byte-for-byte. Desktop enhancement hides only the old hero and inserts the new hero before it. Content below the hero and existing navigation remain unchanged. Below 1025px the enhancement is removed and the original homepage remains. Locked Worlds and gallery files were not edited for this task.
+
+Browser verification: existing series hrefs, image loading, staggered rotations, keyboard-focus pause, reduced-motion static images, 1440 desktop fit and mobile removal. Hover pause was also observed while the cursor rested on Pets. No browser page errors. Crossfades use opacity only with a fully opaque backing layer. Timers/listeners are cleaned up on unmount/pagehide.
+
+Visual difference requiring review: the supplied masks have a larger central circular opening than the screenshot. The medallion was sized to cover that opening, rather than modifying the masks. It therefore appears larger than in the screenshot. The original vector LITEN logo/wordmark is used. No shadow or glow was added.
+
+Files: public/homepage-semicircle.next.html; public/homepage/semicircle-hero.next.js and .css; public/homepage/semicircle-assets.next.js; public/homepage/semicircle-rotation.next.js; three PNGs in public/homepage/semicircle-assets/; test/semicircle-hero.browser.cjs.

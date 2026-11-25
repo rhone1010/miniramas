@@ -49,8 +49,15 @@ accessibility:{title:'Accessibility Statement',review:true,intro:'We want the st
 {id:'status',title:'Current status',html:'<p class="information-pending">A complete accessibility assessment of the application has not been established. We do not claim full WCAG conformance or that every workshop, checkout and third-party service has been verified with assistive technology.</p><p>Some services use third-party interfaces, including payment processing. If you cannot complete a step, contact us about the specific barrier.</p>'},
 {id:'assistance',title:'Report a barrier or request help',html:'<p>Email <a href="mailto:hello@litenco.com">hello@litenco.com</a> or use <a href="/help">Support</a>. Tell us the page or step, what you were trying to do, and your browser or assistive technology if you are comfortable sharing it. You can request information in another usable format.</p><p>The studio will review the issue and discuss available assistance. No particular response or repair deadline is promised in this review edition.</p>'}
 ]},
-about:{title:'About LITEN & Co',intro:'A small studio in California, crafting personal artwork from the photographs that matter to you.',sections:[
-{id:'studio',title:'The studio',html:'<p>LITEN & Co turns photographs of people and pets into Crafted Images. Explore Portraits, Pets and Groups, keep your artwork in My Collection, and choose personalized products through Gift Shop and Print Shop.</p>'},
-{id:'care',title:'Help when you need it',html:'<p>Learn &amp; Explore, Support and Make It Right help you choose photographs, find answers and resolve problems. Ask Concierge in Help or contact <a href="mailto:hello@litenco.com">hello@litenco.com</a>.</p>'}
-]}
+about:{
+  "title": "A Man, a Few AIs, and a Ridiculous Number of Prompts.",
+  "intro": "",
+  "sections": [
+    {
+      "id": "studio",
+      "title": "",
+      "html": "<p>LITEN &amp; Co was founded by Rich Hone, a guy who apparently thought building an AI-powered portrait studio from scratch sounded like a reasonable use of his time.</p><p>What started as a creative experiment turned into thousands of tested prompts, countless refinements, and a surprisingly sophisticated technology platform. Somewhere along the way, we built a serious image-generation engine using state-of-the-art AI models, cloud servers, databases, and some rather clever engineering.</p><p>And here's the thing: we don't rely on just one AI to make the magic happen. We use multiple AI models, each with its own specialty, working together to create extraordinary images suitable for high-quality printing or digital download.</p><p>It's a remarkable amount of technology dedicated to making people look fabulous, turning pets into royalty, and occasionally bending the laws of artistic reality.</p><p>Was all this necessary? Probably not.</p><p>Did we build it anyway? Absolutely.</p><p>And we're rather proud of what came out of it.</p>"
+    }
+  ]
+}
 };

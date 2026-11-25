@@ -2871,7 +2871,7 @@ body.mc-unlock-review #mcUnlockBalance{display:inline-flex;gap:4px;white-space:n
 .mc-unlock-wallet{text-align:center;border-top:1px solid var(--oxblood-line);margin-top:14px;padding-top:12px}
 .mc-unlock-wallet small{font:12px var(--sans)}
 body.mc-unlock-review #discoveryRail{display:flex;flex-direction:column;padding:12px}
-body.mc-unlock-review #mycollBackRail{margin-top:auto;padding-top:18px}
+body.mc-unlock-review #mycollBackRail{margin-top:0;padding-top:18px}
 #mcUnlockDialog{background:var(--vellum-100);color:var(--ink);border:1px solid var(--gold);border-radius:16px;width:min(440px,calc(100% - 32px));max-height:85dvh;padding:18px;overflow:auto}
 #mcUnlockDialog::backdrop{background:rgba(0,0,0,.6)}
 #mcUnlockDialog .mc-unlock-commerce{border:0;padding:0;margin:0;background:none;color:var(--ink)}
@@ -3407,6 +3407,24 @@ window.CONCIERGE_SEEDS = [
 <link rel="stylesheet" href="/masthead-menus.next.css?v=20261010"><script src="/masthead-menus.next.js?v=20261010" defer></script><link rel="stylesheet" href="/discovery-mobile.review.next.css">
 <link rel="stylesheet" href="/discovery-pick.review.next.css">
 <link rel="stylesheet" href="/site-masthead.next.css">
+<style id="approved-desktop-leather">@media(min-width:1025px){html.shared-collection-entry .mycoll,html.shared-collection-entry #mycollGrid.stage-frame{background:#541c23 url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/cover fixed!important}}</style>
+<style>
+/* Approved desktop Collection rail; mobile retains its existing presentation. */
+@media(min-width:1025px){
+ body.mc-unlock-review .mc-artwork-rail{background:#e7e0d4;border-radius:10px;padding:18px;margin-top:18px;color:#632733}
+ body.mc-unlock-review .mc-artwork-rail h3{font:500 20px/1.3 var(--sans);margin:0 0 20px;padding-bottom:20px;border-bottom:1px solid var(--gold)}
+ body.mc-unlock-review .mc-artwork-preview{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;border-radius:10px}
+ body.mc-unlock-review .mc-artwork-name{font:500 20px/1.3 var(--sans);text-align:center;margin:14px 0 4px}
+ body.mc-unlock-review .mc-artwork-meta{font:400 12px/1.5 var(--sans);color:#89796b;text-align:center;margin:0 0 18px}
+ body.mc-unlock-review .mc-artwork-actions{border-top:1px solid var(--gold);padding-top:18px}
+ body.mc-unlock-review .mc-artwork-view{width:100%;background:var(--oxblood);color:var(--vellum);border:1px solid var(--gold);border-radius:6px;padding:14px;font:400 16px/1.3 var(--sans)}
+ body.mc-unlock-review .mc-artwork-secondary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+ body.mc-unlock-review .mc-artwork-secondary button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:74px;background:transparent;color:#632733;border:1px solid var(--gold);border-radius:8px;font:400 12px/1.3 var(--sans);cursor:pointer}
+ body.mc-unlock-review .mc-artwork-secondary svg{width:22px;height:22px}
+ body.mc-unlock-review .mc-artwork-secondary button:disabled{opacity:.5;cursor:default}
+ body.mc-unlock-review #mycollGrid .card.is-featured{border:3px solid #dfbd73!important;box-shadow:0 0 0 2px #dfbd73,0 0 16px #dfbd7359!important}
+}
+</style>
 </head>
 <body>
 <!-- discovery-consolidated-draft.html
@@ -8703,11 +8721,31 @@ function renderMycollRail(){
   control.textContent = '🔒 ' + (b ? b.total : '—');
   document.getElementById('mcUnlockRailBalance').textContent = '🔒 ' + (b ? b.total + (b.total === 1 ? ' Unlock' : ' Unlocks') : '—');
   control.setAttribute('aria-label', b ? b.total + ' available unlocks; view packages' : 'View unlock packages; balance unavailable');
-  discoveryRail.innerHTML = mcUnlockCommerceHtml() + '<div class="mc-unlock-meta">' + (MC_UNLOCK_REVIEW ? PIECES.filter(function(p){return !p.crafting && !p.failed && !p.locked;}).length : '—') + ' owned · ' + (d.lockedCount === null ? '—' : d.lockedCount) + ' locked</div><a class="link-back" id="mycollBackRail">← Back to Discovery</a>';
+  discoveryRail.innerHTML = '<button type="button" class="pill-btn" id="mycollBackRail">← Back</button>';
+  if (FEATURED && window.matchMedia('(min-width:1025px)').matches){
+    var piece=FEATURED;
+    var panel=document.createElement('section');panel.className='mc-artwork-rail';
+    panel.innerHTML='<h3>Your Artwork</h3><img class="mc-artwork-preview" alt=""><h4 class="mc-artwork-name"></h4><p class="mc-artwork-meta"></p><div class="mc-artwork-actions"><button type="button" class="mc-artwork-view">View Artwork</button><div class="mc-artwork-secondary"><button type="button" data-artwork-action="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg><span>Download</span></button><button type="button" data-artwork-action="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7zM17 11h1"/></svg><span>Order Print</span></button></div></div>';
+    var preview=panel.querySelector('img');preview.src=piece.art||'';preview.alt=pieceDisplayName(piece);
+    panel.querySelector('.mc-artwork-name').textContent=pieceDisplayName(piece);
+    var series=piece.series?piece.series.charAt(0).toUpperCase()+piece.series.slice(1):'';
+    var date=piece.createdAt?new Date(piece.createdAt):null;
+    panel.querySelector('.mc-artwork-meta').textContent=series+(date&&!isNaN(date)?' • Crafted '+date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'');
+    panel.querySelector('.mc-artwork-view').disabled=!!piece.locked||!!piece.crafting||!!piece.failed;
+    panel.querySelector('.mc-artwork-view').onclick=function(){openFeatured(piece);};
+    var download=panel.querySelector('[data-artwork-action="download"]');download.disabled=!!piece.locked||!!piece.crafting||!!piece.failed;
+    download.onclick=function(){download.disabled=true;downloadPiece(piece).finally(function(){if(download.isConnected)download.disabled=!!piece.locked;});};
+    var print=panel.querySelector('[data-artwork-action="print"]');print.disabled=!!piece.locked||!!piece.crafting||!!piece.failed||!piece.previewId;
+    print.onclick=function(){if(!print.disabled)window.location.assign('/gift-wizard.next.html?ownedArtwork='+encodeURIComponent(piece.previewId));};
+    discoveryRail.appendChild(panel);
+  }else if (FEATURED){
+    var name = document.createElement('h3');name.textContent = pieceDisplayName(FEATURED);discoveryRail.appendChild(name);
+    var meta = document.createElement('p');meta.textContent = [FEATURED.series, FEATURED.siloName, FEATURED.createdAt ? new Date(FEATURED.createdAt).toLocaleDateString() : portfolioMadeOn(FEATURED.portfolioId), FEATURED.aspect].filter(Boolean).join(' · ');discoveryRail.appendChild(meta);
+  }
 }
 
 discoveryRail.addEventListener('click', function(e){
-  if (e.target.closest('#mycollBackRail')) return mycollBackToDiscovery();
+  if (e.target.closest('#mycollBackRail')) { location.href='/homepage-semicircle.next.html'; return; }
   if (e.target.closest('#mycollUnlockCancel')){ unlockSelection = {}; renderMyCollectionGrid(); renderUnlockBar(); return; }
   if (e.target.closest('#mycollUnlockBuy')){
     /* THIS USED TO UNLOCK NOTHING AND SHOW EVERYTHING. It set p.locked=false
@@ -9375,8 +9413,9 @@ function renderMyCollectionGrid(){
       }
     }
     var el = document.createElement('div');
+    el.dataset.piece=p.key;
     el.className = 'card' + (p.locked ? ' is-locked' : '') + (p.crafting ? ' is-crafting' : '') +
-      (p.failed ? ' is-failed' : '') + (unlockSelection[p.key] ? ' is-selected' : '');
+      (p.failed ? ' is-failed' : '') + (unlockSelection[p.key] ? ' is-selected' : '') + (window.matchMedia('(min-width:1025px)').matches && FEATURED && FEATURED.key===p.key ? ' is-featured' : '');
     if (p.failed){
       /* __M4_FAILED_IS_NOT_CRAFTING__ A render that stopped says so. The gear
          is for work in progress, and leaving it turning on a piece nothing is
@@ -9431,7 +9470,7 @@ function renderMyCollectionGrid(){
         if (window.matchMedia('(max-width:1024px)').matches){
           featurePiece(p); openPieceDetail(p.key); return;
         }
-        featurePiece(p); openFeatured(p);
+        featurePiece(p); if(e.detail===2)openFeatured(p);
       });
     }
     mycollGrid.appendChild(el);

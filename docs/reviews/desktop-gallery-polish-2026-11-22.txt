@@ -1,0 +1,32 @@
+LITEN & Co desktop visual polish - 2026-11-22
+
+Implemented in isolated preview files. No deployment or live-file merge.
+
+Approved leather copied unchanged from C:/Users/richh/Downloads/new_approved_oxblood_leather.jpg to public/simplified/assets/new-approved-oxblood-leather.jpg. SHA256 matches: 65EF4812C068423414FAA2C3C76E30DE95E98B476511DD91AE8916443989ACEE.
+Applied to desktop homepage, gallery, Shape and Collection stage. Removed overlapping gallery backgrounds and repeated Shape texture layers.
+
+Gallery: 3px selected antique-gold border, exterior gold glow, full-bright selected image, 10px radius, 1px unselected borders, 94% image brightness, soft shadows. Existing checkmark and handlers preserved. Bottom-left 24px serif labels, bottom 30% gradient, 18px horizontal inset; selection control bottom right. Spacing increased 8px. Existing card ratios, image crop rules, imagery and category counts preserved.
+Existing column counts retained after user's clarification: Portraits/Pets four; Groups three. No grid-template column change.
+Curator: existing ivory card retained with leather around it, warmer photo area, thinner side-by-side Take Photo / Upload Photo controls, aligned Current Selection with divider and radius10. Existing Continue action preserved.
+Gender control moved outside the scrollport to upper-left stage and enlarged; no card overlap. World identifier above Choose An Effect.
+Upload: bordered oxblood camera target calls the existing file picker; pending state uses the existing LITEN gear and animated 'analyzing photo' text. The photo analysis service and validation handlers are unchanged.
+Shape: single continuous texture and reduced heading/title line heights and spacing.
+Changes scoped to desktop >=1025px. Mobile and tablet layouts retained.
+
+Reuse record:
+Existing gear SVG string from public/portraits-simplified.next.html:8454 copied unchanged into the desktop photo prompt. One source string / one destination string, no SVG path changes; wrapper adds requested camera and status content. Gear styling reused from the same source lines916-929, scoped to the prompt, with light strokes/fill per the user's request. Gold glow values reuse the existing Shape glow in public/groups-simplified.next.html:5631; border thickness and additional warm shadow follow the new brief. No full markup block was ported.
+
+Validation:
+JavaScript syntax check passed.
+Browser checks passed: empty upload target; busy gear/status; disabled upload while analyzing; accepted photo; gender filtering; toggle placement outside cards; selected 3px border/10px radius/exterior glow/full brightness; category filtering; Continue navigation to Shape and shape selection; mobile additions hidden and existing toggle placement retained.
+All three desktop series captured through upload, selection and Shape using API fixtures. All 18 JPGs are 1920px wide. Collection uses preview records; no real generation, payment or delivery verification performed.
+Diff whitespace check passed for the Collection HTML change. No Next build or dependency changes; these are static preview assets.
+
+Files changed this pass:
+public/simplified/native-gallery.next.js - 110 nonempty lines - 2026-11-22
+public/simplified/native-gallery.next.css - 216 nonempty lines - 2026-11-22
+public/homepage/semicircle-hero.next.css - 33 nonempty lines - 2026-11-22
+public/collection-simplified.next.html - 9821 nonempty lines - 2026-11-22
+test/desktop-gallery-polish.browser.cjs - 2 nonempty lines - 2026-11-22
+public/simplified/assets/new-approved-oxblood-leather.jpg - binary asset, byte-identical copy.
+

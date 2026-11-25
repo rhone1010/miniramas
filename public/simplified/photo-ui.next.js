@@ -3,14 +3,14 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const host = document.createElement('div'); host.className = 'sc-photo-ui';
   host.innerHTML = `
     <div class="sc-upload-layer" hidden>
-      <section id="sc-upload-panel" class="sc-upload-panel" role="dialog" aria-modal="true" aria-labelledby="sc-upload-title" tabindex="-1">
+      <section id="sc-upload-panel" class="sc-upload-panel" role="region" aria-labelledby="sc-upload-title" tabindex="-1">
         <header><img src="/homepage/liten-and-co.png" alt="LITEN & Co"><button type="button" data-photo="close-upload" aria-label="Close">×</button></header>
-        <div class="sc-upload-body"><h2 id="sc-upload-title">Start Your Creation</h2>
+        <div class="sc-upload-body"><h2 id="sc-upload-title">Your Photo</h2><img class="sc-inline-thumbnail" alt="Your uploaded photo" hidden>
           <p class="sc-upload-intro">Add a photo to transform it with our artist-crafted effects.</p>
-          <button type="button" class="sc-drop" data-photo="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3L20 17"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><i class="sc-analysis-spinner" aria-hidden="true" hidden></i><strong>Upload a Photo</strong><span>Drag & drop or click to browse</span></button>
+          <button type="button" class="sc-drop" data-photo="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3L20 17"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><i class="sc-analysis-spinner" aria-hidden="true" hidden></i><strong>Upload Photo</strong><span>Drag & drop or click to browse</span></button>
           <div class="sc-photo-or"><span>Or</span></div>
-          <button type="button" data-photo="camera" class="sc-camera-button">Take a Photo</button>
-          <div class="sc-camera" hidden><video autoplay muted playsinline></video><img alt="Camera preview" hidden><div><button type="button" data-photo="capture">Take a Photo</button><button type="button" data-photo="retake" hidden>Retake</button><button type="button" data-photo="use" hidden>Use Photo</button></div></div>
+          <button type="button" data-photo="camera" class="sc-camera-button">Take Photo</button>
+          <div class="sc-camera" hidden><video autoplay muted playsinline></video><img alt="Camera preview" hidden><div><button type="button" data-photo="capture">Take Photo</button><button type="button" data-photo="retake" hidden>Retake</button><button type="button" data-photo="use" hidden>Use Photo</button></div></div>
           <p class="sc-upload-status" role="status" aria-live="polite"></p><button type="button" data-photo="retry" hidden>Try again</button>
           <p class="sc-photo-guidance">For best results, use a clear, well-lit photo.</p>
         </div>
@@ -18,11 +18,12 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     </div>
     <aside class="sc-photo-drawer" aria-labelledby="sc-photo-title" hidden><div class="sc-photo-interior"><header><h2 id="sc-photo-title">Your Photo</h2><button type="button" data-photo="collapse" aria-label="Close photo drawer">×</button></header><img class="sc-drawer-image" alt="Your uploaded photo"><button type="button" data-photo="change">Change Photo</button><button type="button" data-photo="explore" class="sc-photo-primary">Explore Effects →</button></div></aside>
     <button type="button" class="sc-photo-tab" data-photo="expand" aria-label="Your Photo" aria-expanded="false" hidden><img alt="Your uploaded photo"><span aria-hidden="true">›</span></button>`;
-  document.body.append(host);
+  (root.querySelector('.sc-inline-photo') || document.body).append(host);
+  host.classList.add('sc-photo-inline');
   const layer=host.querySelector('.sc-upload-layer'), panel=host.querySelector('.sc-upload-panel');
   const drawer=host.querySelector('.sc-photo-drawer'), tab=host.querySelector('.sc-photo-tab');
   const dock=document.createElement('div');dock.className='sc-photo-ui sc-photo-tab-row';dock.hidden=true;
-  root.querySelector('.sc-collection').after(dock);dock.append(tab);
+  root.querySelector('.sc-collection')?.after(dock);dock.append(tab);
   const navigation=root.querySelector('.sc-tabs');
   tab.onclick=()=>{expanded=true;paintDrawer();drawer.querySelector('button').focus();};
   const status=host.querySelector('.sc-upload-status'), camera=host.querySelector('.sc-camera');
@@ -31,42 +32,49 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const video=camera.querySelector('video'), still=camera.querySelector('img');
   const mobileCamera=document.createElement('input'); mobileCamera.type='file';mobileCamera.accept='image/*';mobileCamera.setAttribute('capture','environment');mobileCamera.hidden=true;host.append(mobileCamera);
   let gallery=false, expanded=false, shownPhoto=null, acceptedPhoto=null, replacing=false;
-  let stream=null, shot=null, cameraRequest=0, poll=null, returnFocus=null, pending=false;
+  let stream=null, shot=null, cameraRequest=0, poll=null, returnFocus=null, pending=false, observedBusy=false;
   function stopCamera(){cameraRequest++;stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;camera.hidden=true;shot=null;}
-  function closeUpload(){layer.hidden=true;root.inert=false;clearInterval(poll);poll=null;stopCamera();returnFocus?.focus({preventScroll:true});}
+  function closeUpload(){layer.hidden=!gallery;root.inert=false;clearInterval(poll);poll=null;stopCamera();returnFocus?.focus({preventScroll:true});}
   function openUpload(){
+    if(pending){panel.focus();return;}
     replacing=!!acceptedPhoto;returnFocus=document.activeElement;pending=false;status.textContent='';
     retry.hidden=true;
-    layer.hidden=false;root.inert=true;panel.focus();
+    layer.hidden=false;root.inert=false;panel.focus();
     clearInterval(poll);poll=setInterval(update,200);
   }
   function paintDrawer(){
-    drawer.hidden=!gallery||!acceptedPhoto||!expanded;tab.hidden=!gallery||!acceptedPhoto||expanded;
+    drawer.hidden=true;tab.hidden=true;layer.hidden=!gallery;
+    const thumbnail=host.querySelector('.sc-inline-thumbnail');thumbnail.hidden=!acceptedPhoto;
+    if(acceptedPhoto)thumbnail.src=acceptedPhoto;
+    host.querySelector('.sc-drop strong').textContent=acceptedPhoto?'Change Photo':'Upload Photo';
     root.classList.toggle('sc-has-photo-tab',!tab.hidden);
     dock.hidden=tab.hidden;
-    if(navigation.parentElement!==root.querySelector('.sc-collection'))root.querySelector('.sc-collection').append(navigation);
+    
     tab.setAttribute('aria-expanded',String(expanded));
     host.querySelector('.sc-drawer-image').src=acceptedPhoto||'';tab.querySelector('img').src=acceptedPhoto||'';
   }
   function collapse(){expanded=false;paintDrawer();focusGallery();}
   function update(){
     const ready=bridge.photoReady(), photo=bridge.photo();
+    if(pending && !ready)observedBusy=true;
     host.querySelector('.sc-analysis-spinner').hidden=!pending;
     host.querySelectorAll('[data-photo=browse],[data-photo=camera]').forEach(button=>{button.disabled=pending;});
     if(pending && (bridge.uploadFailed?.() || window.LitenUploadTiming?.failed)) { pending=false;status.textContent=bridge.uploadFeedback()||'Photo analysis failed. Please try again.';retry.hidden=false; }
     if(pending){
-      status.textContent='Analyzing your photo\u2026';
+      status.textContent=bridge.uploadFeedback?.() || 'Analyzing your photo\u2026';
       panel.setAttribute('aria-busy','true');
     } else panel.removeAttribute('aria-busy');
-    if(ready && !window.LitenUploadTiming?.failed && !bridge.uploadFailed?.() && photo && photo!==acceptedPhoto){
+    if(ready && !window.LitenUploadTiming?.failed && !bridge.uploadFailed?.() && photo && (photo!==acceptedPhoto || (pending && observedBusy))){
       acceptedPhoto=photo;pending=false;panel.removeAttribute('aria-busy');const wasOpen=!layer.hidden;
-      closeUpload();if(wasOpen)onAccepted(replacing);
+      closeUpload();status.textContent='Ready';if(wasOpen)onAccepted(replacing);
       if(gallery && shownPhoto!==photo){shownPhoto=photo;expanded=true;}
       paintDrawer();
     }
+    host.querySelector('.sc-analysis-spinner').hidden=!pending;
+    host.querySelectorAll('[data-photo=browse],[data-photo=camera]').forEach(button=>{button.disabled=pending;});
   }
-  function submit(files){if(pending||!files?.length)return;lastFiles=Array.from(files);if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;status.textContent='Reading your photograph';bridge.uploadFiles(files);update();}
-  function browse(){if(pending)return;const input=bridge.uploadInput();if(input)input.value='';bridge.choosePhoto();}
+  function submit(files){if(pending||!files?.length)return;lastFiles=Array.from(files);if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;clearInterval(poll);poll=setInterval(update,200);status.textContent='Reading your photograph';bridge.uploadFiles(files);update();}
+  function browse(){if(pending)return;clearInterval(poll);poll=setInterval(update,200);const input=bridge.uploadInput();if(input){input.value='';input.click();}else bridge.choosePhoto();}
   async function startCamera(){
     if(pending)return;
     stopCamera();status.textContent='';
@@ -102,16 +110,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const drop=host.querySelector('.sc-drop');
   drop.ondragover=event=>{event.preventDefault();event.dataTransfer.dropEffect='copy';};
   drop.ondrop=event=>{event.preventDefault();submit(event.dataTransfer.files);};
-  bridge.uploadInput()?.addEventListener('change',event=>{if(!event.target.files.length)return;lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;status.textContent='Reading your photograph';},true);
-  panel.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();host.querySelector('[data-photo=close-upload]').click();}
-    if(event.key==='Tab'){
-      const buttons=[...panel.querySelectorAll('button')].filter(e=>!e.disabled&&e.getClientRects().length);
-      const first=buttons[0],last=buttons.at(-1);
-      if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel)){event.preventDefault();last.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-    }
-  });
+  bridge.uploadInput()?.addEventListener('change',event=>{if(!event.target.files.length)return;lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;observedBusy=false;status.textContent='Reading your photograph';},true);
   drawer.addEventListener('keydown',event=>{if(event.key==='Escape')collapse();});
   let touchY=null;
   drawer.addEventListener('touchstart',event=>{touchY=event.touches[0].clientY;},{passive:true});
@@ -124,3 +123,4 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     start(){update();}
   };
 };
+

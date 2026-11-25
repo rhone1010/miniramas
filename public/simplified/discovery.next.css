@@ -192,7 +192,7 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
  #stage-c.sc-in-shape .aspect-gallery__title,#stage-c.sc-in-shape .aspect-gallery__say{color:var(--sc-cream)}
 }
 @media(min-width:1025px){
- #stage-c.sc-in-shape #groupsShapes{background:var(--sc-wine) url('/homepage/simplified/assets/liten-oxblood-leather-seamless.jpg') repeat}
+ #stage-c.sc-in-shape #groupsShapes{background:var(--sc-wine) url('/simplified/assets/new-approved-oxblood-leather-2.jpg') repeat}
  #stage-c.sc-in-shape #groupsShapes .aspect-row{grid-template-columns:repeat(6,minmax(0,1fr));max-width:none}
  #stage-c.sc-in-shape #groupsShapes .revision-shape-icon{max-width:100%}
 }
@@ -272,3 +272,41 @@ body.stage-c-active #mycoll[aria-hidden=true],body.stage-c-active #acct[aria-hid
  #stage-c .sc-world-card .sc-strip picture>img,#stage-c .sc-world-card .sc-enter{transition:none}
  #stage-c .sc-world-card:hover .sc-strip picture>img,#stage-c .sc-world-card:focus-within .sc-strip picture>img{transform:none}
 }
+/* Desktop correction: generous perimeter, unchanged 12px inter-card gap. */
+@media(min-width:1440px){
+ #stage-c .sc-worlds{padding:75px;gap:12px}
+ #stage-c .sc-editorial{padding-left:75px;padding-right:75px}
+ #stage-c .sc-index{margin-top:87px}
+ #stage-c .sc-index button{border-bottom:0!important;text-decoration:none}
+ #stage-c .sc-index button:hover,#stage-c .sc-index button:focus-visible{font-weight:700}
+ #stage-c .sc-world-label>img{width:56px;height:56px}
+ #stage-c .sc-strip .sc-world-label{left:24px;bottom:20px;gap:16px}
+ #stage-c .sc-enter{right:16px;bottom:26px;font-size:14px;font-weight:700;color:var(--gold-soft,var(--sc-gold));opacity:1}
+}
+/* Approved Worlds sidebar repair, 2026-11-20. Card presentation unchanged. */
+@media(min-width:768px){
+ #stage-c .sc-editorial{padding-left:50px;padding-right:25px;overflow-y:auto}
+ #stage-c .sc-editorial .sc-brand{margin-bottom:16px}
+ #stage-c .sc-editorial h2{font-size:32px;line-height:1.1;margin-bottom:16px}
+ #stage-c .sc-editorial .sc-introduction{font-size:16px;line-height:1.5;margin-bottom:0}
+ #stage-c .sc-editorial .sc-instructions,#stage-c .sc-editorial:has(.sc-index:not([hidden])) .sc-instructions{margin:16px 0 0}
+ #stage-c .sc-index{margin-top:12px;flex:none;overflow:visible}
+ #stage-c .sc-index h3{font-size:22px;line-height:1.35;margin:0 0 12px}
+ #stage-c .sc-index-grid{overflow:visible;gap:0 12px}
+ #stage-c .sc-index button{font-family:'Cormorant Garamond',Georgia,serif;font-size:15px;line-height:1.35;font-weight:400;border-bottom:1px solid var(--sc-gold)!important;text-decoration:none;min-width:0;overflow-wrap:normal}
+ #stage-c .sc-index button:hover,#stage-c .sc-index button:focus-visible{font-weight:700}
+ #stage-c .sc-support{flex-shrink:0;padding-top:16px}
+}
+@media(max-width:767px){
+ #stage-c .sc-mobile-name{display:flex;align-items:center;gap:8px}
+ #stage-c .sc-mobile-name img{position:static;width:26px;height:26px;object-fit:contain;flex:none}
+}
+
+/* Contextual second-click entry, shared by mouse and touch. */
+#stage-c .sc-world-card .sc-enter{opacity:0;pointer-events:none;transition:opacity 300ms ease}
+#stage-c .sc-world-card.sc-world-selected .sc-enter{opacity:1;pointer-events:auto}
+#stage-c .sc-world-card.sc-world-selected .sc-strip{box-shadow:0 0 0 2px #dfbd73,0 0 16px #dfbd7359}
+@media(max-width:767px){
+ #stage-c .sc-world-card .sc-enter{display:block;position:absolute;inset:auto 8px 2px auto;width:auto;min-height:0;padding:0;border:0!important;background:transparent;color:var(--sc-gold);font:400 12px/1.2 'Liten Gallery Sans',sans-serif;letter-spacing:.08em;z-index:2}
+}
+@media(prefers-reduced-motion:reduce){#stage-c .sc-world-card .sc-enter{transition:none}}

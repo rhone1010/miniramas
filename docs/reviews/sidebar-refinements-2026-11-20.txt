@@ -1,0 +1,20 @@
+LITEN sidebar refinements — 2026-11-20
+No deployment. Isolated feature/liten-simplified-ui files only.
+
+public/simplified/discovery.next.css — 352 lines — 2026-11-20
+public/simplified/discovery.next.js — 372 lines — 2026-11-20
+public/simplified/photo-ui.next.css — 104 lines — 2026-11-20
+public/simplified/photo-ui.next.js — 127 lines — 2026-11-20
+test/curator-inline.browser.cjs — 36 lines — 2026-11-20
+
+Worlds: 50px left/25px right rail padding; compact typography; three-column desktop index with row dividers. Approved cards unchanged.
+Gallery: restored burgundy native leather and Curator rail; original registry silo names and icons in two columns. Integrated upload/camera controls and persistent source photo. No upload modal, progress tracker, Pick for Me, pricing or Review controls in this gallery.
+Upload: existing file/validation/analysis handlers retained; inline busy/error/retry/ready states; old readiness cannot prematurely complete a new upload.
+
+Validation: 15 source/registry tests passed; 21 Worlds browser cases passed; six inline-photo browser cases passed (all three series at 1920 and 390), plus final mobile row-sizing regression.
+Checks include every native silo category filter, upload, failed analysis and retry, synthetic camera capture, selection, backward navigation/photo retention, no horizontal overflow, and no browser page errors.
+Browser API responses were isolated fixtures; camera was synthetic. Live service analysis and physical camera hardware were not verified. No generation or payment requests were made.
+JavaScript syntax checks passed. No Next.js/React or generation code changed.
+
+Port audit: public/pets.html lines 576–586 → public/simplified/discovery.next.css lines 328–338. Native background declaration block: 11 lines in / 11 lines out, byte-identical. New scoped selector applies it only to the restored gallery, as authorized by Revision 1.
+Runtime category button innerHTML is copied unchanged from the native series buttons where available; existing iconMarkup supplies the same native icons otherwise. Category data and effect IDs unchanged.

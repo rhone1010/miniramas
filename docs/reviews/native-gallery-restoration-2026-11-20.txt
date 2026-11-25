@@ -1,0 +1,13 @@
+Native effects gallery restoration — 2026-11-20
+
+The original gallery DOM and handlers now run on the isolated gallery entry, rather than the recreated stage-c gallery. Worlds cards remain unchanged. The original title card, gender controls, image previews, category buttons and plus selectors are retained.
+
+Continue is the existing native button, moved into the left rail. Its bottom edge measured at y=1005 in a 1080px viewport (75px to the fold), for Portraits, Pets and Groups. Existing Review bypass is retained. No deployment.
+
+Verification: 15 source/registry/Classic tests passed. Browser checks passed for all three series: Worlds entry to native gallery, photo upload using API fixtures, selection, exact Continue offset and progression to Shape. Real service generation was not invoked.
+
+Original gallery source is reused at runtime, not copied into a new gallery template. Generated page source-preservation checks verify the original Portraits, Pets and Groups sources are unchanged except explicit script/style injections and isolated delivery-return adaptations. The file generator records source and output line counts.
+
+Scoped files: public/simplified/native-gallery.next.js and .css; public/simplified/discovery.next.js (Worlds entry); public/simplified/photo-ui.next.js and .css (existing inline upload); scripts/review/build-stage-c-pages.cjs; regenerated three series .next.html pages; test/native-gallery.browser.cjs.
+
+The native desktop grid's additional category rows now grow within their own category so they cannot overlap the previous category. Native art, category order and effect IDs are unchanged.
