@@ -4,6 +4,7 @@ const base=process.env.REVIEW_BASE||'http://127.0.0.1:4261';
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Users/richh/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe'});try{
 for(const width of (process.env.REVIEW_WIDTHS||'1920,390').split(',').map(Number))for(const series of (process.env.REVIEW_SERIES||'portraits,pets,groups').split(',')){
  const context=await browser.newContext({viewport:{width,height:width===1920?1080:844},reducedMotion:'reduce'}),page=await context.newPage();let crafted=null;
+ if(process.env.REVIEW_COOKIE_JAR){const cookies=fs.readFileSync(process.env.REVIEW_COOKIE_JAR,'utf8').split(/\r?\n/).filter(line=>line&&!line.startsWith('# ')).map(line=>line.replace(/^#HttpOnly_/,'' ).split('\t')).filter(fields=>fields.length===7).map(fields=>({name:fields[5],value:fields[6],url:base}));await context.addCookies(cookies);}
  await page.addInitScript(()=>{window.legacyFrames=[];function frame(){if(document.body){const rootVisible=getComputedStyle(document.body).visibility==='visible';const old=[...document.querySelectorAll('#optPickForMe,#curPick4Btn')].some(e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible');if(rootVisible&&old)window.legacyFrames.push(location.pathname);}requestAnimationFrame(frame)}requestAnimationFrame(frame)});
  await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;let data={};
  if(path.endsWith('/auth/me'))data={user:{id:'route-fixture',email:'test@example.invalid'}};

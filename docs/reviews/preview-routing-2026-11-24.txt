@@ -24,3 +24,10 @@ Verification:
 - 22 middleware redirects preserve query context; production routing remains unchanged.
 - JavaScript syntax checks passed.
 - Analysis/crafting were mocked: no new production artwork, charge, or generation usage.
+
+Published verification:
+- Preview: https://miniramas-qxym93f2p-litenco.vercel.app
+- All six desktop/mobile journeys passed on the published Preview, with analysis and crafting mocked.
+- All 22 published legacy aliases redirect correctly; published runtime files match the verified source.
+- Public production homepage remained byte-identical to the pre-deployment snapshot.
+
