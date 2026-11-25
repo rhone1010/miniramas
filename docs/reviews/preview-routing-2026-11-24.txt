@@ -1,0 +1,26 @@
+Approved preview route corrections — 2026-11-24
+
+Scope: homepage, Portraits, Pets, Groups and their Collection/support links. No visual restyling, API, pricing or production-route changes.
+
+Changes:
+- The preview link adapter handles full same-origin URLs, trailing slashes, query strings and returnTo while retaining the approved destinations.
+- Collection, Gifts, Gift Wizard and support pages load the same adapter.
+- Hide donor presentation until the approved homepage/Worlds/gallery is initialized, preventing the old UI flash.
+- Mobile Craft calls the existing bridge handler rather than an absent legacy rail control.
+- Shape Back returns to the selected gallery. Groups drawer Escape no longer enters the old silo screen.
+- Explicit gallery Back keeps Worlds open rather than immediately auto-resuming the gallery; source and selection are retained.
+- Preview-only redirects cover 22 legacy entry aliases before legacy HTML renders.
+
+Port verification:
+Source D:/lanes/canonical-2026-09-24/.temp/beta-admin-integration/middleware.ts, lines 1-211, 211 lines, 2026-11-24.
+Destination D:/lanes/canonical-2026-09-24/.temp/beta-admin-integration/middleware.simplified-preview.next.ts, lines 1-243, 243 lines, 2026-11-24.
+Only deviation: 32 lines inserted at destination 197-228, implementing the requested temporary-URL route corrections. All original bytes retained around this block. middleware.ts is unchanged.
+Deployment packaging copies this preview variant to middleware.ts only in the isolated runtime package. Redirects are guarded by VERCEL_ENV=preview (or explicit local test flag). Production deployment is not authorized or performed.
+
+Verification:
+- Desktop 1920 and mobile 390 for all three series: homepage -> Worlds -> gallery -> upload -> effect -> Shape -> mocked Craft -> Collection -> homepage passed.
+- Shape Back preserves selection; desktop gallery Back preserves source and selection and stays on Worlds until a World is entered again.
+- Delayed-gallery script loading detected no visible Pick for Me frames.
+- 22 middleware redirects preserve query context; production routing remains unchanged.
+- JavaScript syntax checks passed.
+- Analysis/crafting were mocked: no new production artwork, charge, or generation usage.

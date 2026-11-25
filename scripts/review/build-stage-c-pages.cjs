@@ -13,6 +13,7 @@ const groupBridge = `  /* Stage C adapter: original source, registry and selecti
     window.LitenDiscoveryBridge = {
       registry:R,
       openGallery:function(silo){showGroupsDiscovery();showGroupsSilo(silo);},
+      returnToGallery:function(silo){hideAspect();showGroupsDiscovery();showGroupsSilo(silo);},
       continueGallery:function(){showAspect();},
       uploadInput:function(){return srcFile;},
       uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},

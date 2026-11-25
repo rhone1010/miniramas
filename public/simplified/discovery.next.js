@@ -43,7 +43,7 @@
   const action = root.querySelector('.sc-action');
   const next = root.querySelector('#sc-continue');
   const shape = document.querySelector('#aspectView,#groupsShapes');
-  let inShape = false, resumeOpened = false, controlObserver;
+  let inShape = false, resumeOpened = new URLSearchParams(location.search).get('worlds') === '1', controlObserver;
   const dialog = root.querySelector('.sc-preview');
   let crafting = false, pendingEffect = null;
   let worldId = null, previewId = null, returnFocus = null, indexedWorld = null;
@@ -143,6 +143,7 @@
   root.querySelector('.sc-photo').onclick = () => photoUI.openUpload();
   function openWorld(id, effectId = null) {
     const target = new URL(location.href); target.searchParams.set('gallery','1'); target.searchParams.set('world',id);
+    target.searchParams.delete('worlds');
     if(effectId)target.searchParams.set('effect',effectId);
     location.assign(target);
   }
@@ -301,7 +302,7 @@
     if (signature !== value || lastPhoto !== photo) { signature = value; lastPhoto = photo; refreshSelection(); }
     if (!resumeOpened && photo && bridge.selected().length === 1) {
       const restoredWorld = series.assignments[bridge.selected()[0]];
-      if (restoredWorld) { openWorld(restoredWorld); if (bridge.shapeChosen()) openShape(); }
+      if (restoredWorld) { resumeOpened = true; openWorld(restoredWorld); }
     }
   }
   // Observe the existing engine's state presentation, including async photo restore.
@@ -319,4 +320,5 @@
   if (brand) brand.href = '/homepage-semicircle.next.html';
   showWorlds();
   photoUI.start();
+  document.documentElement.classList.remove('simplified-booting');
 })();

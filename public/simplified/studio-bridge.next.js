@@ -14,6 +14,7 @@
     uploadFeedback: () => UPLOAD_ERROR || document.querySelector('.up-state')?.textContent || '',
     uploadFailed: () => UPLOAD_STATE === 'error',
     renderShape: () => { renderAspects(); renderAspectRail(); },
+    returnToGallery: () => hideAspect(),
     craft: () => { saveResume(); return startCheckout(); },
     busy: () => !!document.getElementById('btnCraft')?.disabled,
     craftControl: () => document.getElementById('btnCraft'),

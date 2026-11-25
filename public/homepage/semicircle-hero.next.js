@@ -26,4 +26,5 @@
  function unmount(){rotations.forEach(rotation=>rotation.destroy());rotations=[];hero?.remove();hero=null;document.body.classList.remove('semicircle-desktop');}
  function resize(){desktop.matches?mount():unmount();}
  desktop.addEventListener('change',resize);addEventListener('pagehide',()=>{unmount();});addEventListener('pageshow',resize);mount();
+  document.documentElement.classList.remove('simplified-booting');
 })();

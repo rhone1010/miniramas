@@ -11,6 +11,7 @@
 <!-- CUI 42A · 2026-08-24 -->
 <html lang="en">
 <head>
+<script src="/simplified/boot.next.js"></script>
 <script src="/foyer-handoff.handoff.next.js" data-series="groups"></script><script>
 /* THE RECEIPT PRIMER · runs before anything else on the page.
    Coming back from Stripe, the receipt used to wait for 400KB of markup to
@@ -13749,6 +13750,7 @@ function chooseAspect(id){
     window.LitenDiscoveryBridge = {
       registry:R,
       openGallery:function(silo){showGroupsDiscovery();showGroupsSilo(silo);},
+      returnToGallery:function(silo){hideAspect();showGroupsDiscovery();showGroupsSilo(silo);},
       continueGallery:function(){showAspect();},
       uploadInput:function(){return srcFile;},
       uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
