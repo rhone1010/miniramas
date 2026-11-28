@@ -7285,6 +7285,11 @@ window.EFFECT_PREVIEWS = {
     seq: 0, gateFp: null, overridden: false
   };
   window.__SRC = SRC;
+  var acceptedSource = null, sourcePending = false, sourceError = '';
+  function restoreAcceptedSource(message){
+    sourcePending = false;sourceError = message;
+    if(acceptedSource){var seq=SRC.seq;Object.assign(SRC,acceptedSource);SRC.seq=seq;focusThumb();renderQueue();labelGo();}
+  }
 
   /* ---- local check, before any route ------------------------------------
      Runs on the client the instant the file lands, so an obviously soft or
@@ -7446,8 +7451,12 @@ window.EFFECT_PREVIEWS = {
       offerTooManyPhotos(list.length);
       return;
     }
+    sourceError='';sourcePending=true;
+    if(SRC.dataUrl && SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft'))acceptedSource=Object.assign({},SRC);
+    var sourceRequest=++SRC.seq;
     readAll(list, function(urls){
-      if (!urls.length) return;
+      if(sourceRequest!==SRC.seq)return;
+      if (!urls.length){restoreAcceptedSource('Your device could not read that file');return;}
       onSourceLoaded(urls);
     });
   }
@@ -7584,6 +7593,7 @@ window.EFFECT_PREVIEWS = {
           console.log('[intake] refused at ' + w2 + '\u00d7' + h +
                       ' \u2014 taller than 9:16');
           offerAspectRefusal(w2, h);
+          restoreAcceptedSource(curSay ? curSay.textContent : 'That did not read as an image');
           return;
         }
 
@@ -7606,6 +7616,7 @@ window.EFFECT_PREVIEWS = {
             say('That photograph is larger than I can work from, even after ' +
                 'resizing. Try one saved at a smaller size.' +
                 '<span class="sign">&mdash; C.</span>');
+            restoreAcceptedSource(curSay ? curSay.textContent : 'That did not read as an image');
             return;
           }
           if (note){
@@ -7629,7 +7640,7 @@ window.EFFECT_PREVIEWS = {
       };
       /* A file the browser cannot decode is a fault in itself, and state 8
          is the one that says so. */
-      probe.onerror = function(){ SRC.analyze = { quality_verdict: 'red' }; raiseFault(); };
+      probe.onerror = function(){ restoreAcceptedSource('That did not read as an image'); };
       probe.src = url;
     })();
   }
@@ -7695,13 +7706,17 @@ window.EFFECT_PREVIEWS = {
          tell a signed-out person their photograph had no faces.
          Anchored on the response shape, per CENG. */
       if (r.st === 401 && data && data.reason === 'not_signed_in'){
+        restoreAcceptedSource('Photo analysis failed. Please try again.');
         if (typeof openSignin === 'function') openSignin();
         return;
       }
       if (data && data.code === 'age_restricted'){
+        restoreAcceptedSource('Photo analysis failed. Please try again.');
         openAgeGate();
         return;
       }
+      if((r.st>=400 || data.ok===false) && data.nothing_to_craft!==true){restoreAcceptedSource('Photo analysis failed. Please try again.');return;}
+      sourcePending=false;
       console.log('[timing] analyze answered in ' + (Date.now() - SRC.t0) + 'ms');
       SRC.analyze = data;
 
@@ -7718,10 +7733,12 @@ window.EFFECT_PREVIEWS = {
       if (data.nothing_to_craft === true || (r.st >= 400 && data.ok === false)){
         SRC.gate = { status: 'nothing_to_craft' };
         showNothingToCraft();
+        restoreAcceptedSource(curSay ? curSay.textContent : 'Photo analysis failed. Please try again.');
         return;
       }
 
       showAdvisories(data);
+      if(data.subject_count>0)acceptedSource=Object.assign({},SRC);
       focusThumb();
       renderQueue();
       labelGo();
@@ -7730,8 +7747,7 @@ window.EFFECT_PREVIEWS = {
       /* Soft fail. The floor the customer is already looking at is the
          fallback; they can still craft, and the gate will price it. */
       if (seq !== SRC.seq) return;
-      SRC.analyze = SRC.analyze || {};
-      curatorEnterEffects();
+      restoreAcceptedSource('Photo analysis failed. Please try again.');
     });
   }
 
@@ -10187,7 +10203,10 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  var signinOpener = null;
+  window.openSignin = openSignin;
   function openSignin(){
+    signinOpener = document.activeElement;
     if (!signinModal) return;
     if (signinAsk)  signinAsk.hidden  = false;
     if (signinSent) signinSent.hidden = true;
@@ -10197,6 +10216,7 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
   }
   function closeSignin(){
     if (signinModal) signinModal.classList.remove('is-open');
+    if (signinOpener && signinOpener.isConnected) signinOpener.focus();
     PENDING_CRAFT = false;
   }
 
@@ -13754,8 +13774,9 @@ function chooseAspect(id){
       continueGallery:function(){showAspect();},
       uploadInput:function(){return srcFile;},
       uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
-      photoReady:function(){return !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
-      uploadFeedback:function(){if(!curSay||!SRC.analyze)return '';var copy=curSay.cloneNode(true);copy.querySelectorAll('.sign').forEach(function(el){el.remove();});return copy.textContent;},
+      photoReady:function(){return !sourcePending && !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
+      uploadFailed:function(){return !!sourceError;},
+      uploadFeedback:function(){if(sourceError)return sourceError;if(!curSay||!SRC.analyze)return '';var copy=curSay.cloneNode(true);copy.querySelectorAll('.sign').forEach(function(el){el.remove();});return copy.textContent;},
       renderShape:function(){renderAspects();},
       craft:function(){
         saveResume();if(!ME){PENDING_CRAFT=true;openSignin();return;}

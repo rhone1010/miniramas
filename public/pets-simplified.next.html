@@ -10074,7 +10074,9 @@ var AUTH_SIGNIN_URL = '/api/v1/auth/signin';
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  var signinOpener = null;
   function openSignin(){
+    signinOpener = document.activeElement;
     if (!signinModal) return;
     if (signinAsk)  signinAsk.hidden  = false;
     if (signinSent) signinSent.hidden = true;
@@ -10089,6 +10091,7 @@ var AUTH_SIGNIN_URL = '/api/v1/auth/signin';
   }
   function closeSignin(){
     if (signinModal) signinModal.classList.remove('is-open');
+    if (signinOpener && signinOpener.isConnected) signinOpener.focus();
     PENDING_CRAFT = false;
     if (typeof PENDING_REVIEW !== 'undefined') PENDING_REVIEW = false;
   }

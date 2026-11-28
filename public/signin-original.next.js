@@ -1,3 +1,4 @@
+import { containDialog } from './simplified/modal-focus.next.js';
 const MARKUP=`
 <div class="scrim m-scrim" id="signinModal" data-role="modal">
   <div class="modal m-card">
@@ -31,7 +32,7 @@ const MARKUP=`
 `;
 let modal,opener,nextPath,installation;
 export async function open(next){
- if(document.getElementById('signinModal')&&typeof window.openSignin==='function'){window.openSignin();return;}
+ if(document.getElementById('signinModal')&&typeof window.openSignin==='function'){const existing=document.getElementById('signinModal');containDialog(existing,()=>existing.querySelector('#signinX')?.click());window.openSignin();return;}
  if(!modal)await (installation??=install());nextPath=next||location.pathname+location.search+location.hash;opener=document.activeElement;
  modal.querySelector('#signinAsk').hidden=false;modal.querySelector('#signinSent').hidden=true;modal.querySelector('#signinErr').textContent='';modal.classList.add('is-open');modal.querySelector('#signinEmail').focus();
 }
@@ -39,6 +40,7 @@ async function install(){
  const style=document.createElement('link');style.rel='stylesheet';style.href='/signin-original.next.css';await new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=()=>{installation=null;style.remove();reject(new Error('signin_styles_unavailable'));};document.head.append(style);});
  document.body.insertAdjacentHTML('beforeend',MARKUP);modal=document.getElementById('signinModal');
  const close=()=>{modal.classList.remove('is-open');opener?.focus();};
+ containDialog(modal,close);
  modal.querySelector('#signinX').onclick=close;modal.querySelector('#signinDone').onclick=close;
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  const send=async(provider)=>{

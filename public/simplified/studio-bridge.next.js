@@ -3,8 +3,24 @@
 (() => {
   if (window.LitenDiscoveryConfig?.mode !== 'simplified') return;
   const registry = window.EFFECT_REGISTRY;
+  let acceptedSource = null;
   window.LitenDiscoveryBridge = {
     registry,
+    rememberPhoto() {
+      acceptedSource={photo:uploadedPhotoDataUrl,b64:SRC_B64,mime:SRC_MIME,analysis:ANALYZE_RESULT,
+        subject:SUBJECT,detected:SUBJECT_DETECTED,forced:SUBJECT_FORCED,aspect:ASPECT,aspectForced:ASPECT_FORCED,
+        session:SESSION_ID,asset:SOURCE_ASSET_ID,routing:LitenSubjectGate.routing,skipRedirect:LitenSubjectGate.skipRedirect};
+    },
+    restorePhoto() {
+      if(LitenSubjectGate.pending || LitenSubjectGate.blocked || document.getElementById('ageGate')?.classList.contains('is-open'))return;
+      if(!acceptedSource){setUploadState('error',UPLOAD_ERROR || 'Photo analysis failed. Please try again.');return;}
+      const held=acceptedSource;
+      uploadedPhotoDataUrl=held.photo;SRC_B64=held.b64;SRC_MIME=held.mime;ANALYZE_RESULT=held.analysis;
+      SUBJECT=held.subject;SUBJECT_DETECTED=held.detected;SUBJECT_FORCED=held.forced;
+      ASPECT=held.aspect;ASPECT_FORCED=held.aspectForced;SESSION_ID=held.session;SOURCE_ASSET_ID=held.asset;
+      SRC.b64=held.b64;SRC.dataUrl=held.photo;LitenSubjectGate.routing=held.routing;LitenSubjectGate.skipRedirect=held.skipRedirect;
+      holdActiveSource(held.photo,held.analysis);setUploadState('ready');
+    },
     uploadInput: () => photoFileInput,
     uploadFiles(files) {
       const transfer = new DataTransfer(); for (const file of files) transfer.items.add(file);

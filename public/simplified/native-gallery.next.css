@@ -1,4 +1,5 @@
 /* Native gallery/cards remain owned by the original series page. */
+/* Batch 1: approved Sections 01/07 action reservation; existing artwork styling stays below. */
 body.native-gallery #optPickForMe,body.native-gallery #pfmSizes,
 body.native-gallery #curPick4Btn,body.native-gallery .cur-modebar,
 body.native-gallery .your-collection,body.native-gallery #curPackages,
@@ -276,3 +277,43 @@ body.native-gallery.groups-shapes #workshop{grid-column:1/-1!important}
  body.native-gallery.groups-shapes #groupsShapes .aspect-opt[data-aspect="16:9"] .revision-shape-icon img{width:176px!important;height:99px!important;object-fit:fill}
  body.native-gallery.groups-shapes #groupsShapes>.groups-forward{width:100%;max-width:calc((1210px - 3*28px)/4*3 + 2*28px);box-sizing:border-box}
 }
+
+/* UX batch 1: Sections 01/07 tablet context and action reservation. */
+body.native-gallery:has(#workshop) #lgTray{display:none!important}
+@media(min-width:768px) and (max-width:1023px){
+ body.native-gallery:has(#workshop):not(.groups-shapes) #workshop{height:calc(100dvh - var(--mh-h,64px) - 64px);min-height:0;overflow:hidden;padding-top:0}
+ body.native-gallery:not(.groups-shapes) #workshop #deck{flex:1;min-height:0}
+ body.native-gallery:not(.is-format):not(.groups-shapes) .shell{height:calc(100dvh - var(--mh-h,64px));min-height:0;overflow:hidden}
+ body.native-gallery:not(.is-format):not(.groups-shapes) #discoveryView{height:100%!important;min-height:0!important;overflow:hidden!important;padding-bottom:calc(64px + env(safe-area-inset-bottom))!important}
+ body.native-gallery #discoveryView #stageScroll{flex:1;min-height:0;height:auto!important;max-height:none!important}
+ body.native-gallery .native-selection-controls{position:static;left:auto;width:100%;padding:16px 24px;flex:none;box-sizing:border-box}
+ body.native-gallery .native-selection-controls:not(:has(.native-selection-card:not([hidden]))){display:none}
+ body.native-gallery .native-continue{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:24px;right:24px;width:calc(100% - 48px);min-height:48px}
+}
+@media(min-width:1024px) and (max-width:1024px){
+ body.native-gallery:has(#workshop):not(.groups-shapes) .rooms{display:grid!important;grid-template-columns:280px minmax(0,1fr)!important;grid-template-areas:"curator workshop"!important;height:calc(100dvh - var(--mh-h,88px));min-height:0}
+ body.native-gallery:has(#workshop):not(.groups-shapes) .room--curator{display:block!important;margin:0;padding:20px;min-height:0;height:100%;overflow:auto;box-sizing:border-box}
+ body.native-gallery:has(#workshop):not(.groups-shapes) #workshop{margin:0;min-width:0;width:100%;height:100%;box-sizing:border-box}
+ body.native-gallery:not(.is-format):not(.groups-shapes) .shell{grid-template-columns:280px minmax(0,1fr);height:calc(100dvh - var(--mh-h,88px));overflow:hidden}
+ body.native-gallery:not(.is-format):not(.groups-shapes) #discoveryRail{position:static!important;transform:none!important;inset:auto!important;width:280px!important;max-width:none!important;height:100%!important;max-height:none!important;grid-column:1;grid-row:1;overflow:auto!important}
+ body.native-gallery #discoveryRail .mcur{overflow:auto;min-height:0;padding-bottom:calc(150px + var(--continue-height,48px))}
+ body.native-gallery:not(.is-format):not(.groups-shapes) #discoveryView{grid-column:2;grid-row:1;min-width:0;width:100%!important;height:100%!important;overflow:hidden!important}
+ body.native-gallery #discoveryView #stageScroll{min-width:0;min-height:0;height:100%!important}
+}
+body.native-gallery .sc-photo-inline .sc-upload-body>h2{display:none}
+body.native-gallery .sc-photo-modal .native-photo-prompt{display:none!important}
+body.native-gallery :is(.card[data-base-id],[data-effect-id]):focus-visible{outline:2px solid #F0EBE1;outline-offset:3px}
+/* Section 09 compact upload: approved dimensions, copy and no-blur backdrop. */
+body.native-gallery .sc-photo-modal .sc-upload-layer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(40 33 27 / 50%);backdrop-filter:none}
+body.native-gallery .sc-photo-modal .sc-upload-panel{width:min(360px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:1px solid #BCA17A!important;border-radius:10px;background:#F0EBE1;animation:none}
+body.native-gallery .sc-photo-modal .sc-upload-panel>header{background:transparent;border:0;padding:0;min-height:44px;justify-content:flex-end}
+body.native-gallery .sc-photo-modal .sc-upload-panel>header img{display:none}
+body.native-gallery .sc-photo-modal .sc-upload-panel>header button{position:static;color:#302820}
+body.native-gallery .sc-photo-modal .sc-upload-body{padding:0}
+body.native-gallery .sc-photo-modal .sc-upload-body h2{font-size:22px}
+body.native-gallery .sc-photo-modal .sc-drop{min-height:44px;border-width:1px;border-style:solid}
+body.native-gallery .sc-photo-modal .sc-drop strong,body.native-gallery .sc-photo-modal .sc-camera-button{font-size:20px}
+body.native-gallery .sc-photo-modal .sc-inline-thumbnail{max-width:100%;max-height:100px;object-fit:contain}
+body.native-gallery .sc-photo-modal .sc-drop span{display:none}
+body.native-gallery .sc-photo-modal .sc-photo-or{display:none}
+body.native-gallery .sc-photo-modal .sc-camera-button{margin-top:16px}
