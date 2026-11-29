@@ -3,6 +3,9 @@
 'use strict';
 if(!document.documentElement.classList.contains('shared-collection-entry')||!window.mycoll)return;
 const grid=document.getElementById('mycollGrid'), root=document.getElementById('mycoll');
+// Collection contains all three series; its legacy host registry is Pets-only.
+window.LitenCollectionRegistries={pets:window.PETS_REGISTRY||window.EFFECT_REGISTRY};
+void (async()=>{for(const [series,url] of [['portraits','/effect-registry.js'],['groups','/groups-registry.js']]){const original=window.EFFECT_REGISTRY;try{await import(url);window.LitenCollectionRegistries[series]=window.EFFECT_REGISTRY;}finally{window.EFFECT_REGISTRY=original;}}if(window.FEATURED){const name=document.querySelector('.mc-artwork-name');if(name)name.textContent=pieceDisplayName(window.FEATURED);}})().catch(()=>{});
 let sort='newest',pendingKey=null,fullKey=null,fullSource=null,fullToken=0;
 let mobileView=null;
 {try{mobileView=JSON.parse(sessionStorage.getItem('liten_collection_mobile_view')||'null');if(mobileView){if(['all','preview','purchased'].includes(mobileView.state))MC_STATE=mobileView.state;if(['all','Portraits','Groups','Pets'].includes(mobileView.series))MC_SERIES=mobileView.series;if(['newest','oldest'].includes(mobileView.sort))sort=mobileView.sort;}}catch(_){} }

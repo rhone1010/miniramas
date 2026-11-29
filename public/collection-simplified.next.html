@@ -7281,7 +7281,7 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
 
 function pieceDisplayName(p){
   var raw = p && p.name;
-  var registry = window.EFFECT_REGISTRY;
+  var registry = window.LitenCollectionRegistries && window.LitenCollectionRegistries[String(p && p.series || '').toLowerCase()] || window.EFFECT_REGISTRY;
   var effect = registry && registry.effects.find(function(e){ return e.id === raw || e.label === raw; });
   return effect ? effect.label : 'Crafted Images';
 }
