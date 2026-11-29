@@ -4,6 +4,7 @@
 'use strict';
 import('/free-beta.next.js');
 var header=document.querySelector('.liten-masthead');if(!header)return;
+var responsiveStyle=document.createElement('link');responsiveStyle.rel='stylesheet';responsiveStyle.href='/simplified/responsive.next.css';document.head.append(responsiveStyle);
 var data=[{label:'Create',items:[['Portraits','/portraits'],['Groups','/groups'],['Pets','/pets']]},{label:'Gifts',items:[['Gift Collection','/gifts.next.html'],['Print Shop','/discovery?print_pick=1']]},{label:'My Collection',href:'/collection?from=portraits'},{label:'More',items:[['Gallery','/gallery'],['Community','/community'],['Help','/help.next.html']]},{label:'Account',items:[['Account','/account'],['Paid Gifts','/gift-wizard.next.html?account=gifts'],['Orders','/account','orders'],['Sign in',null,'auth'],['Switch account',null,'switch-account']]}];
 var restoredSeries=new URLSearchParams(location.search).get('from');
 var series=/^\/groups/.test(location.pathname)?'groups':/^\/pets/.test(location.pathname)?'pets':'portraits';
@@ -35,7 +36,7 @@ if(returnPath){var labelBack=function(){var b=document.getElementById('mycollBac
 var consentScript=document.createElement('script');consentScript.src='/site-consent.next.js';document.head.append(consentScript);
 var caret='<svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2 8 10.6l4.8-4.4"/></svg>';
 header.innerHTML='<a class="masthead__brand" href="/homepage.next.html" aria-label="LITEN &amp; Co homepage"><img class="mh-mark" src="/homepage/liten-and-co.png" alt="LITEN &amp; Co"></a><button class="mh-menu" id="litenMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="litenDrawer" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg></button><nav class="masthead__nav" id="litenDrawer" aria-label="LITEN &amp; Co">'+data.map(function(group,i){if(group.href)return '<a href="'+group.href+'">'+group.label+'</a>';return '<div class="mh-series"><button class="mh-series-btn" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="liten-menu-'+i+'">'+group.label+' '+caret+'</button><div class="mh-series-menu" id="liten-menu-'+i+'" role="menu" hidden>'+group.items.map(function(item){return item[1]?'<a role="menuitem" href="'+item[1]+'"'+(item[2]?' data-action="'+item[2]+'"':'')+'>'+item[0]+'</a>':'<button type="button" role="menuitem" data-action="'+item[2]+'">'+item[0]+'</button>';}).join('')+'</div></div>';}).join('')+'</nav><span class="preview-note"></span>';
-var mobile=matchMedia('(max-width:1000px)'),toggle=header.querySelector('.mh-menu'),nav=header.querySelector('nav'),menus=[];
+var mobile=matchMedia('(max-width:1023px)'),toggle=header.querySelector('.mh-menu'),nav=header.querySelector('nav'),menus=[];
 function close(m,focus){m.panel.hidden=true;m.btn.setAttribute('aria-expanded','false');if(focus)m.btn.focus();}
 function closeAll(){menus.forEach(function(m){close(m,false)});}
 function drawerClose(focus){closeAll();nav.removeAttribute('data-open');toggle.setAttribute('aria-expanded','false');if(focus)toggle.focus();}

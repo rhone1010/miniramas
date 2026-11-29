@@ -6,6 +6,7 @@
   if (!bridge) return;
   document.body.classList.add('native-gallery');
   const groups = window.LitenDiscoverySeries === 'groups';
+  import('/simplified/responsive-gallery.next.js');
   if (!groups) {
     showReview = function () { closePickSizes(); if (SLOTS.length !== targetBundle()) lockTier(); showAspect(); };
     hideAspect = function () { showDiscovery(); };
@@ -127,7 +128,7 @@
     const small=matchMedia('(max-width:1023px)').matches;
     const tablet=matchMedia('(min-width:768px) and (max-width:1023px)').matches;
     const galleryScroll=document.getElementById('stageScroll')||document.getElementById('effectFloor');
-    const selectionContainer=tablet?(groups?document.getElementById('workshop'):galleryScroll?.parentElement):small?galleryScroll:container;
+    const selectionContainer=small?(groups?document.getElementById('workshop'):galleryScroll?.parentElement):container;
     if(selectionContainer && controls.parentElement!==selectionContainer)selectionContainer.prepend(controls);
     filterWorld();
     const curatorHeading=rail.querySelector('.curator');
@@ -151,6 +152,7 @@
       if(groups && !wired.has(button)){wired.add(button);button.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(bridge.photoReady() && bridge.selected().length)bridge.continueGallery();},true);}
       button.disabled=!bridge.photoReady() || !bridge.selected().length || photos.pending();
     }
+    window.LitenResponsiveGallery?.();
   }
   photos.setGallery(true); photos.start();
   addEventListener('resize',place);
