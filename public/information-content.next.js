@@ -40,7 +40,7 @@ artwork:{title:'AI Artwork & Likeness',review:true,intro:'Your photograph is the
 ]},
 contact:{title:'Contact & Support',intro:'Find an answer, ask about an order, or tell the studio what needs attention.',sections:[
 {id:'help',title:'Help, in three familiar paths',html:'<p><a href="/help">Help &amp; Support</a> brings together Learn &amp; Explore, Support and Make It Right. Use Learn &amp; Explore for photograph guidance and workshop information; Support for payments, account access, missing artwork, downloads and technical issues.</p>'},
-{id:'concierge',title:'Ask Concierge',html:'<p>Open Ask Concierge in Help for questions and guidance to the right support path. Concierge can explain; the conversation itself cannot authorize refunds, grant unlocks or approve orders.</p>'},
+{id:'concierge',title:'Ask Concierge',html:'<p>Open Ask Concierge in Help for questions and guidance to the right support path. Concierge can explain; the conversation itself cannot authorize refunds or approve orders.</p>'},
 {id:'make-it-right',title:'Make It Right',html:'<p>For artwork you are unhappy with, <a href="/help#make-it-right">Make It Right</a> lets you select artwork, describe the problem and request a resolution. Sign in to connect the request with your artwork and support record.</p>'},
 {id:'studio',title:'Contact the studio',html:'<p>Email <a href="mailto:hello@litenco.com">hello@litenco.com</a>, or use Talk to us within Help. Include your account email, relevant order details and a brief description. Screenshots or photographs can help. Do not include your full payment-card number.</p><p>For privacy or accessibility requests, use the same address and tell us what you need. We do not publish a guaranteed response time.</p>'}
 ]},

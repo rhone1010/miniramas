@@ -312,7 +312,7 @@
   function greet() {
     bubble('con',
       'Good day. Ask me anything about how Liten & Co works \u2014 finishes, ' +
-      'photographs, Collection Unlocks, what becomes of your picture. I can answer ' +
+      'photographs, what becomes of your picture. I can answer ' +
       'questions and help you contact the studio.');
 
     seeds.innerHTML = '';
