@@ -194,6 +194,40 @@ function route(req: NextRequest, url: URL) {
   // Approved Foyer bypass: retain photo handoffs while entering Discovery directly.
   // Ordinary series entry is direct, preserving query context without a redirect/history hop.
   const entryPath = url.pathname.replace(/\/+$/, '') || '/';
+  // Test deployment only: redirect before any legacy page can render.
+  if (process.env.VERCEL_ENV === 'preview' || process.env.LITEN_SIMPLIFIED_PREVIEW === '1') {
+    const previewPages: Record<string, string> = {
+    '/':'/homepage-semicircle.next.html',
+    '/home':'/homepage-semicircle.next.html',
+    '/homepage.next.html':'/homepage-semicircle.next.html',
+    '/homepage-refined.next.html':'/homepage-semicircle.next.html',
+    '/homepage/simplified/index.next.html':'/homepage-semicircle.next.html',
+    '/portraits':'/portraits-simplified.next.html',
+    '/portraits.html':'/portraits-simplified.next.html',
+    '/discovery':'/portraits-simplified.next.html',
+    '/discovery-consolidated-draft.html':'/portraits-simplified.next.html',
+    '/foyer.html':'/portraits-simplified.next.html',
+    '/pets':'/pets-simplified.next.html',
+    '/pets.html':'/pets-simplified.next.html',
+    '/pets/discovery':'/pets-simplified.next.html',
+    '/pets/portraits':'/pets-simplified.next.html',
+    '/pets-foyer.html':'/pets-simplified.next.html',
+    '/groups':'/groups-simplified.next.html',
+    '/groups.html':'/groups-simplified.next.html',
+    '/groups/foyer':'/groups-simplified.next.html',
+    '/groups-foyer.html':'/groups-simplified.next.html',
+    '/collection':'/collection-simplified.next.html',
+    '/gallery':'/gallery.next.html',
+    '/community':'/community.next.html',
+    '/help':'/help.next.html',
+    '/help.html':'/help.next.html'
+  };
+    if (previewPages[entryPath]) {
+      const preview = new URL(url.toString());
+      preview.pathname = previewPages[entryPath];
+      return NextResponse.redirect(preview);
+    }
+  }
   const foyerReturns: Record<string, string> = { '/foyer.html':'/portraits', '/pets-foyer.html':'/pets/discovery', '/groups-foyer.html':'/groups', '/groups/foyer':'/groups' };
   if (foyerReturns[entryPath]) {
     const destination = new URL(url.toString());
