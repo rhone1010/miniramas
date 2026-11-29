@@ -55,3 +55,5 @@ html:has(.gifts-page){scroll-snap-type:none}
  #gift-session-list{grid-template-columns:minmax(0,1fr)}
  .gift-footer{align-items:flex-start;flex-direction:column;gap:0}
 }
+/* Approved 44px minimum touch target on small screens (Sections 02/04): height only; every other value unchanged. */
+@media(max-width:1000px){.gifts-page .gift-return-existing{display:flex;align-items:center;justify-content:center;min-height:44px}}
