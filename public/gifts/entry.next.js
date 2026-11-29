@@ -1,5 +1,9 @@
 import {GiftBackend,GiftApiError} from '../gift-wizard/backend.next.js';
 import {beautyPhoto} from '../gift-wizard/beauty-scenes.next.js';
+import {betaReady} from '../free-beta.next.js';
+import {mountPreviewOnlyNotice} from '../gift-wizard/preview-only.next.js';
+
+void betaReady.then(mode=>mountPreviewOnlyNotice(mode,'entry'));
 
 const api=new GiftBackend((url,init)=>fetch(url,init));
 const element=id=>document.getElementById(id);

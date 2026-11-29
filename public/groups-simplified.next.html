@@ -8045,6 +8045,7 @@ window.EFFECT_PREVIEWS = {
     : reason === 'insufficient_crafts'  ? (balance + (balance === 1 ? ' craft' : ' crafts') + ' left \u00b7 this needs ' + needed)
     : reason === 'unreachable'          ? 'Could not reach the studio'
     :                                     'This craft could not be started';
+    tbcGoSub.dataset.craftError = tbcGoSub.textContent;
   }
 
   /* ---- one piece ---------------------------------------------------------

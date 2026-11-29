@@ -120,3 +120,7 @@ body.native-gallery:is(.is-format,.groups-shapes) :is(#btnCraft,#groupsShapeCraf
 @media(hover:hover){body.native-gallery:is(.is-format,.groups-shapes) :is(#btnCraft,#groupsShapeCraft,.phone-forward,.ux-groups-dock .ux-forward):hover:not(:disabled){background:#D5B785!important}}
 body.native-gallery:is(.is-format,.groups-shapes) :is(#btnCraft,#groupsShapeCraft,.phone-forward,.ux-groups-dock .ux-forward):active:not(:disabled){background:#A78350!important}
 body.native-gallery:is(.is-format,.groups-shapes) :is(#btnCraft,#groupsShapeCraft,.phone-forward,.ux-groups-dock .ux-forward):disabled{background:#D8CFC0!important;border-color:transparent!important;box-shadow:none!important}
+/* Section 09 persistent feedback; Section 03 approved readable palette. */
+body.native-gallery .native-craft-feedback{position:fixed!important;top:calc(var(--masthead-h) + 24px)!important;right:24px!important;width:min(360px,calc(100% - 48px))!important;box-sizing:border-box!important;z-index:1000;background:#F0EBE1!important;color:#A12D38!important;border:1px solid #BCA17A!important;border-radius:6px!important;padding:16px!important;margin:0!important;font:400 16px/1.4 Arial,sans-serif!important;text-align:left!important}
+body.native-gallery .native-craft-feedback[hidden]{display:none!important}
+@media(max-width:1023px){body.native-gallery .native-craft-feedback{top:auto!important;right:16px!important;left:16px!important;width:auto!important;bottom:calc(64px + env(safe-area-inset-bottom,0px) + 16px)!important;padding:12px!important}}

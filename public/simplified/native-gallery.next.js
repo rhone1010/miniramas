@@ -7,6 +7,7 @@
   document.body.classList.add('native-gallery');
   const groups = window.LitenDiscoverySeries === 'groups';
   import('/simplified/responsive-gallery.next.js');
+  import('/simplified/feedback.next.js');
   if (!groups) {
     showReview = function () { closePickSizes(); if (SLOTS.length !== targetBundle()) lockTier(); showAspect(); };
     hideAspect = function () { showDiscovery(); };

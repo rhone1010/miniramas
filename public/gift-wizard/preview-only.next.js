@@ -1,8 +1,8 @@
 // Presentation only. The server's existing commerce guard remains authoritative.
 export function mountPreviewOnlyNotice(mode, view, root = document) {
     root.getElementById('gift-preview-only')?.remove();
-    if (mode === false || !['generation', 'acceptance', 'compositions', 'focus', 'compare'].includes(view)) return;
-    const screen = root.getElementById('screen');
+    if (mode === false || !['entry', 'photo', 'effects', 'products', 'configuration', 'generation', 'acceptance', 'compositions', 'focus', 'compare'].includes(view)) return;
+    const screen = root.getElementById('screen') || root.querySelector('.gift-center');
     if (!screen) return;
     const notice = root.createElement('section');
     notice.id = 'gift-preview-only';

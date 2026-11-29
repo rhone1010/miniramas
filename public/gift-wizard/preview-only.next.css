@@ -8,12 +8,13 @@
     margin-bottom: 24px;
     text-align: left;
 }
-#screen .gift-preview-only h2 {
+.gift-center .gift-preview-only{--gold:#BD965E;--ivory:#F0EBE1;--forest:#3D4B38;--wine:#591F28}
+#screen .gift-preview-only h2, .gift-center .gift-preview-only h2 {
     color: var(--wine);
     font: 400 28px/1.15 Cormorant, serif;
     margin: 0 0 16px;
 }
-#screen .gift-preview-only p {
+#screen .gift-preview-only p, .gift-center .gift-preview-only p {
     font: 400 22px/1.4 Cormorant, serif;
     margin: 0;
 }
