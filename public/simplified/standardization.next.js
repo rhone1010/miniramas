@@ -25,5 +25,5 @@
  let queued=false;
  new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;bind();});}).observe(document.body,{subtree:true,childList:true});
  bind();
- document.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('#signinSend,#signinDone')){event.preventDefault();event.target.click();}});
+ document.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('#signinDone')){event.preventDefault();event.target.click();}});
 })();
