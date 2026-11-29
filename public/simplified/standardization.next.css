@@ -77,6 +77,13 @@ body.native-gallery #discoveryRail .ui-category[aria-pressed=true]{background:va
 /* Section 09 existing modal, field and feedback surfaces. Immersive art stays separate. */
 body :is(.mc-design-dialog:not(#mcDesignFull),#signinModal .m-card,.sc-photo-modal .sc-upload-panel){box-sizing:border-box;width:min(480px,calc(100vw - 2 * var(--modal-clearance)))!important;max-width:calc(100vw - 2 * var(--modal-clearance))!important;max-height:calc(100dvh - 2 * var(--modal-clearance))!important;padding:var(--modal-padding)!important;margin:auto;background:var(--color-ivory)!important;color:var(--color-text)!important;border:1px solid var(--color-gold-muted)!important;border-radius:10px!important;box-shadow:var(--shadow-raised)!important;overflow:auto;backdrop-filter:none!important}
 body .mc-design-dialog.mc-compact{width:min(360px,calc(100vw - 2 * var(--modal-clearance)))!important;padding:24px!important}
+body :is(.lc-preferences,.cancel-gift-dialog){box-sizing:border-box;width:min(480px,calc(100vw - 2 * var(--modal-clearance)))!important;max-width:calc(100vw - 2 * var(--modal-clearance))!important;max-height:calc(100dvh - 2 * var(--modal-clearance))!important;padding:var(--modal-padding)!important;margin:auto;background:var(--color-ivory)!important;color:var(--color-text)!important;border:1px solid var(--color-gold-muted)!important;border-radius:10px!important;box-shadow:var(--shadow-raised)!important;overflow:auto;backdrop-filter:none!important}
+body .cancel-gift-dialog{width:min(360px,calc(100vw - 2 * var(--modal-clearance)))!important;padding:24px!important}
+body :is(.lc-preferences,.cancel-gift-dialog) :is(h2,strong){font:400 var(--text-section)/1.25 var(--font-serif);color:var(--theme-heading)}
+body :is(.lc-preferences,.cancel-gift-dialog) :is(p,label){font:400 16px/1.5 var(--font-sans)}
+body .lc-preferences label{min-height:44px;align-items:center}
+body :is(.lc-preferences,.cancel-gift-dialog) :is(.lc-actions,.actions){display:flex;flex-wrap:wrap;gap:12px}
+body :is(.lc-preferences,.cancel-gift-dialog) button{min-height:44px;border-radius:6px;font:400 16px/1.3 var(--font-sans)}
 body :is(.mc-design-dialog,dialog)::backdrop{background:rgb(40 33 27 / 50%)!important;backdrop-filter:none!important}
 body :is(#signinModal,.sc-photo-modal .sc-upload-layer){background:rgb(40 33 27 / 50%)!important;backdrop-filter:none!important}
 body :is(.mc-filter-dialog)::before{display:none}
@@ -94,6 +101,7 @@ body .ui-button[data-variant]:disabled{background:var(--color-control-disabled)!
 body .mc-filter-options button{min-height:44px;font:400 16px/1.3 var(--font-sans);border-radius:6px;border-color:var(--color-gold-muted);white-space:normal}
 body .mc-filter-options button[aria-pressed=true]{background:var(--color-oxblood);color:var(--color-ivory)}
 @media(max-width:1023px){body .mc-design-dialog.mc-compact{padding:20px!important}}
+@media(max-width:1023px){body .cancel-gift-dialog{padding:20px!important}}
 /* Sections 01, 06 and 07: Collection grid and the existing artwork context. */
 body.mc-designed #mycollGrid{grid-template-columns:repeat(var(--gallery-cols),minmax(0,1fr))!important;gap:var(--gallery-gap)!important;padding:var(--stage-p-top) var(--stage-p-inline) var(--stage-p-bottom)!important}
 body.mc-designed #mycollGrid>.card{border:1px solid var(--color-gold)!important;border-radius:10px!important;box-shadow:var(--shadow-soft)!important}
@@ -186,6 +194,16 @@ body .lcf-panel :is(button,.lcf-chips button){min-height:44px;font-size:16px;bor
 body .lcf-panel .lcf-x{width:44px;height:44px;font-size:20px}
 body .lcf-panel .lcf-send{min-height:48px;background:var(--color-oxblood);color:var(--color-ivory);font:400 var(--text-action)/1.2 var(--font-serif)}
 body .lcf-scrim{background:rgb(40 33 27 / 50%);backdrop-filter:none}
+/* Section 09: opacity-only modal entry; expanded mobile padding is 24px. */
+body :is(.sc-photo-modal .sc-upload-panel,#signinModal.is-open .m-card,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-panel.open){animation:ui-fade-in 200ms ease-out!important}
+body :is(.lc-preferences[open],.cancel-gift-dialog[open]){animation:ui-fade-in 200ms ease-out!important}
+body :is(#signinModal,.mc-design-dialog:not(#mcDesignFull),.lcf-panel){opacity:0;transition:opacity 150ms ease-out,display 150ms allow-discrete,overlay 150ms allow-discrete}
+body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-panel.open){opacity:1;transition-duration:200ms}
+@starting-style{body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-panel.open){opacity:0}}
+@media(max-width:1023px){body .lcf-panel{--modal-padding:24px}}
+@media(prefers-reduced-motion:reduce){body :is(.sc-photo-modal .sc-upload-panel,#signinModal.is-open .m-card,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-panel.open){animation:none!important}}
+@media(prefers-reduced-motion:reduce){body :is(.lc-preferences[open],.cancel-gift-dialog[open]){animation:none!important}}
+@media(prefers-reduced-motion:reduce){body :is(#signinModal,.mc-design-dialog:not(#mcDesignFull),.lcf-panel){transition:none!important}}
 @media(min-width:1024px){body.mc-designed #discoveryRail{position:fixed!important;inset:var(--masthead-h) auto 0 0!important;transform:none!important;display:flex!important;width:var(--rail-w)!important;max-height:none!important;height:calc(100dvh - var(--masthead-h))!important}body.mc-designed #mycoll{left:var(--rail-w)!important;width:calc(100vw - var(--rail-w))!important}body.mc-designed .mc-mobile-back{display:none!important}body.mc-designed .mc-design-head{display:flex!important}}
 @media(max-width:1023px){body.mc-designed #mycoll{left:0!important;width:100%!important;overflow:auto!important}body.mc-designed #mycoll>#discoveryRail{position:static!important;display:flex!important;width:100%!important;height:auto!important;max-height:none!important;flex:none;transform:none!important;padding:var(--rail-inner-p) var(--stage-p-inline)!important}body.mc-designed #mycoll>#discoveryRail>#mycollBackRail{display:none}body.mc-designed #mycollGrid{flex:none!important;overflow:visible!important}body.mc-designed #discoveryRail .mc-artwork-rail{margin-top:0}body.mc-designed #discoveryRail:has(.mc-artwork-rail) .mc-artwork-preview{max-height:360px}body.mc-designed #discoveryRail:not(:has(.mc-artwork-rail)){display:none!important}}
 @media(prefers-reduced-motion:reduce){body :is(.ui-button,.ui-input,.ui-textarea),#stage-c .sc-world-card .sc-strip picture>img{animation:none;transition:none}}

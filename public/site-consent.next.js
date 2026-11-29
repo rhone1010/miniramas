@@ -19,6 +19,9 @@ function close(){if(dialog.open)dialog.close();if(returnFocus&&returnFocus.isCon
 var initialDismissed=false;
 function showInitial(){if(choice||initialDismissed||dialog.open)return;var competing=Array.from(document.querySelectorAll('dialog[open],[role=dialog][aria-modal=true],[data-role=modal].is-open')).some(function(el){return el!==banner&&el!==dialog&&el.getClientRects().length});if(competing){if(banner.open)banner.close();return}if(banner.open)return;banner.hidden=false;banner.showModal()}
 new MutationObserver(showInitial).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','aria-modal','class']});
+window.addEventListener('load',showInitial,{once:true});
+document.addEventListener('load',function(e){if(e.target.tagName==='LINK'&&e.target.rel==='stylesheet')showInitial()},true);
+document.addEventListener('transitionend',function(e){if(e.target.matches('.lcf-panel,#signinModal,.mc-design-dialog'))showInitial()});
 banner.addEventListener('cancel',function(){initialDismissed=true});
 showInitial();
 dialog.addEventListener('cancel',function(e){e.preventDefault();close()});

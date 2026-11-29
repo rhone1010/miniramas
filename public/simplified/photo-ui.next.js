@@ -34,12 +34,22 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   let gallery=false, expanded=false, shownPhoto=null, acceptedPhoto=null, replacing=false;
   let stream=null, shot=null, cameraRequest=0, poll=null, returnFocus=null, pending=false, observedBusy=false;
   function stopCamera(){cameraRequest++;stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;camera.hidden=true;shot=null;}
+  let closingUpload=null;
   function closeUpload(){
-    host.classList.remove('sc-photo-modal');host.classList.add('sc-photo-inline');
-    inlineParent.append(host);panel.setAttribute('role','region');panel.removeAttribute('aria-modal');
-    layer.hidden=!gallery;root.inert=false;clearInterval(poll);poll=null;stopCamera();returnFocus?.focus({preventScroll:true});
+    if(closingUpload)return;
+    clearInterval(poll);poll=null;stopCamera();
+    const finish=()=>{
+      closingUpload=null;host.classList.remove('sc-photo-modal');host.classList.add('sc-photo-inline');
+      inlineParent.append(host);panel.setAttribute('role','region');panel.removeAttribute('aria-modal');
+      layer.hidden=!gallery;root.inert=false;returnFocus?.focus({preventScroll:true});
+    };
+    if(host.classList.contains('sc-photo-modal')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      closingUpload=layer.animate([{opacity:1},{opacity:0}],{duration:150,easing:'ease-out'});
+      closingUpload.finished.then(finish,()=>{});
+    }else finish();
   }
   function openUpload(){
+    if(closingUpload){closingUpload.cancel();closingUpload=null;}
     if(pending){panel.focus();return;}
     replacing=!!acceptedPhoto;returnFocus=document.activeElement;pending=false;status.textContent='';
     retry.hidden=true;
