@@ -8245,7 +8245,7 @@ async function startCheckout(){
   var betaMode;
   try { betaStudio = await import('/studio-beta.next.js'); betaMode = await betaStudio.betaReady; }
   catch (_) { resetCraftBtn(btn, origText); return; }
-  if (betaMode === null) { showCheckoutError('We couldn’t finish this piece. Please contact us.'); resetCraftBtn(btn, origText); return; }
+  if (betaMode === null) { showCheckoutError("We couldn't complete your artwork. Please try again.", true); resetCraftBtn(btn, origText); return; }
   btn.textContent = betaMode ? 'Crafting…' : 'Opening checkout…';
   btn.classList.add('is-loading');
 
@@ -8292,7 +8292,7 @@ async function startCheckout(){
     try {
       var betaResult = await betaStudio.craftBetaPortfolio(payload);
       beginPaidRun({ portfolioId: betaResult.portfolioId, series: payload.series, effectIds: payload.selectedEffectIds.slice() });
-    } catch (_) { showCheckoutError('We couldn’t finish this piece. Please contact us.'); }
+    } catch (_) { var retryable = betaStudio ? betaStudio.isRetryableCraftFailure(_) : _ instanceof TypeError; showCheckoutError(retryable ? "We couldn't complete your artwork. Please try again." : 'We couldn’t finish this piece. Please contact us.', retryable); }
     finally { resetCraftBtn(btn, origText); }
     return;
   }
@@ -8413,11 +8413,12 @@ function resetCraftBtn(btn, text){
   btn.classList.remove('is-loading');
 }
 
-function showCheckoutError(msg){
+function showCheckoutError(msg, retryable){
   var existing = document.getElementById('checkoutError');
   if (existing) existing.remove();
   var el = document.createElement('div');
   el.id = 'checkoutError';
+  el.dataset.retryable = String(retryable === true);
   el.style.cssText = 'color:var(--oxblood);font-family:var(--serif);font-size:1.1rem;text-align:center;margin:12px 0 0;padding:8px 12px;background:rgba(125,66,66,.12);border-radius:8px;';
   el.textContent = msg;
   var craft = document.getElementById('btnCraft') || document.getElementById('groupsShapeCraft');

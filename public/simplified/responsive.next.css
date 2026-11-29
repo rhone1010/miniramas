@@ -115,6 +115,7 @@ body.native-gallery #groupsShapes .aspect-gallery__title{color:#f3ede1!important
 }
 @media(max-width:1024px){body.native-gallery.groups-shapes #groupsShapes .aspect-gallery>.groups-forward{display:none!important}}
 body.native-gallery .phone-dock[hidden]{display:none!important}
+body.native-gallery:is(.is-format,.groups-shapes) :is(.phone-dock,.ux-groups-dock) .revision-selection-count{display:none!important}
 /* Sections 03 palette and 04 dark-stage primary action states. */
 body.native-gallery:is(.is-format,.groups-shapes) :is(#btnCraft,#groupsShapeCraft,.phone-forward,.ux-groups-dock .ux-forward){background:#BD965E!important;color:#28211B!important;border-color:#BD965E!important}
 @media(hover:hover){body.native-gallery:is(.is-format,.groups-shapes) :is(#btnCraft,#groupsShapeCraft,.phone-forward,.ux-groups-dock .ux-forward):hover:not(:disabled){background:#D5B785!important}}

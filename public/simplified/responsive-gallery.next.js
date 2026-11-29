@@ -4,6 +4,7 @@ const groups=window.LitenDiscoverySeries==='groups';
 const originals=new Map();
 const set=(el,values)=>{if(!el)return;let held=originals.get(el);if(!held){held=new Map();originals.set(el,held);}for(const [key,value]of Object.entries(values)){if(!held.has(key))held.set(key,[el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);const v=String(value);if(el.style.getPropertyValue(key)!==v||el.style.getPropertyPriority(key)!=='important')el.style.setProperty(key,v,'important');}};
 const px=n=>Math.max(0,n)+'px';
+const restore=el=>{const props=originals.get(el);if(!props)return;for(const [key,[value,priority]]of props){if(value)el.style.setProperty(key,value,priority);else el.style.removeProperty(key);}originals.delete(el);};
 window.LitenResponsiveGallery=function(){
  if(!parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--masthead-h')))return;
  if(document.body.classList.contains('is-format')||document.body.classList.contains('groups-shapes')){
@@ -76,12 +77,19 @@ window.LitenResponsiveGallery=function(){
  const toolbarHeight=toolbar?.getBoundingClientRect().height||0;
  const top=contextHeight+topPad+(toolbarHeight?toolbarHeight+12:0);
  const category=main.querySelector('.creation-silo-rail');
- const categoryWidth=category&&getComputedStyle(category).display!=='none'?category.getBoundingClientRect().width:0;
+ if(category){restore(category);for(const button of category.querySelectorAll('button'))restore(button);}
+ const mobileCategory=innerWidth<768&&category&&getComputedStyle(category).display!=='none';
+ const categoryWidth=!mobileCategory&&category&&getComputedStyle(category).display!=='none'?category.getBoundingClientRect().width:0;
  if(category)set(category,{top:px(top),bottom:px(action+bottomPad),height:'auto','max-height':'none','overflow-y':'auto',right:px(pad)});
+ if(mobileCategory){
+   set(category,{display:'flex','flex-direction':'row',left:px(pad),right:px(pad),bottom:'auto',width:'auto',height:'64px','overflow-x':'auto','overflow-y':'hidden',gap:'12px'});
+   for(const button of category.querySelectorAll('button'))set(button,{flex:'0 0 44px',width:'44px','min-width':'44px',height:'44px','min-height':'44px',margin:'0'});
+ }
  const right=pad+(categoryWidth?categoryWidth+gap:0);
+ const galleryTop=top+(mobileCategory?64+gap:0);
  const availableWidth=Math.max(0,main.getBoundingClientRect().width-pad-right);
- const availableHeight=Math.max(0,workspace-top-action-bottomPad);
- set(scroll,{position:'absolute',top:px(top),bottom:px(action+bottomPad),left:px(pad),right:px(right),width:'auto',height:'auto','max-height':'none','min-height':'0',margin:'0',padding:'0','box-sizing':'border-box','overflow-y':'auto','overflow-x':'hidden','scrollbar-gutter':'stable','container-type':'normal'});
+ const availableHeight=Math.max(0,workspace-galleryTop-action-bottomPad);
+ set(scroll,{position:'absolute',top:px(galleryTop),bottom:px(action+bottomPad),left:px(pad),right:px(right),width:'auto',height:'auto','max-height':'none','min-height':'0',margin:'0',padding:'0','box-sizing':'border-box','overflow-y':'auto','overflow-x':'hidden','scrollbar-gutter':'stable','container-type':'normal'});
  if(groups){set(scroll.querySelector('.face--effects'),{position:'relative',inset:'auto',width:'100%',height:'auto','min-height':'0',margin:'0',padding:'0',transform:'none'});}
  else set(grid.parentElement,{height:'auto','min-height':'0',margin:'0',padding:'0','container-type':'normal'});
  const cols=innerWidth<768?2:groups?3:innerWidth<1280?3:4;
@@ -97,8 +105,8 @@ window.LitenResponsiveGallery=function(){
  const cardWidth=Math.min(widthLimit,Math.max(heightLimit,minHeight)*ratio);
  if(availableHeight<minHeight){
    set(main,{height:px(workspace-action),'overflow-y':'auto','padding-bottom':px(bottomPad)});
-   set(scroll,{position:'relative',top:'auto',bottom:'auto',left:px(pad),right:'auto',width:px(availableWidth),height:'auto','margin-top':px(top-contextHeight),'overflow-y':'visible'});
-   if(category)set(category,{bottom:'auto',height:px(2*cardWidth/ratio+gap)});
+   set(scroll,{position:'relative',top:'auto',bottom:'auto',left:px(pad),right:'auto',width:px(availableWidth),height:'auto','margin-top':px(galleryTop-contextHeight),'overflow-y':'visible'});
+   if(category&&!mobileCategory)set(category,{bottom:'auto',height:px(2*cardWidth/ratio+gap)});
  }
  set(grid,{display:'grid','grid-template-columns':`repeat(${cols},${px(cardWidth)})`,'grid-template-rows':'none','grid-auto-rows':px(cardWidth/ratio),gap:px(gap),'justify-content':'center','align-content':'start','align-items':'start',height:'auto','min-height':'0',width:'100%','max-width':'none',margin:'0',padding:'0','container-type':'normal',overflow:'visible'});
  for(const card of cards)set(card,{width:px(cardWidth),height:px(cardWidth/ratio),'min-width':'0','min-height':'0','max-width':'none','max-height':'none','aspect-ratio':String(ratio),'box-sizing':'border-box','justify-self':'center'});

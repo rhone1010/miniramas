@@ -8045,7 +8045,8 @@ window.EFFECT_PREVIEWS = {
     : reason === 'insufficient_crafts'  ? (balance + (balance === 1 ? ' craft' : ' crafts') + ' left \u00b7 this needs ' + needed)
     : reason === 'unreachable'          ? 'Could not reach the studio'
     :                                     'This craft could not be started';
-    tbcGoSub.dataset.craftError = tbcGoSub.textContent;
+    tbcGoSub.dataset.retryable = String(reason === 'unreachable');
+    tbcGoSub.dataset.craftError = reason === 'unreachable' ? "We couldn't complete your artwork. Please try again." : tbcGoSub.textContent;
   }
 
   /* ---- one piece ---------------------------------------------------------
@@ -8821,7 +8822,7 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
         return;
       }
     } catch (_) {
-      groupsNotice('unreachable');
+      groupsNotice(betaStudio && betaStudio.isRetryableCraftFailure(_) ? 'unreachable' : 'failed');
       return;
     } finally { BETA_STUDIO_PENDING = false; }
     if (buyErr) buyErr.textContent = '';

@@ -2,6 +2,10 @@ import { betaReady } from './free-beta.next.js';
 
 export { betaReady };
 const pending = new Map();
+// Presentation metadata only; retries continue through the existing pending/request identity path.
+export function isRetryableCraftFailure(error) {
+    return error?.retryable === true || error instanceof TypeError || error?.message === 'runtime_config_unavailable';
+}
 // Keep a retry identity, not another session or artwork model. No photograph is persisted here.
 export function craftBetaPortfolio(payload) {
     if (pending.has(payload.series)) return pending.get(payload.series);
@@ -19,7 +23,11 @@ export function craftBetaPortfolio(payload) {
             body: JSON.stringify({ ...payload, beta: true, requestId: id }),
         });
         const result = await response.json();
-        if (!response.ok || result.beta !== true || !result.portfolioId) throw Error(result.error || 'beta_portfolio_unavailable');
+        if (!response.ok || result.beta !== true || !result.portfolioId) {
+            const error = Error(result.error || 'beta_portfolio_unavailable');
+            error.retryable = response.status >= 500 || response.status === 429;
+            throw error;
+        }
         sessionStorage.removeItem(key);
         return result;
     })().finally(() => pending.delete(payload.series));

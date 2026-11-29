@@ -8,6 +8,6 @@ export function mountPreviewOnlyNotice(mode, view, root = document) {
     notice.id = 'gift-preview-only';
     notice.className = 'gift-preview-only';
     notice.setAttribute('aria-labelledby', 'gift-preview-only-title');
-    notice.innerHTML = '<h2 id="gift-preview-only-title">Gifts Are Temporarily Unavailable for Purchase</h2><p>The Gift Shop is open for previews while we complete final testing. You can explore how your artwork looks on our gifts, but purchasing is not available just yet.</p>';
+    notice.innerHTML = '<p id="gift-preview-only-title">Gift Shop is open for previews. Purchasing is temporarily unavailable.</p>';
     screen.prepend(notice);
 }
