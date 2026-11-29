@@ -7,7 +7,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
         <header><img src="/homepage/liten-and-co.png" alt="LITEN & Co"><button type="button" data-photo="close-upload" aria-label="Close">×</button></header>
         <div class="sc-upload-body"><h2 id="sc-upload-title">Start Your Creation</h2><img class="sc-inline-thumbnail" alt="Your uploaded photo" hidden>
           <p class="sc-upload-intro">Upload your photo or take a new picture</p>
-          <button type="button" class="sc-drop" data-photo="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3L20 17"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><i class="sc-analysis-spinner" aria-hidden="true" hidden></i><strong>Upload Photo</strong><span>Drag & drop or click to browse</span></button>
+          <button type="button" class="sc-drop" data-photo="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3L20 17"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><i class="sc-analysis-spinner" aria-hidden="true" hidden></i><strong>Upload Photo</strong><span>Or drag and drop your image here</span></button>
           <div class="sc-photo-or"><span>Or</span></div>
           <button type="button" data-photo="camera" class="sc-camera-button">Take Photo</button>
           <div class="sc-camera" hidden><video autoplay muted playsinline></video><img alt="Camera preview" hidden><div><button type="button" data-photo="capture">Take Photo</button><button type="button" data-photo="retake" hidden>Retake</button><button type="button" data-photo="use" hidden>Use Photo</button></div></div>

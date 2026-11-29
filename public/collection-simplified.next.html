@@ -8722,7 +8722,7 @@ function renderMycollRail(){
   document.getElementById('mcUnlockRailBalance').textContent = '🔒 ' + (b ? b.total + (b.total === 1 ? ' Unlock' : ' Unlocks') : '—');
   control.setAttribute('aria-label', b ? b.total + ' available unlocks; view packages' : 'View unlock packages; balance unavailable');
   discoveryRail.innerHTML = '<button type="button" class="pill-btn" id="mycollBackRail">← Back</button>';
-  if (FEATURED && window.matchMedia('(min-width:1025px)').matches){
+  if (FEATURED){
     var piece=FEATURED;
     var panel=document.createElement('section');panel.className='mc-artwork-rail';
     panel.innerHTML='<h3>Your Artwork</h3><img class="mc-artwork-preview" alt=""><h4 class="mc-artwork-name"></h4><p class="mc-artwork-meta"></p><div class="mc-artwork-actions"><button type="button" class="mc-artwork-view">View Artwork</button><div class="mc-artwork-secondary"><button type="button" data-artwork-action="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg><span>Download</span></button><button type="button" data-artwork-action="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7zM17 11h1"/></svg><span>Order Print</span></button></div></div>';

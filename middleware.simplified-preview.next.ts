@@ -217,6 +217,8 @@ function route(req: NextRequest, url: URL) {
     '/groups/foyer':'/groups-simplified.next.html',
     '/groups-foyer.html':'/groups-simplified.next.html',
     '/collection':'/collection-simplified.next.html',
+    '/gallery':'/gallery.next.html',
+    '/community':'/community.next.html',
     '/help':'/help.next.html',
     '/help.html':'/help.next.html'
   };

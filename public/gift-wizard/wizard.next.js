@@ -135,6 +135,7 @@ function confirmGiftExit(destination) {
     location.assign(destination);
 }
 function render() {
+    document.body.dataset.artworkSeries = session.source?.series || fixtureSeries;
     if (freeBetaMode === true && ['cart', 'checkout', 'payment-loading'].includes(view)) { view = 'products'; studioState.step = 'product'; }
     document.getElementById('gift-context')?.remove();
     document.getElementById('mobile-progress')?.remove();

@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Gallery · Liten &amp; Co</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Manrope:wght@300..700&display=swap" rel="stylesheet">
+
+<!-- The catalogue, exactly as portraits.html loads it. Nothing about the
+     finishes is restated in this file: a finish added to
+     effect-registry.ts appears here after the emit, with no edit. -->
+<script src="/effect-registry.js"></script>
+<script>window.GALLERY_REGISTRIES = { portraits: window.EFFECT_REGISTRY };</script>
+<!-- Pets and Groups ship their own registries; each also writes window.EFFECT_REGISTRY, so each is captured
+     the moment it loads and the page reads them from GALLERY_REGISTRIES, never from the shared global. -->
+<script src="/pets-registry.js"></script>
+<script>window.GALLERY_REGISTRIES.pets = window.PETS_REGISTRY;</script>
+<script src="/groups-registry.js"></script>
+<script>window.GALLERY_REGISTRIES.groups = window.GROUPS_REGISTRY;</script>
+<!-- The Concierge, shared with the workshop and the help page. -->
+<script src="/concierge.js" defer></script>
+
+<style>
+/* ==========================================================================
+   THE GALLERY · 2026-08-08
+   A showroom, not the workshop. Every finish at size, on both sitters.
+
+   THE SHAPE IS THE ARGUMENT. Men and women run in two columns side by
+   side rather than behind a toggle, so nobody has to press anything to
+   find out whether a finish was made for them. Four tiles across the
+   page, two to a side.
+   ====================================================================== */
+
+:root{
+  /* Same ramp as the workshop. The floor is the point — a clamp whose
+     minimum is 16px cannot reproduce the undersized type fault. */
+  font-size:clamp(16px, 0.5vw + 6.4px, 22px);
+
+  --ink:#2a241e;  --ink-soft:#5a5248;  --taupe:#aba39a;
+  --vellum:#f3ede1; --vellum-100:#f8f4eb; --vellum-200:#f3ecdd; --vellum-300:#e9dec8;
+  --limestone:#f1ece3;
+  --oxblood:#7d4242; --brass:#75623a; --gold:#b68a53;
+  --espresso:#26201a; --coffee-700:#332620;
+  --series:#d7bd89;   /* the switcher's colour; this page never had it */
+
+  --mh-h:90px;    /* masthead height — the workshop's number */
+  --mark-h:60px;  /* the L mark, measured by height; width follows */
+  --card-line:rgba(196,169,110,.28);
+  --hairline:rgba(123,92,58,.20);
+
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Manrope',sans-serif;
+  --r-card:8px;
+
+  /* 5% a side. */
+  --stage-gutter:5%;
+
+  /* THE PLATES ARE 400px WIDE. A tile drawn wider than its source is a
+     blurry tile, so the ceiling is 430 — 400 plus a little, which reads
+     sharp. Two of those plus the gap is 886, and beyond that a wide
+     screen gets more margin rather than a bigger blur. */
+  --tile-max:430px;
+  --tiles-max:calc((var(--tile-max) * 2) + var(--tile-gap));
+  --stage-w:calc(100% - (var(--stage-gutter) * 2));
+
+  --tile-gap:clamp(14px, 1.1vw, 26px);
+  --column-gap:clamp(28px, 3vw, 72px);
+}
+
+*{margin:0; padding:0; box-sizing:border-box}
+[hidden]{display:none!important}
+button{font:inherit; border:none; background:none; color:inherit}
+img{display:block; max-width:100%}
+
+html{ scroll-behavior:smooth; scroll-padding-top:145px }
+body{
+  min-height:100%;
+  background:var(--limestone);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:1rem;
+  /* clip, NOT hidden. overflow-x:hidden on the body makes it a scroll
+     container in Chrome and silently kills every position:sticky. */
+  overflow-x:clip;
+}
+.stage{ width:var(--stage-w); margin:0 auto }
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---- MASTHEAD · the workshop's geometry, verbatim -------------------- */
+.mh{
+  position:sticky; top:0; z-index:60;
+  height:var(--mh-h);
+  background:var(--espresso);
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  padding-inline:var(--stage-gutter);
+}
+.mh-logo{ justify-self:start; display:block }
+.mh-logo{
+  justify-self:start; text-decoration:none;
+  display:inline-flex; align-items:center;
+  color:var(--vellum-100);          /* the mark inherits this */
+}
+.mh-mark{
+  height:var(--mark-h); width:auto; flex:0 0 auto;
+  display:block; overflow:visible;
+}
+.mh-mark path{ fill:currentColor }
+/* ---- the series switcher --------------------------------------------
+   Ported verbatim from the Studio. Not a fourth zone - it lives inside
+   the nav so the three-zone rule holds. It names the room you are
+   standing in and opens the door to the others. */
+.mh-series{ position:relative; display:flex; align-items:center; margin-right:34px }
+.mh-series-btn{
+  display:inline-flex; align-items:center; gap:.34em;
+  font-family:var(--serif); font-size:1.8em; font-weight:400; line-height:1;
+  color:var(--series); padding:10px 0; cursor:pointer; white-space:nowrap;
+  background:none; border:none;
+  transition:color .16s ease;
+}
+.mh-series-btn:hover{ color:#e6d2a8 }
+/* The label collapses the way Community's does, at the same width and
+   by the same mechanism. Gallery had no breakpoint above 900px, so the
+   query is new here rather than a rule added to an existing one. */
+@media (max-width:1320px){
+  #mhSeriesLabel .mh-crafted{ display:none }
+}
+.mh-series-btn .caret{
+  width:.52em; height:.52em; flex:0 0 auto; margin-top:.14em; opacity:.72;
+  transform-origin:50% 45%;
+  transition:transform .22s cubic-bezier(.22,.7,.3,1), opacity .16s ease;
+}
+.mh-series-btn .caret path{
+  fill:none; stroke:currentColor; stroke-width:1.35;
+  stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke;
+}
+.mh-series-btn:hover .caret{ opacity:1 }
+.mh-series-btn[aria-expanded="true"] .caret{ transform:rotate(180deg); opacity:1 }
+
+.mh-series-menu{
+  position:absolute; top:calc(100% + 12px); left:50%; transform:translateX(-50%);
+  min-width:16em;
+  background:linear-gradient(180deg,#2a1f1b 0%, #221915 100%);
+  border:1px solid var(--card-line);
+  border-radius:var(--r-card);
+  box-shadow:0 22px 48px -20px rgba(20,12,8,.7), inset 0 1px 0 rgba(255,255,255,.06);
+  padding:20px; display:flex; flex-direction:column; z-index:70;
+}
+.mh-series-menu a{
+  display:flex; align-items:center; justify-content:space-between; gap:1.2em;
+  font-family:var(--serif); font-size:1.45em; font-weight:400; line-height:1.1;
+  color:var(--vellum-200); text-decoration:none; white-space:nowrap;
+  padding:.52em .7em; border-radius:6px;
+  transition:background .14s ease, color .14s ease;
+}
+.mh-series-menu a:hover,.mh-series-menu a:focus-visible{
+  background:linear-gradient(180deg, rgba(215,189,137,.16), rgba(215,189,137,.09));
+  color:var(--series); outline:none;
+}
+.mh-series-menu a[aria-current="page"]{ color:var(--series) }
+.mh-series-menu a[aria-current="page"]::after{
+  content:""; width:5px; height:5px; border-radius:50%; background:var(--series);
+}
+/* SECOND LEVEL. The rooms inside Mobile Wallpapers. Indented and a size
+   down rather than a flyout: a hover submenu cannot be opened by a thumb,
+   and this menu is already a click-toggle. The rule sits on the anchor so
+   the existing hover, focus and aria-current rules above still apply. */
+.mh-series-menu a.sub{
+  font-size:1.15em; padding-left:1.9em; color:var(--vellum-300, var(--vellum-200));
+}
+.mh-series-menu a.sub::before{
+  content:""; position:absolute; left:1.05em;
+  width:1px; height:1.05em;
+  background:linear-gradient(180deg, transparent, rgba(215,189,137,.42));
+}
+.mh-series-menu a.sub{ position:relative }
+
+.mh-series-menu .sep{
+  height:1px; margin:6px 8px;
+  background:linear-gradient(90deg, transparent, rgba(215,189,137,.28), transparent);
+}
+
+.mh-nav{ justify-self:center; display:flex; align-items:center; gap:32px }
+.mh-nav a{
+  position:relative; text-decoration:none; white-space:nowrap;
+  font-family:var(--serif); font-size:1.5em; font-weight:400; line-height:1;
+  color:var(--vellum-300); padding:10px 0;
+  transition:color .16s ease;
+}
+.mh-nav a:hover{ color:var(--vellum-100) }
+.mh-nav a.on,.mh-nav a[aria-current="page"]{ color:var(--gold) }
+.mh-nav a.on::after{
+  content:""; position:absolute; left:0; right:0; bottom:-2px; height:2px;
+  background:var(--gold);
+}
+.mh-right{ justify-self:end; display:flex; align-items:center; gap:12px }
+.mh-cta{
+  font-family:var(--serif); font-style:italic; font-size:1.25rem;
+  background:var(--oxblood); color:var(--vellum-100);
+  padding:.5rem 1.4rem; border-radius:999px; text-decoration:none;
+  white-space:nowrap;
+}
+.mh-cta:hover{ background:#8d4b4b; color:#fff }
+
+/* ---- THE HEAD --------------------------------------------------------
+   A TITLE, NOT A FOLD. Ruled 2026-08-09: nothing above the first tile may
+   take more than about 150px. This is a gallery — the argument is the
+   volume of work, and a paragraph explaining that in front of it is the
+   wrong thing to spend the first screen on. Centred, two lines, done. */
+.open{ padding:34px 0 26px; text-align:center }
+.open h1{
+  font-family:var(--serif); font-weight:400; font-style:italic;
+  font-size:clamp(2rem,2.9vw,2.75rem); line-height:1.06; color:var(--ink);
+}
+.open p{
+  font-family:var(--sans); font-weight:300;
+  font-size:1.0625rem; letter-spacing:.01em;
+  color:var(--ink-soft); margin-top:.35rem;
+}
+
+/* ---- SILO JUMP ------------------------------------------------------- */
+/* THE FILTERS FLOAT. Still sticky under the masthead, but the espresso
+   fill and the hairline are gone - those were what made a separate bar
+   read as the bottom of the masthead. The pills keep their own dark
+   fill, so they stay legible while the vellum runs beneath them. */
+.jump{
+  position:sticky; top:var(--mh-h); z-index:50;
+  background:transparent;
+  border-bottom:none;
+  pointer-events:none;   /* the bar is air; only the pills take clicks */
+}
+.jump-in{ pointer-events:auto }
+.jump-in{
+  width:var(--stage-w); margin:0 auto;
+  display:flex; justify-content:center; gap:8px; overflow-x:auto;
+  padding:10px 0; scrollbar-width:none;
+}
+.jump-in::-webkit-scrollbar{ display:none }
+/* 1.5rem. At .9375 these read as captions; they are the only way to move
+   around this page and should look like it. Padding opened to match, and
+   a shadow so a pill sitting over a photograph still has an edge. */
+.jump a, .jump button{
+  font-family:var(--serif); font-style:italic; font-size:1.5rem;
+  text-decoration:none; white-space:nowrap; line-height:1;
+  padding:.5rem 1.15rem; border-radius:999px;
+  box-shadow:0 .3rem .8rem rgba(25,16,10,.18);
+  background:var(--coffee-700); color:var(--vellum-200);
+  border:1px solid rgba(233,222,200,.14);
+  transition:background .16s ease, color .16s ease, border-color .16s ease;
+}
+.jump a:hover, .jump button:hover{
+  background:#453429; color:var(--vellum-100); border-color:rgba(233,222,200,.3);
+}
+.jump a.on, .jump button.on{
+  background:var(--gold); color:var(--espresso); border-color:var(--gold);
+}
+/* SERIES -> SILO FILTERS (owner correction, 2026-10-11). The Series row sits above the room pills and is the same
+   pill; the room pills are filters now. Pets and Groups have one plate per effect, so their tiles run in a single
+   wide grid (same tile, same caption) instead of the two sitter columns. */
+.jump-series{ padding-bottom:0 }
+/* A centred row that overflows pushes its first pills off the left edge where they cannot be scrolled to. Auto margins
+   on the ends centre the row when it fits and let it scroll from its start when it does not. */
+.jump-in{ justify-content:flex-start }
+.jump-in > :first-child{ margin-left:auto }
+.jump-in > :last-child{ margin-right:auto }
+.jump button{ cursor:pointer; font-family:var(--serif) }
+.tiles.tiles--wide{ grid-template-columns:repeat(4,minmax(0,1fr)); max-width:none }
+@media (max-width:1100px){ .tiles.tiles--wide{ grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media (max-width:767px){ .tiles.tiles--wide{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+/* A row that overflows fades at its ends so more pills are plainly there; the wheel scrolls it (see the script). */
+.jump-in.is-scroll{ -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%); mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%) }
+
+/* ---- A SILO ---------------------------------------------------------- */
+.silo{ padding:clamp(38px,3.6vw,64px) 0; border-bottom:1px solid var(--hairline) }
+.silo:last-of-type{ border-bottom:none }
+
+.silo-head{ margin-bottom:clamp(18px,1.8vw,30px) }
+.silo-head h2{
+  font-family:var(--serif); font-weight:400; font-style:italic;
+  font-size:clamp(1.75rem,2.4vw,2.375rem); line-height:1.1; color:var(--ink);
+}
+.silo-head p{
+  font-family:var(--serif); font-size:1.25rem; line-height:1.4;
+  color:var(--ink-soft); margin-top:.3rem; max-width:52ch;
+}
+
+/* The two sitters, side by side. */
+.subjects{ display:grid; grid-template-columns:1fr 1fr; gap:var(--column-gap) }
+.subject-head{
+  font-family:var(--sans); font-size:.8125rem; font-weight:600;
+  letter-spacing:.16em; text-transform:uppercase; color:var(--brass);
+  padding-bottom:.75rem; margin-bottom:1.25rem;
+  border-bottom:1px solid var(--hairline);
+}
+.tiles{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--tile-gap); max-width:var(--tiles-max);
+}
+
+/* ---- A TILE ---------------------------------------------------------- */
+.tile{
+  display:block; text-decoration:none; color:inherit;
+  background:var(--vellum-100);
+  border:1px solid var(--card-line); border-radius:var(--r-card);
+  overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.08);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.tile:hover{ transform:translateY(-3px); box-shadow:0 14px 34px rgba(0,0,0,.14) }
+.tile-img{ aspect-ratio:4/5; background:var(--vellum-300); position:relative }
+.tile-img img{ width:100%; height:100%; object-fit:cover }
+/* A finish with no plate for this sitter says so. It does not borrow the
+   other sitter's photograph — that is how a woman ended up on a man's
+   card before, and it reads as a mistake rather than an absence. */
+.tile-img.is-empty::after{
+  content:'Not yet photographed';
+  position:absolute; inset:0; display:grid; place-items:center;
+  font-family:var(--serif); font-style:italic; font-size:1.125rem;
+  color:var(--taupe); text-align:center; padding:1rem;
+}
+/* One line, the finish's name, and nothing under it. "Craft this finish"
+   came off 2026-08-09: it promised to open that finish and delivered a
+   generic workshop, because ?effect= is not read at the other end. A link
+   that lies is worse than no link. It comes back when the workshop opens
+   the silo and the Curator is waiting.
+
+   Garamond is NOT used at caption size. It sets about a third smaller
+   than a sans at the same px, so small serif reads as an accident. */
+.tile-cap{ padding:.75rem 1rem .9rem }
+.tile-cap b{
+  display:block; font-family:var(--serif); font-weight:400;
+  font-size:1.4375rem; line-height:1.2; color:var(--ink);
+}
+
+/* ---- CLOSING --------------------------------------------------------- */
+.close{ padding:clamp(64px,7vw,120px) 0; text-align:center }
+.close h2{
+  font-family:var(--serif); font-weight:300; font-style:italic;
+  font-size:clamp(2rem,3.6vw,3.2rem); color:var(--ink);
+}
+.close p{
+  font-family:var(--serif); font-size:1.4375rem; color:var(--ink-soft);
+  margin:.75rem auto 2rem; max-width:44ch;
+}
+.close a{
+  display:inline-block;
+  font-family:var(--serif); font-style:italic; font-size:1.5rem;
+  background:var(--oxblood); color:var(--vellum-100);
+  padding:.7rem 2.2rem; border-radius:999px; text-decoration:none;
+}
+.close a:hover{ background:#8d4b4b; color:#fff }
+
+.notice{
+  font-family:var(--serif); font-size:1.375rem; line-height:1.5;
+  color:var(--ink-soft); padding:4rem 0;
+}
+.notice code{ font-family:var(--sans); font-size:.9em; color:var(--oxblood) }
+
+/* ---- NARROW ---------------------------------------------------------
+   The two sitter columns stack rather than shrink. Two columns of one
+   tile each on a phone is not a gallery, it is a list with a gap down
+   the middle. Stacked, each sitter still gets two across. */
+@media (max-width:900px){
+  :root{ --stage-gutter:4% }
+  .subjects{ grid-template-columns:1fr; gap:clamp(32px,6vw,48px) }
+}
+@media (max-width:767px){
+  :root{ --stage-gutter:20px }
+  .tiles{ max-width:none }
+  html{ scroll-padding-top:110px }
+  :root{ --mh-h:60px; --mark-h:46px }
+  .mh{ grid-template-columns:auto 1fr auto; gap:12px }
+
+  .mh-nav{ display:none }
+  .mh-cta{ font-size:1.0625rem; padding:.45rem 1.1rem }
+
+  .jump-in{ justify-content:flex-start }
+  .open{ padding:24px 0 18px }
+  .tile-cap{ padding:.7rem .8rem .85rem }
+  .tile-cap b{ font-size:1.1875rem }
+  .tile-cap span{ font-size:1rem }
+}
+</style>
+<link rel="stylesheet" href="/site-masthead.next.css">
+<link rel="stylesheet" href="/shared-masthead.next.css">
+<script defer src="/shared-masthead.next.js"></script>
+</head>
+<body>
+<header class="liten-masthead"></header>
+
+<header class="mh">
+  <a class="mh-logo" href="/" aria-label="Liten &amp; Co">
+    <svg class="mh-mark" viewBox="0 0 1821.36 1528.47" role="img" focusable="false"><g><path d="M172.56,1026.32c59.81,48.06,167.33,108.29,234.49,43.34,7.51-7.31,14.09-15.71,19.67-24.61,14.26-22.72,27.44-46.14,40.28-69.82,83.98-157.75,157.81-319.91,244.49-476.7C801.63,337.72,965.34,47.14,1154.78,4.06c88.2-19.98,141.96,35.8,143.68,122.23,1.12,95.19-39.97,192.18-84.39,273.81-93.21,165.69-234.35,310.02-411.93,383.69-5.71,2.42-21.1,8.7-27.03,11.13-178.31,73.57-367.14,118.04-552.95,166.23-11.79,3.35-23.39,6.86-34.14,10.6-9.16,3.31-17.04,6.06-24.62,10.66-.25.17-.32.22,0-.08.14-.14.41-.4.72-.77,7.93-8.72,8.56-25.97.32-35.04,14.34,10.4,36.07,17.08,55.77,20.74,34.75,6.27,69.19,6.14,105.17,4.33,176.62-12.72,347.97-58.86,523.64-86.29,130.65-20.98,263.65-37.6,396.19-24.79,49.45,5.65,103.1,14.17,152.36,21.46,97.36,15.3,195.97,32.36,291.93,54.87,24.85,5.93,49.69,12.09,74.04,19.77-12.49-2.61-25.05-4.79-37.62-6.84-50.29-8.14-100.85-14.43-151.47-20.13-62.17-7.05-127.74-13.25-190-18.63-43.03-3.55-89.66-7.6-132.88-10.53-31.08-1.82-62.18-1.67-93.37-.24-151.37,7.7-299.78,41.98-447.26,75.18-99.09,22.36-201.57,47.15-301.96,62.43-86.59,12.25-198.26,24.95-278.16-18.32-12.4-6.79-25.28-16.07-33.28-29.59-10.83-17.98-9.36-40.69,2.8-57.12,7.02-10.09,18.48-18.14,28.49-23.56,10.25-5.6,21.37-10.08,31.7-13.92,57.8-20.47,128.2-36.9,187.44-53.11,139.82-37.08,278.41-79.27,411.88-134.93,163.21-65.41,293.58-197.81,380.71-348.59,34.61-61.51,64.82-128.9,75.25-198.55,2.93-23.14,4.66-49.37-4.84-69.61-3.72-7.21-8.08-10.62-16.07-12.07-12.64-2.13-26.56,1.43-38.98,4.9-88.91,27.75-170.29,121.13-227.41,192.8-155.4,200.75-270.39,428.27-400.72,645.65-30.08,49.42-59.98,99.34-95.82,144.97-74.38,87.72-191.88,22.29-259.39-40.51h0Z"/></g><g><path d="M0,1316.29h23.54v186.85h117.41v21.75H0v-208.6Z"/><path d="M244.95,1316.29h23.54v208.6h-23.54v-208.6Z"/><path d="M443.42,1338.04h-70.33v-21.75h164.2v21.75h-70.33v186.85h-23.54v-186.85Z"/><path d="M639.79,1316.29h150.79v21.46h-127.25v71.22h113.84v21.46h-113.84v73.01h128.74v21.46h-152.28v-208.6Z"/><path d="M899.05,1316.29h22.05l131.42,167.18v-167.18h22.95v208.6h-18.77l-134.7-171.05v171.05h-22.95v-208.6Z"/><path d="M1333.83,1421.18v-.6c0-59,44.4-107.88,105.49-107.88,37.85,0,60.79,13.11,81.36,33.08l-16.09,17.28c-17.88-16.69-36.95-28.61-65.56-28.61-46.19,0-80.76,37.55-80.76,85.53v.6c0,48.28,34.57,86.12,80.76,86.12,28.61,0,47.38-11.03,67.35-30.1l15.5,15.2c-21.46,22.05-45.89,36.65-83.44,36.65-60.2,0-104.6-47.38-104.6-107.28Z"/><path d="M1608.59,1421.18v-.6c0-57.51,43.21-107.88,106.69-107.88s106.09,49.77,106.09,107.28v.6c0,57.51-43.21,107.88-106.69,107.88s-106.09-49.77-106.09-107.28ZM1796.92,1421.18v-.6c0-47.38-34.57-86.12-82.25-86.12s-81.65,38.14-81.65,85.53v.6c0,47.38,34.57,86.12,82.25,86.12s81.65-38.14,81.65-85.53Z"/></g></svg>
+    <span class="sr">Liten &amp; Co</span>
+  </a>
+  <nav class="mh-nav">
+    <div class="mh-series">
+      <button class="mh-series-btn" id="mhSeriesBtn" type="button"
+              aria-expanded="false" aria-haspopup="true">
+        <span id="mhSeriesLabel"><span class="mh-crafted">Crafted </span>Rooms</span>
+        <svg class="caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2 8 10.6l4.8-4.4"/></svg>
+      </button>
+      <div class="mh-series-menu" id="mhSeriesMenu" role="menu" hidden>
+        <a href="/portraits" role="menuitem">Portraits</a>
+        <a href="/pets" role="menuitem">Pets</a>
+        <a href="/groups" role="menuitem">Groups</a>
+        <a href="/halloween" role="menuitem">Halloween</a>
+        <div class="sep"></div>
+        <a href="/wallpapers" role="menuitem">Mobile Wallpapers</a>
+        <a href="/wallpapers/portraits" class="sub" role="menuitem">Portraits</a>
+        <a href="/wallpapers/pets" class="sub" role="menuitem">Pets</a>
+        <a href="/wallpapers/studio" class="sub" role="menuitem">Studio</a>
+      </div>
+    </div>
+    <a href="/gallery" aria-current="page">Gallery</a>
+    <a href="/community">Community</a>
+    <a href="/collection">My Collection</a>
+    <a href="/account">Account</a>
+  </nav>
+  <div class="mh-right">
+    <a class="mh-cta" href="/portraits">Craft a portrait</a>
+  </div>
+</header>
+
+<div class="stage">
+  <section class="open">
+    <h1>Every Effect We Have</h1>
+    <p>In one place</p>
+  </section>
+</div>
+
+<nav class="jump" aria-label="Series and rooms"><div class="jump-in jump-series" id="series" role="group" aria-label="Series"></div><div class="jump-in" id="jump" role="group" aria-label="Rooms"></div></nav>
+
+<main class="stage" id="gallery"></main>
+
+<div class="stage">
+  <section class="close">
+    <h2>Bring us a photograph.</h2>
+    <p>Choose a finish, and we will craft it.</p>
+    <a href="/portraits">Enter the workshop</a>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var gallery   = document.getElementById('gallery');
+  var jump      = document.getElementById('jump');
+  var seriesBar = document.getElementById('series');
+
+  function notice(msg){
+    var p = document.createElement('p');
+    p.className = 'notice';
+    p.innerHTML = msg;
+    gallery.innerHTML = '';
+    gallery.appendChild(p);
+  }
+
+  /* ── THE CATALOGUES ─────────────────────────────────────────────────
+     Three active series, each from its own emitted registry (Portraits:
+     effect-registry.js, Pets: pets-registry.js, Groups: groups-registry.js).
+     Nothing about a finish is restated here. All three registries write
+     window.EFFECT_REGISTRY and their helpers read it when called, so each
+     was captured as it loaded and is pointed at only around a helper call.
+     Halloween and the retired series are not offered. */
+  var REG = window.GALLERY_REGISTRIES || {};
+  var SERIES = [
+    { id:'portraits', label:'Portraits', reg:REG.portraits, workshop:'/portraits' },
+    { id:'pets',      label:'Pets',      reg:REG.pets,      workshop:'/pets/discovery' },
+    { id:'groups',    label:'Groups',    reg:REG.groups,    workshop:'/groups' }
+  ].filter(function(s){ return s.reg && s.reg.silos && s.reg.effects && s.reg.effects.length; });
+  if (!SERIES.length){
+    notice('The catalogue did not load. <code>/effect-registry.js</code> is ' +
+           'missing or empty — run <code>node scripts/emit-effect-registry.js</code>.');
+    return;
+  }
+  function using(reg, fn){
+    var keep = window.EFFECT_REGISTRY;
+    window.EFFECT_REGISTRY = reg;
+    try { return fn(); } finally { window.EFFECT_REGISTRY = keep; }
+  }
+  function seriesById(id){ return SERIES.filter(function(s){ return s.id === id; })[0]; }
+
+  /* One tile per finish. The `_woman` ids are CRAFT routes, not finishes
+     (Portraits only); Pets and Groups have no variants. */
+  function offerable(s){
+    return s.reg.effects.filter(function(e){
+      return e.body === 'live' && !using(s.reg, function(){ return s.reg.isVariant ? s.reg.isVariant(e.id) : /_woman$/.test(e.id); });
+    });
+  }
+
+  /* ── THE PORTRAITS PLATES ───────────────────────────────────────────
+     Fetched rather than inlined; one request at the top of a scroll costs
+     nothing worth having. Pets and Groups need no manifest: their registry
+     names the plate (PLATE_DIR + plateFor). */
+  var manifest = null, manifestFailed = false;
+  var manifestReady = fetch('/previews/effects-manifest.json', { cache:'no-cache' })
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(M){ manifest = M; })
+    .catch(function(){ manifestFailed = true; });
+
+  function portraitSources(id, which){
+    var M = manifest || {};
+    var base = M.base || '/previews/effects/';
+    var a = (M.effects || {})[id];
+    var small = null, big = null;
+    if (a){
+      var name = a[which] || a.neutral || null;
+      small = name ? base + id + '/' + name : null;
+      /* The 900px plate built for this page, with the manifest plate as the fall-back. */
+      big = a[which] ? base + id + '/' + which + '@2x.jpg' : null;
+    }
+    return [big, small].filter(Boolean);
+  }
+  function plainSources(s, id){
+    var u = using(s.reg, function(){ return s.reg.plateFor ? s.reg.plateFor(id) : ''; });
+    return u ? [u] : [];
+  }
+
+  function tile(e, sources, href){
+    var a = document.createElement('a');
+    a.className = 'tile';
+    a.href = href;
+
+    var box = document.createElement('div');
+    box.className = 'tile-img';
+
+    if (sources.length){
+      var img = document.createElement('img');
+      img.alt = e.label + ', crafted';
+      img.loading  = 'lazy';
+      img.decoding = 'async';
+      /* One retry on the next source, then the empty state. */
+      var at = 0;
+      img.addEventListener('error', function(){
+        if (at + 1 < sources.length){ at++; img.src = sources[at]; return; }
+        img.remove();
+        box.classList.add('is-empty');
+      });
+      img.src = sources[0];
+      box.appendChild(img);
+    } else {
+      box.classList.add('is-empty');
+    }
+
+    var cap = document.createElement('div');
+    cap.className = 'tile-cap';
+    /* textContent, never innerHTML: the registries emit plain unicode. */
+    var nm = document.createElement('b');
+    nm.textContent = e.label;
+    cap.appendChild(nm);
+
+    a.appendChild(box);
+    a.appendChild(cap);
+    return a;
+  }
+
+  function grid(cls){ var g = document.createElement('div'); g.className = cls; return g; }
+  function column(list, heading, build){
+    var col = document.createElement('div');
+    var h = document.createElement('div');
+    h.className = 'subject-head';
+    h.textContent = heading;
+    var g = grid('tiles');
+    list.forEach(function(e){ g.appendChild(build(e)); });
+    col.appendChild(h);
+    col.appendChild(g);
+    return col;
+  }
+
+  /* ── STATE: Series -> Silo ──────────────────────────────────────────── */
+  function silosOf(s){
+    var list = offerable(s);
+    return s.reg.silos.filter(function(silo){
+      return list.some(function(e){ return e.category === silo.id; });
+    });
+  }
+  var params = new URLSearchParams(location.search);
+  var cur = { series: seriesById(params.get('series')) ? params.get('series') : SERIES[0].id, silo: params.get('silo') || 'all' };
+  /* Older links to #silo-<id> still land on that room. */
+  var hashSilo = /^#silo-(.+)$/.exec(location.hash || '');
+  if (hashSilo && !params.get('silo')) cur.silo = hashSilo[1];
+
+  function pill(label, on, onClick, extra){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.className = on ? 'on' : '';
+    b.setAttribute('aria-pressed', String(!!on));
+    if (extra) Object.keys(extra).forEach(function(k){ b.setAttribute(k, extra[k]); });
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function setUrl(){
+    var q = new URLSearchParams();
+    if (cur.series !== SERIES[0].id) q.set('series', cur.series);
+    if (cur.silo !== 'all') q.set('silo', cur.silo);
+    var qs = q.toString();
+    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (_) {}
+  }
+
+  /* Rows that overflow: fade the ends, keep the chosen pill in view, and let the mouse wheel scroll them sideways. */
+  function fit(row){
+    var over = row.scrollWidth > row.clientWidth + 1;
+    row.classList.toggle('is-scroll', over);
+    var on = row.querySelector('button.on');
+    if (over && on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }
+  [seriesBar, jump].forEach(function(row){
+    row.addEventListener('wheel', function(e){
+      if (row.scrollWidth <= row.clientWidth + 1 || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      var next = row.scrollLeft + e.deltaY;
+      if (next < 0 || next > row.scrollWidth - row.clientWidth) return;   /* at an end: let the page scroll */
+      row.scrollLeft = next; e.preventDefault();
+    }, { passive:false });
+  });
+  addEventListener('resize', function(){ fit(seriesBar); fit(jump); });
+
+  function choose(next, scroll){
+    if (next.series !== undefined && next.series !== cur.series){ cur.series = next.series; cur.silo = 'all'; }
+    if (next.silo !== undefined) cur.silo = next.silo;
+    render();
+    setUrl();
+    if (scroll){
+      var top = gallery.getBoundingClientRect().top + window.pageYOffset - 204;
+      if (window.pageYOffset > top) window.scrollTo(0, Math.max(0, top));
+    }
+  }
+
+  function render(){
+    var s = seriesById(cur.series);
+    var silos = silosOf(s);
+    if (cur.silo !== 'all' && !silos.some(function(x){ return x.id === cur.silo; })) cur.silo = 'all';
+
+    seriesBar.innerHTML = '';
+    SERIES.forEach(function(x){
+      seriesBar.appendChild(pill(x.label, x.id === cur.series, function(){ choose({ series:x.id }, true); }, { 'data-series':x.id }));
+    });
+    jump.innerHTML = '';
+    jump.appendChild(pill('All', cur.silo === 'all', function(){ choose({ silo:'all' }, true); }, { 'data-silo':'all' }));
+    silos.forEach(function(silo){
+      jump.appendChild(pill(silo.label, cur.silo === silo.id, function(){ choose({ silo:silo.id }, true); }, { 'data-silo':silo.id }));
+    });
+
+    fit(seriesBar); fit(jump);
+
+    if (s.id === 'portraits' && manifestFailed){
+      notice('The photographs did not load. ' +
+             '<code>/previews/effects-manifest.json</code> is missing — run ' +
+             '<code>node scripts/emit-preview-manifest.js</code>.');
+      return;
+    }
+
+    var all = offerable(s);
+    gallery.innerHTML = '';
+    silos.forEach(function(silo){
+      if (cur.silo !== 'all' && cur.silo !== silo.id) return;
+      var list = all.filter(function(e){ return e.category === silo.id; });
+      if (!list.length) return;
+
+      var sec = document.createElement('section');
+      sec.className = 'silo';
+      sec.id = 'silo-' + silo.id;
+
+      var head = document.createElement('div');
+      head.className = 'silo-head';
+      head.innerHTML = '<h2></h2><p></p>';
+      head.querySelector('h2').textContent = silo.label;
+      /* The Curator's line, with its "Here are the ... finishes." opener trimmed. */
+      head.querySelector('p').textContent =
+        String(silo.line || '').replace(/^Here are (the )?[^.]*(finishes|effects)\.\s*/i, '');
+      sec.appendChild(head);
+
+      var href = function(e){ return s.workshop + '?effect=' + encodeURIComponent(e.id); };
+      if (s.id === 'portraits'){
+        var subjects = document.createElement('div');
+        subjects.className = 'subjects';
+        subjects.appendChild(column(list, 'Men',   function(e){ return tile(e, portraitSources(e.id, 'man'),   href(e)); }));
+        subjects.appendChild(column(list, 'Women', function(e){ return tile(e, portraitSources(e.id, 'woman'), href(e)); }));
+        sec.appendChild(subjects);
+      } else {
+        var g = grid('tiles tiles--wide');
+        list.forEach(function(e){ g.appendChild(tile(e, plainSources(s, e.id), href(e))); });
+        sec.appendChild(g);
+      }
+      gallery.appendChild(sec);
+    });
+
+    if (!gallery.children.length){
+      notice('The catalogue loaded, but no finish is marked <code>live</code>.');
+    }
+  }
+
+  manifestReady.then(render);
+})();
+</script>
+<script>
+/* The Series switcher. Same three behaviours as every other page:
+   click toggles, a click anywhere else shuts it, Escape shuts it. */
+(function(){
+  var b = document.getElementById('mhSeriesBtn');
+  var m = document.getElementById('mhSeriesMenu');
+  if (!b || !m) return;
+  function shut(){ m.hidden = true; b.setAttribute('aria-expanded','false'); }
+  b.addEventListener('click', function(e){
+    e.stopPropagation();
+    var open = m.hidden;
+    m.hidden = !open;
+    b.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', function(e){
+    if (!m.hidden && !m.contains(e.target)) shut();
+  });
+  addEventListener('keydown', function(e){ if (e.key === 'Escape') shut(); });
+})();
+</script>
+<script src="/welcome.js" defer></script>
+<script src="/site-masthead.next.js"></script>
+<script src="/track.js" defer></script>
+</body>
+</html>
