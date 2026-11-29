@@ -57,10 +57,18 @@
   const sourceImage=document.createElement('img');sourceImage.className='native-selected-source';sourceImage.alt='Your Photo';sourceImage.hidden=true;sourceImage.tabIndex=0;sourceImage.setAttribute('role','button');sourceImage.setAttribute('aria-label','Change Photo');sourceImage.onclick=()=>photos.openUpload();sourceImage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sourceImage.click();}};
   const selectionName=document.createElement('p');selectionName.className='native-selected-name';
   selectionPhotos.append(sourceImage,selectedImage);selectionCard.append(selectionTitle,selectionPhotos,selectionName);controls.append(selectionCard);
-  let selectedCategory=null;
+  let selectedCategory=!groups&&bridge.registry.silos.some(item=>item.id===parameters.get('silo'))?parameters.get('silo'):null;
   const originalCards=groups?[]:[...document.querySelectorAll('#stageScroll .card[data-base-id]')];
   const cardSelector=groups?'#effectFloor [data-effect-id]':'#stageScroll .card[data-base-id]';
   document.addEventListener('click',event=>{
+    const categoryButton=!groups&&event.target.closest('#iconNav [data-target],#discoveryRail [data-curator-room]');
+    if(categoryButton){
+      event.preventDefault();event.stopImmediatePropagation();
+      selectedCategory=categoryButton.dataset.target||categoryButton.dataset.curatorRoom;
+      filterWorld();document.getElementById('stageScroll').scrollTop=0;
+      const target=new URL(location.href);target.searchParams.set('silo',selectedCategory);history.replaceState(history.state,'',target);
+      place();return;
+    }
     if(event.target.closest('.phone-curator,.ux-curator-toggle')){event.preventDefault();event.stopImmediatePropagation();photos.openUpload();return;}
     const card=event.target.closest(cardSelector);
     if(!card)return;
@@ -79,8 +87,10 @@
   });
   if(!groups){
     const firstGrid=document.querySelector('#stageScroll .effect-grid');
-    originalCards.filter(card=>allowed.has(card.dataset.baseId)).forEach(card=>firstGrid.append(card));
-    document.querySelectorAll('#stageScroll .silo-block').forEach((block,i)=>{block.hidden=i!==0;});
+    originalCards.forEach(card=>firstGrid.append(card));
+    // The unified gallery filters one grid; legacy section scrolling no longer owns navigation.
+    window.observer?.disconnect();
+    document.querySelectorAll('#stageScroll .silo-block').forEach((block,i)=>{block.hidden=i!==0;if(i)block.style.setProperty('display','none','important');});
     const gender=[...document.querySelectorAll('.agetog')].find(toggle=>categories.has(toggle.dataset.silo)&&!toggle.hidden);
     if(gender){const genderBar=document.createElement('div');genderBar.className='native-gender-bar';genderBar.append(gender);document.getElementById('stageScroll').prepend(genderBar);}
   }
@@ -106,7 +116,12 @@
   placeDesktopGender();addEventListener('resize',placeDesktopGender);
 
   function filterWorld(){
-    if(!groups)originalCards.forEach(card=>{card.hidden=!allowed.has(card.dataset.baseId)||(selectedCategory && bridge.registry.byId(card.dataset.baseId).category!==selectedCategory);});
+    if(!groups){
+      originalCards.forEach(card=>{card.hidden=selectedCategory?bridge.registry.byId(card.dataset.baseId).category!==selectedCategory:!allowed.has(card.dataset.baseId);});
+      const activeCategory=selectedCategory||(categories.size===1?[...categories][0]:null);
+      document.querySelectorAll('#iconNav [data-target]').forEach(button=>{const active=button.dataset.target===activeCategory;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'location':'false');});
+      rail.querySelectorAll('[data-curator-room]').forEach(button=>{const active=button.dataset.curatorRoom===activeCategory;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
+    }
     else document.querySelectorAll('#effectFloor [data-effect-id]').forEach(card=>{card.hidden=!allowed.has(card.dataset.effectId);});
     rail.querySelectorAll('[data-curator-room],[data-silo-id]').forEach(button=>{const id=button.dataset.curatorRoom||button.dataset.siloId;button.hidden=!categories.has(id);});
   }

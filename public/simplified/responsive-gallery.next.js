@@ -5,9 +5,13 @@ const originals=new Map();
 const set=(el,values)=>{if(!el)return;let held=originals.get(el);if(!held){held=new Map();originals.set(el,held);}for(const [key,value]of Object.entries(values)){if(!held.has(key))held.set(key,[el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);const v=String(value);if(el.style.getPropertyValue(key)!==v||el.style.getPropertyPriority(key)!=='important')el.style.setProperty(key,v,'important');}};
 const px=n=>Math.max(0,n)+'px';
 const restore=el=>{const props=originals.get(el);if(!props)return;for(const [key,[value,priority]]of props){if(value)el.style.setProperty(key,value,priority);else el.style.removeProperty(key);}originals.delete(el);};
+let shapeStage=false;
 window.LitenResponsiveGallery=function(){
  if(!parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--masthead-h')))return;
- if(document.body.classList.contains('is-format')||document.body.classList.contains('groups-shapes')){
+ const inShape=document.body.classList.contains('is-format')||document.body.classList.contains('groups-shapes');
+ if(shapeStage&&!inShape)for(const el of [...originals.keys()])restore(el);
+ shapeStage=inShape;
+ if(inShape){
    for(const [el,props]of originals)for(const [key,[value,priority]]of props){if(value)el.style.setProperty(key,value,priority);else el.style.removeProperty(key);}originals.clear();
    if(!groups){
      const gallery=document.querySelector('#aspectView .aspect-gallery');
