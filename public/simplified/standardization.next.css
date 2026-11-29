@@ -114,7 +114,7 @@ body.mc-designed .ux-rail-close{display:none!important}
 body :is(.native-back,#mycollBackRail,#acClose,.gift-return){background:var(--color-ivory)!important;color:var(--color-oxblood)!important;border:1px solid var(--color-gold-muted)!important;border-radius:6px!important;min-height:40px!important;padding:8px 16px!important;font:400 16px/1.3 var(--font-sans)!important;box-shadow:none!important;width:max-content;max-width:100%}
 @media(max-width:1023px){body :is(.native-back,#mycollBackRail,#acClose,.gift-return){min-height:44px!important}}
 body.mc-designed #discoveryRail{padding:var(--rail-outer-p)!important;overflow:auto!important;box-sizing:border-box}
-body.native-gallery .native-analysis-art>.native-analysis-lens{animation-duration:2000ms!important}
+body.native-gallery .native-analysis-art>.native-analysis-lens{animation-name:photo-scan!important;animation-duration:2000ms!important}
 body.native-gallery .sc-drop:has(.sc-analysis-spinner:not([hidden]))>:is(svg,strong,span:not(.native-analysis-art),.sc-analysis-spinner){display:none!important}
 body.native-gallery .sc-drop:has(.sc-analysis-spinner:not([hidden]))>.native-analysis-art{display:block;position:relative;width:100px;height:100px;color:var(--color-oxblood)}
 body.native-gallery .sc-drop .native-analysis-art>svg{width:77.3333px;height:77.3333px;fill:none;stroke:currentColor;stroke-width:1.5}
@@ -135,9 +135,10 @@ body[data-environment=gift-shop] :is(.left-rail,.right-rail) :is(p,.field){font:
 body[data-environment=gift-shop] .field{display:grid;gap:6px;margin-bottom:16px}
 body[data-environment=gift-shop] .field>span{font:400 14px/1.4 var(--font-sans)}
 body[data-environment=gift-shop] #gift-preview-only{font:400 16px/1.45 var(--font-sans)!important;padding:16px!important;background:var(--color-ivory)!important;color:var(--color-text)!important;border:1px solid var(--color-gold-muted)!important;border-radius:6px!important}
+body[data-environment=gift-shop] #gift-preview-only p{font:inherit!important}
 body[data-environment=gift-shop] .sizes button{min-height:44px;font:400 16px/1.3 var(--font-sans);border:1px solid var(--color-gold-muted);border-radius:6px;color:var(--color-forest);background:var(--color-ivory)}
 body[data-environment=gift-shop] .sizes button[aria-pressed=true]{background:var(--color-forest)!important;color:var(--color-ivory)!important}
-body[data-environment=gift-shop]{--gift-effect-ratio:.75}
+body[data-environment=gift-shop]{--gift-effect-ratio:.75;--forest:var(--color-forest);--sage:var(--color-forest);--ivory:var(--color-ivory);--wine:var(--color-forest);--line:var(--color-gold-muted);--soft:var(--color-text-muted)}
 body[data-environment=gift-shop] .effect-library .grid{grid-template-columns:repeat(var(--gallery-cols),minmax(0,1fr));gap:var(--gallery-gap)}
 body[data-environment=gift-shop] .effect-library section>h2,body[data-environment=gift-shop]:has(.effect-library) #filters>h2{display:none}
 body[data-environment=gift-shop] .effect-library [data-effect]{position:relative;min-width:0;padding:0;border:1px solid var(--color-gold);border-radius:10px;overflow:hidden;aspect-ratio:var(--gift-effect-ratio);box-shadow:var(--shadow-soft);transform:none}
@@ -149,6 +150,23 @@ body[data-environment=gift-shop] .effect-library [data-effect]:focus-visible{out
 @media(min-width:2560px){body[data-environment=gift-shop]{--gift-effect-ratio:.69}}
 @media(max-width:767px){body[data-environment=gift-shop]{--gift-effect-ratio:.78}}
 body[data-environment=gift-shop][data-artwork-series=groups]{--gift-effect-ratio:1}
+/* Legacy Gift selectors include #workspace and must not override Sections 03/06. */
+body[data-environment=gift-shop] #workspace:has(.effect-library) .center{background:var(--color-forest-deep)!important}
+body[data-environment=gift-shop] #workspace #screen:has(.effect-library){border:0!important;padding:0!important}
+body[data-environment=gift-shop] #workspace .effect-library [data-effect]>span{overflow-wrap:anywhere}
+body[data-environment=gift-shop] #workspace .effect-library{border:0!important;border-radius:0!important;background:transparent!important;padding:0!important;box-shadow:none!important}
+body[data-environment=gift-shop] #workspace .effect-library .grid{grid-template-columns:repeat(var(--gallery-cols),minmax(0,1fr))!important;gap:var(--gallery-gap)!important}
+body[data-environment=gift-shop] #workspace .effect-library [data-effect]{display:block!important;box-sizing:border-box!important;position:relative!important;aspect-ratio:var(--gift-effect-ratio)!important;padding:0!important;border:1px solid var(--color-gold)!important;border-radius:10px!important;overflow:hidden!important;transform:none!important}
+body[data-environment=gift-shop] #workspace .effect-library [data-effect]>img{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important;border-radius:inherit!important}
+body[data-environment=gift-shop] #workspace .effect-library [data-effect]>span{position:absolute!important;inset:auto 0 0!important;padding:32px var(--card-title-inset) var(--card-title-inset)!important;background:linear-gradient(transparent,rgb(23 16 12 / 85%))!important;color:var(--color-ivory)!important;font:400 var(--text-effect-overlay)/1.2 var(--font-serif)!important;text-align:left!important}
+body[data-environment=gift-shop] #workspace .effect-library [data-effect][aria-pressed=true]{border-width:3px!important;box-shadow:var(--card-selection-glow)!important}
+body[data-environment=gift-shop] #workspace .effect-library [data-effect][aria-pressed=true]>img{outline:none!important}
+body[data-environment=gift-shop] #workspace :is(.left-rail,.right-rail){background:var(--color-ivory)!important;color:var(--color-text)!important}
+body[data-environment=gift-shop] #workspace :is(.left-rail,.right-rail) h2{font:400 var(--text-section)/1.25 var(--font-serif)!important;color:var(--color-forest)!important}
+body[data-environment=gift-shop] #workspace .left-rail h1{font:400 var(--text-page)/var(--lh-heading) var(--font-serif)!important;color:var(--color-forest)!important}
+body[data-environment=gift-shop] #workspace .gift-icon-nav button{color:var(--color-forest)!important;min-height:44px;font:400 16px/1.3 var(--font-sans)!important}
+body[data-environment=gift-shop] #workspace .gift-icon-nav button[aria-pressed=true]{background:var(--color-parchment)!important;border:1px solid var(--color-gold)!important;border-radius:6px!important}
+@media(min-width:768px){body[data-environment=gift-shop][data-artwork-series=groups] #workspace .effect-library .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 /* Section 00 retires unlock promotion; historic purchase records and account
    operations retain their original server-authoritative implementations. */
 body:has(#acMain) :is(.ac-credits,.ac-activity,.ac-head>p){display:none!important}
@@ -171,3 +189,4 @@ body .lcf-scrim{background:rgb(40 33 27 / 50%);backdrop-filter:none}
 @media(min-width:1024px){body.mc-designed #discoveryRail{position:fixed!important;inset:var(--masthead-h) auto 0 0!important;transform:none!important;display:flex!important;width:var(--rail-w)!important;max-height:none!important;height:calc(100dvh - var(--masthead-h))!important}body.mc-designed #mycoll{left:var(--rail-w)!important;width:calc(100vw - var(--rail-w))!important}body.mc-designed .mc-mobile-back{display:none!important}body.mc-designed .mc-design-head{display:flex!important}}
 @media(max-width:1023px){body.mc-designed #mycoll{left:0!important;width:100%!important;overflow:auto!important}body.mc-designed #mycoll>#discoveryRail{position:static!important;display:flex!important;width:100%!important;height:auto!important;max-height:none!important;flex:none;transform:none!important;padding:var(--rail-inner-p) var(--stage-p-inline)!important}body.mc-designed #mycoll>#discoveryRail>#mycollBackRail{display:none}body.mc-designed #mycollGrid{flex:none!important;overflow:visible!important}body.mc-designed #discoveryRail .mc-artwork-rail{margin-top:0}body.mc-designed #discoveryRail:has(.mc-artwork-rail) .mc-artwork-preview{max-height:360px}body.mc-designed #discoveryRail:not(:has(.mc-artwork-rail)){display:none!important}}
 @media(prefers-reduced-motion:reduce){body :is(.ui-button,.ui-input,.ui-textarea),#stage-c .sc-world-card .sc-strip picture>img{animation:none;transition:none}}
+@media(prefers-reduced-motion:reduce){body.native-gallery .native-analysis-art>.native-analysis-lens{animation:none!important}}
