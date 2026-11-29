@@ -20,6 +20,8 @@
   if(scan&&drop&&!drop.querySelector('.native-analysis-art'))drop.append(scan.cloneNode(true));
   document.querySelectorAll('#signinSend,#signinDone').forEach(el=>{el.setAttribute('role','button');el.tabIndex=0;});
   document.querySelectorAll('#signinErr,.signin-err').forEach(el=>{el.setAttribute('role','alert');el.setAttribute('aria-live','polite');});
+  const email=document.getElementById('signinEmail'),emailError=document.getElementById('signinErr');
+  if(email&&emailError){email.setAttribute('aria-describedby','signinErr');email.setAttribute('aria-invalid',String(emailError.textContent==='That does not look like an email address.'));if(!email.dataset.validationBound){email.dataset.validationBound='true';email.addEventListener('input',()=>{if(emailError.textContent==='That does not look like an email address.'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){emailError.textContent='';email.setAttribute('aria-invalid','false');}});}}
   const oldReview=document.querySelector('#lcfWhere [data-where="review"]');if(oldReview&&oldReview.textContent!=='Shape')oldReview.textContent='Shape';
  }
  let queued=false;
