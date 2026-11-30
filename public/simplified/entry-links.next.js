@@ -20,6 +20,7 @@
     '/groups.html':'/groups-simplified.next.html',
     '/groups/foyer':'/groups-simplified.next.html',
     '/groups-foyer.html':'/groups-simplified.next.html',
+    '/series':'/series.next.html',
     '/collection':'/collection-simplified.next.html',
     '/help':'/help.next.html',
     '/help.html':'/help.next.html'

@@ -12,9 +12,9 @@
   root.innerHTML = `
     <div class="sc-top"><button type="button" id="sc-back" aria-label="Back"><span class="sc-back-wide" aria-hidden="true">‹ Back</span><span class="sc-back-compact" aria-hidden="true">◀</span></button><h1></h1><img class="sc-photo" alt="Your Photo" hidden></div>
     <div class="sc-landing">
-      <aside class="sc-editorial" aria-label="Choose Your World">
+      <aside class="sc-editorial" aria-label="World">
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
-        <h2>Choose Your World</h2>
+        <h2 class="sc-sr-title">World</h2>
         <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
         <div class="sc-instructions"><p>Click to preview effects. Click again to enter.</p></div>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
@@ -311,7 +311,7 @@
   const masthead = document.querySelector('.liten-masthead');
   if (masthead) {
     new ResizeObserver(() => {
-      document.body.style.setProperty('--sc-header', masthead.getBoundingClientRect().height + 'px');
+      document.body.style.setProperty('--sc-header', (masthead.getBoundingClientRect().height + (document.querySelector('.elastic-nav')?.getBoundingClientRect().height || 0)) + 'px');
     }).observe(masthead);
   }
   addEventListener('pageshow', sync);

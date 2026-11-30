@@ -1,9 +1,9 @@
 @font-face{font-family:'Liten Gallery Sans';src:url('/homepage/assets/fonts/manrope-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 @media(min-width:1025px){
  body.semicircle-desktop #groups-hero{display:none!important}
- .semicircle-hero{box-sizing:border-box;min-height:calc(100svh - 88px);height:calc(100svh - 88px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 30px 40px;overflow:hidden;background:radial-gradient(ellipse at center,transparent 20%,#24081599),linear-gradient(rgba(103,22,57,.48),rgba(103,22,57,.48)),#4b102b url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/768px;color:#f3ede1;font-family:'Cormorant Garamond',Georgia,serif}
- .semicircle-composition{position:relative;flex:none;width:min(1200px,calc((100svh - 340px)*1.43));aspect-ratio:1000/700}
- .semicircle-composition::before{content:"";position:absolute;left:0;right:0;top:9.286%;height:78.571%;border-radius:0 0 50% 50% / 0 0 100% 100%;box-shadow:0 16px 24px rgba(0,0,0,.3);pointer-events:none}
+ .semicircle-hero{box-sizing:border-box;--arc-w:min(1200px,calc((100svh - var(--masthead-h,88px) - 172px)*1.375));min-height:calc(100svh - var(--masthead-h,88px));height:calc(100svh - var(--masthead-h,88px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 30px 24px;overflow:hidden;background:radial-gradient(ellipse at center,transparent 20%,#24081599),linear-gradient(rgba(103,22,57,.48),rgba(103,22,57,.48)),#4b102b url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/768px;color:#f3ede1;font-family:'Cormorant Garamond',Georgia,serif}
+ .semicircle-composition{position:relative;flex:none;width:var(--arc-w);aspect-ratio:1000/700;margin:calc(var(--arc-w)*-.085) 0 calc(var(--arc-w)*.112);transform:scaleY(-1)}
+ .semicircle-composition::before{content:"";position:absolute;left:0;right:0;top:9.286%;height:78.571%;border-radius:0 0 50% 50% / 0 0 100% 100%;box-shadow:0 -16px 24px rgba(0,0,0,.3);pointer-events:none}
  .semicircle-wedge{position:absolute;inset:0;pointer-events:none}
  .semicircle-envelope{position:absolute;left:0;right:0;top:9.286%;height:78.571%;overflow:hidden;border-radius:0 0 50% 50% / 0 0 100% 100%}
  .semicircle-mask{position:absolute;background:linear-gradient(120deg,#b77b24,#ffe695 45%,#cb902d);mask-image:var(--mask);mask-size:100% 100%;mask-repeat:no-repeat;overflow:hidden}
@@ -24,9 +24,11 @@
  .semicircle-button-face{stroke-width:66}
  .semicircle-link text{fill:#f3ede1;font-family:inherit;font-size:44px;font-weight:400}
  .semicircle-link:focus-visible{outline:3px solid #f3ede1;outline-offset:5px;border-radius:40px}
- .semicircle-link-portraits{left:-4%;top:53%;transform:rotate(57deg)}
- .semicircle-link-pets{left:36.5%;top:83%}
- .semicircle-link-groups{right:-4%;top:53%;transform:rotate(-57deg)}
+ .semicircle-link-portraits{left:5%;top:-16.1%}
+ .semicircle-link-pets{left:36.5%;top:-16.1%}
+ .semicircle-link-groups{left:68%;top:-16.1%}
+ /* Directive v2: the corrected upward arch (curved edge above, flat base below). The composition is mirrored as a whole; artwork, logo and button faces are mirrored back so nothing reads upside down. */
+ .semicircle-art img,.semicircle-medallion img,.semicircle-link svg{transform:scaleY(-1)}
  .semicircle-hero h1{font-size:clamp(38px,4.3vw,76px);line-height:1.08;font-weight:500;margin:4px 0 8px;text-align:center}
  .semicircle-hero>p{font-family:'Century Gothic','Avenir Next','Liten Gallery Sans',sans-serif;font-size:clamp(20px,1.5vw,26px);font-style:normal;font-weight:400;line-height:1.4;margin:0;text-align:center}
 }

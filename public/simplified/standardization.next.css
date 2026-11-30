@@ -220,3 +220,5 @@ body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-pa
 #stage-c .sc-introduction{text-wrap:pretty}
 #stage-c .sc-support a{font:500 16px/1.3 var(--font-sans)}
 @media(min-width:1024px){#stage-c:not(.sc-in-gallery) .sc-top{padding-left:var(--worlds-inset-left);height:auto;top:var(--rail-inner-p)}#stage-c .sc-editorial,#stage-c .sc-editorial:has(.sc-index:not([hidden])){padding-top:calc(var(--rail-inner-p) + 40px + 24px)}}
+/* Directive v2: the breadcrumb band names this level; the stage repeats no heading (kept for assistive technology). */
+#stage-c .sc-editorial h2.sc-sr-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
