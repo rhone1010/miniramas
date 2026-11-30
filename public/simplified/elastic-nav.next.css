@@ -1,25 +1,26 @@
 /* Elastic Studio Navigation, Directive v2 (29 Nov 2026): Home / 1 Series / 2 World / 3 Effects.
    Reference 1920x1080: masthead 88, band 80 (12px padding around 56px lozenges), row inset 24, gaps 8,
    active 1296 / inactive 184, radius 28. Narrower bands scale the same geometry. */
-:root{--nav-bar-h:88px;--nav-band-h:80px;--nav-pad-y:12px;--nav-lozenge-h:56px;--nav-inset:24px;--nav-gap:8px;--nav-inactive-w:184px;--nav-radius:28px;--nav-label:22px;--nav-ease:cubic-bezier(.22,1,.36,1)}
-@media(min-width:1440px) and (max-width:1919px){:root{--nav-bar-h:80px;--nav-inactive-w:152px}}
-@media(min-width:1280px) and (max-width:1439px){:root{--nav-bar-h:72px;--nav-band-h:72px;--nav-pad-y:8px;--nav-inactive-w:136px;--nav-label:20px}}
-@media(min-width:1024px) and (max-width:1279px){:root{--nav-bar-h:64px;--nav-band-h:72px;--nav-pad-y:8px;--nav-inactive-w:120px;--nav-label:20px}}
-@media(min-width:768px) and (max-width:1023px){:root{--nav-bar-h:64px;--nav-band-h:64px;--nav-pad-y:8px;--nav-lozenge-h:48px;--nav-inset:16px;--nav-inactive-w:104px;--nav-label:20px}}
-@media(max-width:767px){:root{--nav-bar-h:60px;--nav-band-h:60px;--nav-pad-y:8px;--nav-lozenge-h:44px;--nav-inset:16px;--nav-inactive-w:96px;--nav-label:18px}}
+:root{--nav-bar-h:88px;--nav-band-h:100px;--nav-title-h:64px;--nav-pad-y:12px;--nav-lozenge-h:76px;--nav-inset:24px;--nav-gap:8px;--nav-inactive-w:184px;--nav-radius:38px;--nav-label:24px;--nav-icon:28px;--nav-ease:cubic-bezier(.22,1,.36,1)}
+@media(min-width:1440px) and (max-width:1919px){:root{--nav-bar-h:80px;--nav-inactive-w:172px}}
+@media(min-width:1280px) and (max-width:1439px){:root{--nav-bar-h:72px;--nav-inactive-w:164px;--nav-label:22px}}
+@media(min-width:1024px) and (max-width:1279px){:root{--nav-bar-h:64px;--nav-inactive-w:156px;--nav-label:20px}}
+@media(min-width:768px) and (max-width:1023px){:root{--nav-bar-h:64px;--nav-band-h:72px;--nav-pad-y:10px;--nav-lozenge-h:52px;--nav-radius:26px;--nav-inset:16px;--nav-inactive-w:72px;--nav-label:20px;--nav-icon:24px}}
+@media(max-width:767px){:root{--nav-bar-h:60px;--nav-band-h:64px;--nav-title-h:52px;--nav-pad-y:8px;--nav-lozenge-h:48px;--nav-radius:24px;--nav-inset:16px;--nav-inactive-w:64px;--nav-label:18px;--nav-icon:24px}}
 
-/* Every offset the existing stages derive from --masthead-h now clears masthead plus band; the masthead itself keeps its own height. */
-body.liten-elastic-nav{--masthead-h:calc(var(--nav-bar-h) + var(--nav-band-h))}
+/* Every offset the existing stages derive from --masthead-h clears masthead + breadcrumb band + stage heading. */
+body.liten-elastic-nav{--masthead-h:calc(var(--nav-bar-h) + var(--nav-band-h) + var(--nav-title-h))}
 body.liten-elastic-nav:has(.liten-masthead){--mh-h:var(--nav-bar-h)}
 body.liten-elastic-nav .liten-masthead{height:var(--nav-bar-h)!important;min-height:var(--nav-bar-h)!important}
 
-.elastic-nav{box-sizing:border-box;height:var(--nav-band-h);background:var(--color-ivory,#F0EBE1);border-bottom:1px solid var(--color-gold-muted,#BCA17A);position:relative;z-index:25}
+.elastic-nav{box-sizing:border-box;position:relative;z-index:25}
 @media(min-width:1001px){.elastic-nav{position:sticky;top:var(--nav-bar-h)}}
-.elastic-nav__steps{box-sizing:border-box;height:100%;margin:0;padding:var(--nav-pad-y) var(--nav-inset);list-style:none;display:flex;gap:var(--nav-gap);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.elastic-nav__steps{box-sizing:border-box;height:var(--nav-band-h);margin:0;padding:var(--nav-pad-y) var(--nav-inset);list-style:none;display:flex;gap:var(--nav-gap);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:var(--color-ivory,#F0EBE1);border-bottom:1px solid var(--color-gold-muted,#BCA17A)}
 .elastic-nav__steps::-webkit-scrollbar{display:none}
+.elastic-nav__title{box-sizing:border-box;height:var(--nav-title-h);margin:0;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--color-espresso,#28211B);color:var(--color-ivory,#F0EBE1);font:600 clamp(24px,2.2vw,32px)/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.01em;border-bottom:1px solid var(--color-gold-muted,#BCA17A)}
 .elastic-nav__item{display:flex;min-width:0;flex:0 0 var(--nav-inactive-w)}
 .elastic-nav__item.is-active{flex:1 1 0;min-width:max-content}
-.elastic-nav__link{box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;height:var(--nav-lozenge-h);min-width:max-content;padding:0 20px;border:1px solid var(--color-gold-muted,#BCA17A);border-radius:var(--nav-radius);background:var(--color-parchment,#E4DCCD);color:var(--color-oxblood,#591F28);font:500 var(--nav-label)/1.2 'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color 350ms var(--nav-ease),color 350ms var(--nav-ease),border-color 350ms var(--nav-ease)}
+.elastic-nav__link{box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;height:var(--nav-lozenge-h);min-width:max-content;padding:0 20px;gap:10px;border:1px solid var(--color-gold-muted,#BCA17A);border-radius:var(--nav-radius);background:var(--color-parchment,#E4DCCD);color:var(--color-oxblood,#591F28);font:500 var(--nav-label)/1.2 'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color 350ms var(--nav-ease),color 350ms var(--nav-ease),border-color 350ms var(--nav-ease)}
 .elastic-nav__item.is-active .elastic-nav__link{background:var(--color-oxblood,#591F28);color:var(--color-ivory,#F0EBE1);border-color:var(--color-oxblood,#591F28);font-weight:600;cursor:default}
 .elastic-nav__link:is(a):hover:not([aria-current]){background:var(--color-control-hover,#D9CFBC)}
 .elastic-nav__link[aria-disabled=true]{opacity:.5;cursor:not-allowed}
@@ -27,6 +28,9 @@ body.liten-elastic-nav .liten-masthead{height:var(--nav-bar-h)!important;min-hei
 .elastic-nav__item.is-active .elastic-nav__link:focus-visible{outline-color:var(--color-gold,#BD965E)}
 .elastic-nav__sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.elastic-nav__link{transition:none}}
+
+.elastic-nav__icon{flex:none;width:var(--nav-icon);height:var(--nav-icon)}
+@media(max-width:1023px){.elastic-nav__link{padding:0 12px}.elastic-nav__item:not(.is-active) .elastic-nav__label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 
 /* Cross-document transition: breadcrumb and stage start together at t=0, 350ms, one easing.
    Masthead and band are lifted out of the root snapshot, so only the stage travels (24-40px; 32px here). */

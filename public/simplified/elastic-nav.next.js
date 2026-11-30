@@ -10,7 +10,13 @@
   const DURATION = 350;
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
   const LABELS = ['Home', '1 Series', '2 World', '3 Effects'];
-  const SERIES = { portraits: 'Portraits', pets: 'Pets', groups: 'Groups' };
+  const TITLES = { 1: 'Choose Your Series', 2: 'Choose Your World', 3: 'Choose Your Effect' };
+  const ICONS = [
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+    '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>',
+    '<path d="M9.5 4 11 9l5 1.5-5 1.5-1.5 5L8 12 3 10.5 8 9l1.5-5Z"/><path d="M18 3v4M16 5h4"/><path d="M18 15v4M16 17h4"/>'
+  ];
   const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const write = value => { try { sessionStorage.setItem(KEY, JSON.stringify(value)); } catch {} };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,11 +42,6 @@
     if (index === 2) return '/' + state.series + '-simplified.next.html?worlds=1';
     return state.world ? '/' + state.series + '-simplified.next.html?gallery=1&world=' + encodeURIComponent(state.world) : null;
   }
-  function describe(index) {
-    if (index === 1) return state.series ? SERIES[state.series] : '';
-    if (index === 2 || index === 3) return state.world ? pretty(state.world) : '';
-    return '';
-  }
 
   function build() {
     const masthead = document.querySelector('.liten-masthead');
@@ -53,18 +54,15 @@
       const item = document.createElement('li'); item.className = 'elastic-nav__item';
       const href = target(index);
       const link = document.createElement('a'); link.className = 'elastic-nav__link';
-      link.textContent = label;
+      link.innerHTML = '<svg class="elastic-nav__icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[index] + '</svg><span class="elastic-nav__label"></span>';
+      link.querySelector('.elastic-nav__label').textContent = label;
       if (index === step) { link.href = href || location.href; link.setAttribute('aria-current', 'step'); }
       else if (href) link.href = href;
       else { link.setAttribute('role', 'link'); link.setAttribute('aria-disabled', 'true'); link.tabIndex = -1; }
-      const detail = describe(index);
-      if (detail) {
-        const note = document.createElement('span'); note.className = 'elastic-nav__sr'; note.id = 'elastic-nav-note-' + index;
-        note.textContent = detail; link.setAttribute('aria-describedby', note.id); link.append(note);
-      }
       item.append(link); list.append(item);
     });
-    nav.append(list);
+    const title = document.createElement('h1'); title.className = 'elastic-nav__title'; title.textContent = TITLES[step] || '';
+    nav.append(list, title);
     masthead.after(nav);
     return { nav, list, items: [...list.children] };
   }

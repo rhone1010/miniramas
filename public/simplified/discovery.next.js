@@ -17,8 +17,8 @@
         <h2 class="sc-sr-title">World</h2>
         <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
-        <div class="sc-support"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
       </aside>
+      <div class="sc-toolbar" role="toolbar" aria-label="Help"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
       <section class="sc-worlds" aria-label="Creative worlds"></section>
     </div>
     <section class="sc-gallery" hidden><header class="sc-collection"><div class="sc-collection-title"><img alt=""><h2></h2></div><nav class="sc-tabs" aria-label="Creative worlds"></nav></header><div class="sc-grid"></div><nav class="sc-scroll" aria-label="Gallery sections"><div class="sc-pips"></div><div class="sc-scroll-track" role="progressbar" aria-label="Gallery scroll position" aria-valuemin="0" aria-valuemax="100"><span></span></div></nav></section>
@@ -75,7 +75,7 @@
     const element = document.createElement('button'); element.type = 'button';
     element.className = className; element.setAttribute('aria-label', label); return element;
   }
-  strips.style.setProperty('--world-count', worlds.length);
+  strips.style.setProperty('--world-count', worlds.length); strips.style.setProperty('--world-cols', worlds.length <= 4 ? worlds.length : Math.ceil(worlds.length / 2));
   worlds.forEach(world => {
     const asset = series.worlds[world.id];
     const card = document.createElement('div'); card.className = 'sc-world-card';

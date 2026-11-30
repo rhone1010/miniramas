@@ -227,3 +227,19 @@ body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-pa
 #stage-c #sc-back{display:none!important}
 #stage-c:not(.sc-in-gallery) .sc-top{grid-template-columns:1fr;justify-items:end}
 @media(min-width:1024px){#stage-c:not(.sc-in-gallery) .sc-editorial,#stage-c:not(.sc-in-gallery) .sc-editorial:has(.sc-index:not([hidden])){padding-top:48px}}
+
+/* Worlds without a left rail: the gallery spans the stage, help links live in a compact toolbar. */
+#stage-c .sc-editorial{display:none!important}
+#stage-c:not(.sc-in-gallery) .sc-top{display:none!important}
+#stage-c .sc-landing{display:flex;flex-direction:column;grid-template-columns:none;height:auto;min-height:calc(100dvh - var(--masthead-h))}
+#stage-c .sc-toolbar{display:flex;justify-content:flex-end;gap:8px;padding:16px var(--stage-p-inline) 0;flex:none}
+#stage-c .sc-toolbar a{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border:1px solid var(--color-gold-muted);border-radius:18px;background:var(--color-parchment);color:var(--color-oxblood);font:500 15px/1 var(--font-sans);text-decoration:none}
+#stage-c .sc-toolbar a:is(:hover,:focus-visible){background:var(--color-ivory)}
+#stage-c .sc-worlds{flex:1;height:auto;grid-template-columns:repeat(var(--world-cols,4),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:min-content;align-content:center;overflow:visible}
+#stage-c .sc-world-card{aspect-ratio:472/395;height:auto}
+@media(max-width:1023px){#stage-c .sc-worlds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){#stage-c .sc-worlds{grid-template-columns:minmax(0,1fr)}#stage-c .sc-toolbar{padding-top:12px}}
+#stage-c .sc-landing{justify-content:center}
+#stage-c .sc-worlds{flex:none;align-content:start;padding-top:12px}
+#stage-c .sc-toolbar{padding-top:0;padding-bottom:0}
+#stage-c .sc-landing{background:var(--sc-wine,#541c23) var(--sc-leather) repeat}

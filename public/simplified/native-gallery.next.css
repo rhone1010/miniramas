@@ -320,3 +320,12 @@ body.native-gallery .sc-photo-modal .sc-camera-button{margin-top:16px}
 
 /* Effects List heading above the subcategory buttons (same section-heading role as Current Selection). */
 body.native-gallery .native-effects-list-title{margin:0 0 8px;font:400 22px/1.2 var(--serif);color:var(--oxblood)}
+
+/* Effects category buttons: stacked, filled, full width, 52px; oxblood when selected. */
+body.native-gallery #discoveryRail .dcur__rooms{display:flex!important;flex-direction:column;gap:8px;grid-template-columns:none}
+body.native-gallery #discoveryRail .dcur__rooms .dcur__room[hidden]{display:none!important}
+body.native-gallery #discoveryRail .dcur__room{box-sizing:border-box;display:flex!important;align-items:center;justify-content:flex-start;gap:12px;width:100%!important;min-height:52px;height:52px;padding:0 16px;border:1px solid var(--color-gold-muted,#BCA17A)!important;border-radius:8px;background:var(--color-parchment,#E4DCCD)!important;color:var(--color-oxblood,#591F28)!important;font:500 18px/1.2 var(--serif);text-align:left;cursor:pointer;transition:background-color 200ms,color 200ms}
+body.native-gallery #discoveryRail .dcur__room:is(:hover,:focus-visible){background:var(--color-control-hover,#D9CFBC)!important}
+body.native-gallery #discoveryRail .dcur__room:is(.selected,[aria-pressed=true]){background:var(--color-oxblood,#591F28)!important;border-color:var(--color-oxblood,#591F28)!important;color:var(--color-ivory,#F0EBE1)!important}
+body.native-gallery #discoveryRail .dcur__room-icon{flex:none;display:inline-flex;width:32px;height:32px}
+body.native-gallery #discoveryRail .dcur__room-icon img{width:100%;height:100%;object-fit:contain}
