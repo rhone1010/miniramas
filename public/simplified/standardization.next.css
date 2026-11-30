@@ -243,3 +243,11 @@ body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-pa
 #stage-c .sc-worlds{flex:none;align-content:start;padding-top:12px}
 #stage-c .sc-toolbar{padding-top:0;padding-bottom:0}
 #stage-c .sc-landing{background:var(--sc-wine,#541c23) var(--sc-leather) repeat}
+
+/* Worlds: 2x2 grid centered in the full-width stage (card artwork ratio and treatments unchanged). */
+@media(min-width:1024px){
+ #stage-c .sc-landing{--cw:min(calc((100vw - 2*var(--stage-p-inline) - 24px)/2),calc((100dvh - var(--masthead-h) - 140px)/2*1.71));align-items:center;justify-content:center}
+ #stage-c .sc-toolbar{box-sizing:border-box;width:calc(2*var(--cw) + 24px);padding:0 0 12px}
+ #stage-c .sc-worlds{box-sizing:border-box;width:calc(2*var(--cw) + 24px);grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:0;align-content:start}
+ #stage-c .sc-world-card{aspect-ratio:1.71}
+}

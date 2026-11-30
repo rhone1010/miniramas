@@ -97,7 +97,7 @@ window.LitenResponsiveGallery=function(){
  if(groups){set(scroll.querySelector('.face--effects'),{position:'relative',inset:'auto',width:'100%',height:'auto','min-height':'0',margin:'0',padding:'0',transform:'none'});}
  else set(grid.parentElement,{height:'auto','min-height':'0',margin:'0',padding:'0','container-type':'normal'});
  const cols=innerWidth<768?2:groups?3:innerWidth<1280?3:4;
- const ratio=groups?1:innerWidth<768?.78:innerWidth>=2560?.69:.75;
+ const ratio=groups?1:innerWidth<768?.78:innerWidth>=1025?.8:.75;
  const widthLimit=Math.max(0,((scroll.clientWidth||availableWidth)-(cols-1)*gap)/cols);
  const heightLimit=Math.max(0,(availableHeight-gap)/2);
  const cards=[...grid.querySelectorAll(groups?'[data-effect-id]':'.card[data-base-id]')].filter(e=>!e.hidden);

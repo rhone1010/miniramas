@@ -329,3 +329,18 @@ body.native-gallery #discoveryRail .dcur__room:is(:hover,:focus-visible){backgro
 body.native-gallery #discoveryRail .dcur__room:is(.selected,[aria-pressed=true]){background:var(--color-oxblood,#591F28)!important;border-color:var(--color-oxblood,#591F28)!important;color:var(--color-ivory,#F0EBE1)!important}
 body.native-gallery #discoveryRail .dcur__room-icon{flex:none;display:inline-flex;width:32px;height:32px}
 body.native-gallery #discoveryRail .dcur__room-icon img{width:100%;height:100%;object-fit:contain}
+
+/* Effects desktop cards are 4:5 and artwork fills the card; the category list scrolls in its own area above the Continue button. */
+@media(min-width:1025px){
+ body.native-gallery #discoveryView :is(.silo-block,.effect-grid,.card){--card-ar:.8}
+ body.native-gallery #discoveryView .silo-block .card{aspect-ratio:4/5}
+ body.native-gallery #discoveryView .silo-block .card__art{aspect-ratio:auto;height:100%}
+ body.native-gallery #discoveryRail .dcur{display:flex;flex-direction:column;box-sizing:border-box;height:calc(100dvh - var(--masthead-h) - 37px);padding-bottom:143px}
+ body.native-gallery #discoveryRail .dcur>*{flex:none}
+ body.native-gallery #discoveryRail .dcur__map,body.native-gallery #discoveryRail .dcur__map-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+ body.native-gallery #discoveryRail .dcur__rooms{flex:1 1 auto;min-height:0;overflow-y:auto}
+}
+@media(min-width:1025px){
+ body.native-gallery #discoveryRail .native-photo-prompt{height:clamp(60px,calc(100dvh - 720px),180px)}
+ body.native-gallery #discoveryRail .dcur__rooms{min-height:52px}
+}
