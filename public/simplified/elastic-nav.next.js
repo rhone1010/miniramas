@@ -45,7 +45,7 @@
   function build() {
     const masthead = document.querySelector('.liten-masthead');
     if (!masthead) return false;
-    document.body.classList.add('liten-elastic-nav');
+    document.body.classList.add('liten-elastic-nav','liten-step-'+step);
     const nav = document.createElement('nav');
     nav.className = 'elastic-nav'; nav.setAttribute('aria-label', 'Studio steps');
     const list = document.createElement('ol'); list.className = 'elastic-nav__steps';

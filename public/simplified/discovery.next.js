@@ -16,7 +16,6 @@
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
         <h2 class="sc-sr-title">World</h2>
         <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
-        <div class="sc-instructions"><p>Click to preview effects. Click again to enter.</p></div>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
         <div class="sc-support"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
       </aside>
@@ -92,7 +91,7 @@
     picture.append(source, compactSource, img);
     const label = document.createElement('span'); label.className = 'sc-mobile-name'; label.textContent = world.label; const mobileIcon=document.createElement('img');mobileIcon.src=asset.desktop.icon;mobileIcon.alt='';label.prepend(mobileIcon);
     strip.append(picture, label);
-    strip.onclick = () => indexedWorld === world.id ? openWorld(world.id) : showIndex(world.id);
+    strip.onclick = () => openWorld(world.id);
     const enter = button('Enter ' + world.label, 'sc-enter');
     const icon = document.createElement('img'); icon.src = asset.desktop.icon; icon.alt = ''; icon.loading = 'lazy';
     const caption = document.createElement('span');
@@ -101,7 +100,7 @@
     worldLabel.append(icon, caption); strip.append(worldLabel);
     enter.textContent = 'Click again to enter →'; enter.tabIndex = -1;
     enter.onclick = () => openWorld(world.id);
-    card.append(strip, enter); strips.append(card);
+    card.append(strip); strips.append(card);
     const tab = button(world.label, ''); tab.dataset.world = world.id;
     tab.style.order = assets.desktopOrder.indexOf(world.id);
     const tabIcon = document.createElement('img'); tabIcon.src = asset.desktop.icon; tabIcon.alt = '';

@@ -6,7 +6,7 @@ import('/free-beta.next.js');
 var header=document.querySelector('.liten-masthead');if(!header)return;
 var responsiveStyle=document.createElement('link');responsiveStyle.rel='stylesheet';responsiveStyle.href='/simplified/responsive.next.css';document.head.append(responsiveStyle);
 var standardization=document.createElement('script');standardization.src='/simplified/standardization.next.js';document.head.append(standardization);
-var data=[{label:'Craft',items:[['Portraits','/portraits'],['Groups','/groups'],['Pets','/pets']]},{label:'Gifts',items:[['Gift Collection','/gifts.next.html'],['Print Shop','/discovery?print_pick=1']]},{label:'My Collection',href:'/collection?from=portraits'},{label:'More',items:[['Gallery','/gallery'],['Community','/community'],['Help','/help.next.html']]},{label:'Account',items:[['Account','/account'],['Paid Gifts','/gift-wizard.next.html?account=gifts'],['Orders','/account','orders'],['Sign in',null,'auth'],['Switch account',null,'switch-account']]}];
+var data=[{label:'Craft',href:'/series.next.html'},{label:'Gifts',items:[['Gift Collection','/gifts.next.html'],['Print Shop','/discovery?print_pick=1']]},{label:'My Collection',href:'/collection?from=portraits'},{label:'More',items:[['Gallery','/gallery'],['Community','/community'],['Help','/help.next.html']]},{label:'Account',items:[['Account','/account'],['Paid Gifts','/gift-wizard.next.html?account=gifts'],['Orders','/account','orders'],['Sign in',null,'auth'],['Switch account',null,'switch-account']]}];
 var restoredSeries=new URLSearchParams(location.search).get('from');
 var series=/^\/groups/.test(location.pathname)?'groups':/^\/pets/.test(location.pathname)?'pets':'portraits';
 if(['groups','pets','portraits'].includes(restoredSeries))series=restoredSeries;

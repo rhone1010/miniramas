@@ -148,11 +148,9 @@
     if(selectionContainer && controls.parentElement!==selectionContainer)selectionContainer.prepend(controls);
     filterWorld();
     const curatorHeading=rail.querySelector('.curator');
-    if(!rail.querySelector('.native-back')){
-      const back=document.createElement('button');back.type='button';back.className='pill-btn native-back';back.textContent='← Back';
-      back.onclick=returnToWorlds;
-      if(curatorHeading)curatorHeading.replaceWith(back);else container.prepend(back);
-    }
+    if(curatorHeading)curatorHeading.remove();
+    const firstRoom=rail.querySelector('[data-curator-room]:not([hidden]),[data-silo-id]:not([hidden])');
+    if(firstRoom&&!rail.querySelector('.native-effects-list-title')){const h=document.createElement('h3');h.className='native-effects-list-title';h.textContent='Effects List';(firstRoom.parentElement===rail?firstRoom:firstRoom.parentElement).before(h);}
     const selectionHeading=matchMedia('(min-width:1025px)').matches?'Current Selection:':'Current Selection';if(selectionTitle.textContent!==selectionHeading)selectionTitle.textContent=selectionHeading;
     const selected=bridge.selected().at(-1);selectedImage.hidden=!selected;selectionCard.hidden=!selected;document.body.classList.toggle('native-has-selection',!!selected);
     const sourcePhoto=photos.element.querySelector('.sc-inline-thumbnail');

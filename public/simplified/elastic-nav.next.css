@@ -49,3 +49,9 @@ body.liten-elastic-nav .liten-masthead{height:var(--nav-bar-h)!important;min-hei
  @keyframes elastic-fade-out{to{opacity:0}}
  @keyframes elastic-fade-in{from{opacity:0}}
 }
+
+/* Effects context entrance: rail and gallery fade in over 300ms once Effects is the active step. */
+@media(prefers-reduced-motion:no-preference){
+  body.liten-elastic-nav.liten-step-3 :is(#discoveryRail,.room--curator,#stageScroll,#effectFloor){animation:liten-effects-in 300ms var(--nav-ease,cubic-bezier(.22,1,.36,1)) both}
+}
+@keyframes liten-effects-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

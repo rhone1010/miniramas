@@ -317,3 +317,6 @@ body.native-gallery .sc-photo-modal .sc-inline-thumbnail{max-width:100%;max-heig
 body.native-gallery .sc-photo-modal .sc-drop span{display:none}
 body.native-gallery .sc-photo-modal .sc-photo-or{display:none}
 body.native-gallery .sc-photo-modal .sc-camera-button{margin-top:16px}
+
+/* Effects List heading above the subcategory buttons (same section-heading role as Current Selection). */
+body.native-gallery .native-effects-list-title{margin:0 0 8px;font:400 22px/1.2 var(--serif);color:var(--oxblood)}

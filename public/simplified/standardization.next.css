@@ -222,3 +222,8 @@ body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-pa
 @media(min-width:1024px){#stage-c:not(.sc-in-gallery) .sc-top{padding-left:var(--worlds-inset-left);height:auto;top:var(--rail-inner-p)}#stage-c .sc-editorial,#stage-c .sc-editorial:has(.sc-index:not([hidden])){padding-top:calc(var(--rail-inner-p) + 40px + 24px)}}
 /* Directive v2: the breadcrumb band names this level; the stage repeats no heading (kept for assistive technology). */
 #stage-c .sc-editorial h2.sc-sr-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Single-click World entry and breadcrumb-as-back: no Back button on the Worlds rail. */
+#stage-c #sc-back{display:none!important}
+#stage-c:not(.sc-in-gallery) .sc-top{grid-template-columns:1fr;justify-items:end}
+@media(min-width:1024px){#stage-c:not(.sc-in-gallery) .sc-editorial,#stage-c:not(.sc-in-gallery) .sc-editorial:has(.sc-index:not([hidden])){padding-top:48px}}
