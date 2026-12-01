@@ -66,7 +66,7 @@
     if (step === 2) {
       const help = document.createElement('div'); help.className = 'elastic-nav__help';
       help.innerHTML = '<a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a>';
-      title.append(help);
+      nav.append(help);
     }
     masthead.after(nav);
     return { nav, list, items: [...list.children] };

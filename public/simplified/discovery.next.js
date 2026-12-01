@@ -15,7 +15,9 @@
       <aside class="sc-editorial" aria-label="World">
         <div class="sc-brand"><img alt="LITEN CO"><p>Transform your world</p></div>
         <h2 class="sc-sr-title">World</h2>
-        <p class="sc-introduction">Choose a world to explore effects for your photo.</p>
+        <div class="sc-rail-head" aria-hidden="true">Choose Your World</div>
+        <p class="sc-introduction">Choose the category of effects you want.</p>
+        <ul class="sc-preview-list" aria-label="Effects in this world" aria-hidden="true"></ul>
         <nav class="sc-index" aria-label="Effects" hidden><h3></h3><div class="sc-index-grid"></div></nav>
       </aside>
       <div class="sc-toolbar" role="toolbar" aria-label="Help"><a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a></div>
@@ -76,6 +78,12 @@
     element.className = className; element.setAttribute('aria-label', label); return element;
   }
   strips.dataset.count = worlds.length; strips.style.setProperty('--world-count', worlds.length); strips.style.setProperty('--world-cols', worlds.length <= 4 ? worlds.length : Math.ceil(worlds.length / 2));
+  const previewList = root.querySelector('.sc-preview-list');
+  function previewEffects(id) {
+    previewList.replaceChildren(...eligibleEffects(id).map(effect => { const li = document.createElement('li'); li.textContent = effect.label; li.title = effect.label; return li; }));
+    previewList.classList.add('is-on'); previewList.setAttribute('aria-hidden', 'false');
+  }
+  function clearPreview() { previewList.classList.remove('is-on'); previewList.setAttribute('aria-hidden', 'true'); }
   worlds.forEach(world => {
     const asset = series.worlds[world.id];
     const card = document.createElement('div'); card.className = 'sc-world-card';
@@ -92,6 +100,10 @@
     const label = document.createElement('span'); label.className = 'sc-mobile-name'; label.textContent = world.label; const mobileIcon=document.createElement('img');mobileIcon.src=asset.desktop.icon;mobileIcon.alt='';label.prepend(mobileIcon);
     strip.append(picture, label);
     strip.onclick = () => openWorld(world.id);
+    strip.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') previewEffects(world.id); });
+    strip.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') clearPreview(); });
+    strip.addEventListener('focus', () => previewEffects(world.id));
+    strip.addEventListener('blur', clearPreview);
     const enter = button('Enter ' + world.label, 'sc-enter');
     const icon = document.createElement('img'); icon.src = asset.desktop.icon; icon.alt = ''; icon.loading = 'lazy';
     const caption = document.createElement('span');

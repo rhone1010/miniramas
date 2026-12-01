@@ -266,3 +266,16 @@ body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-pa
 
 body.liten-elastic-nav.liten-step-2.stage-c-active :is(#stage-c,#stage-c .sc-landing){background:transparent!important}
 body.liten-elastic-nav.liten-step-2.stage-c-active{background:#541c23 url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/cover fixed no-repeat!important}
+
+/* Revised Worlds composition: restored rail + hover effect preview; artwork fills the rest with minimal gutters. */
+@media(min-width:1024px){
+ #stage-c .sc-landing{display:grid;grid-template-columns:clamp(300px,24vw,460px) minmax(0,1fr);height:calc(100dvh - var(--masthead-h));min-height:0;padding:0;align-items:stretch}
+ #stage-c .sc-landing .sc-editorial{display:flex!important;flex-direction:column;align-items:center;box-sizing:border-box;width:auto;height:100%;min-height:0;padding:40px 28px 28px;background:transparent;overflow:hidden;color:#F0EBE1}
+ #stage-c .sc-rail-head{font:500 clamp(40px,3.6vw,64px)/1.1 'Cormorant Garamond',Georgia,serif;text-align:center;color:#F0EBE1;margin:8px 0 20px}
+ #stage-c .sc-landing .sc-introduction{color:#F0EBE1;text-align:center;font:400 clamp(16px,1.3vw,20px)/1.35 var(--font-sans);max-width:16em;margin:0}
+ #stage-c .sc-preview-list{list-style:none;margin:40px 0 0;padding:0;width:100%;flex:1 1 0;min-height:0;overflow:hidden;columns:2;column-gap:28px;color:#F0EBE1;font:400 clamp(14px,1.15vw,17px)/1.5 var(--font-sans);opacity:0;transition:opacity 150ms linear;pointer-events:none}
+ #stage-c .sc-preview-list.is-on{opacity:1}
+ #stage-c .sc-preview-list li{break-inside:avoid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #stage-c .sc-worlds{flex:none;gap:4px;padding:4px 4px 4px 0;grid-column:2;grid-row:1}
+}
+@media(max-width:1023px){#stage-c .sc-rail-head,#stage-c .sc-preview-list{display:none}}

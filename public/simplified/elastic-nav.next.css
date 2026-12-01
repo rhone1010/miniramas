@@ -67,3 +67,27 @@ body.liten-elastic-nav .liten-masthead{height:var(--nav-bar-h)!important;min-hei
 .elastic-nav__help a:is(:hover,:focus-visible){background:#54463A}
 .elastic-nav__help a:focus-visible{outline:2px solid #BD965E;outline-offset:2px}
 @media(max-width:767px){.elastic-nav__help{display:none}}
+
+/* Revised directive: compact fixed-width rectangular buttons (mockup is the visual authority). */
+:root{--nav-band-h:68px;--nav-lozenge-h:48px;--nav-radius:8px;--nav-gap:8px;--nav-inset:16px;--nav-pad-y:10px;--nav-btn-w:152px;--nav-label:20px;--nav-icon:22px}
+@media(max-width:1279px){:root{--nav-btn-w:136px;--nav-label:18px}}
+@media(max-width:767px){:root{--nav-band-h:56px;--nav-lozenge-h:40px;--nav-gap:6px;--nav-inset:12px;--nav-pad-y:8px;--nav-btn-w:calc((100vw - 2*var(--nav-inset) - 3*var(--nav-gap))/4);--nav-label:15px;--nav-icon:18px}}
+.elastic-nav__steps{background:#F0EBE1;border-bottom:1px solid rgba(89,31,40,.25);justify-content:flex-start}
+.elastic-nav__item{flex:0 0 var(--nav-btn-w)!important;min-width:0!important}
+.elastic-nav__link{min-width:0;padding:0 8px;gap:8px;border:2px solid #7A2F3A;border-radius:var(--nav-radius);background:#591F28;color:#F0EBE1;font-weight:500}
+.elastic-nav__item.is-active .elastic-nav__link{background:#F0EBE1;color:#591F28;border-color:#591F28;font-weight:600}
+.elastic-nav__link:is(a):hover:not([aria-current]){background:#6B2631}
+.elastic-nav__link:focus-visible{outline:2px solid #591F28;outline-offset:2px}
+.elastic-nav__item.is-active .elastic-nav__link:focus-visible{outline-color:#591F28}
+.elastic-nav__item:not(.is-active) .elastic-nav__icon{display:none}
+.elastic-nav__icon,.elastic-nav__item.is-active .elastic-nav__icon{color:#591F28}
+.elastic-nav__item:not(.is-active) .elastic-nav__label{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto}
+@media(max-width:767px){.elastic-nav__icon{display:none!important}.elastic-nav__help{display:none}}
+nav.elastic-nav>.elastic-nav__help{top:calc(var(--nav-band-h)/2);right:var(--nav-inset)}
+.elastic-nav__help a{border:2px solid #7A2F3A;border-radius:8px;background:#591F28;color:#F0EBE1;min-height:40px}
+.elastic-nav__help a:is(:hover,:focus-visible){background:#6B2631}
+.elastic-nav__help a:focus-visible{outline:2px solid #591F28;outline-offset:2px}
+@media(min-width:1024px){
+ body.liten-elastic-nav.liten-step-2{--nav-title-h:0px}
+ body.liten-step-2 .elastic-nav__title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+}
