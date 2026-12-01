@@ -75,7 +75,7 @@
     const element = document.createElement('button'); element.type = 'button';
     element.className = className; element.setAttribute('aria-label', label); return element;
   }
-  strips.style.setProperty('--world-count', worlds.length); strips.style.setProperty('--world-cols', worlds.length <= 4 ? worlds.length : Math.ceil(worlds.length / 2));
+  strips.dataset.count = worlds.length; strips.style.setProperty('--world-count', worlds.length); strips.style.setProperty('--world-cols', worlds.length <= 4 ? worlds.length : Math.ceil(worlds.length / 2));
   worlds.forEach(world => {
     const asset = series.worlds[world.id];
     const card = document.createElement('div'); card.className = 'sc-world-card';

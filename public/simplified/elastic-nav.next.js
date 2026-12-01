@@ -54,7 +54,7 @@
       const item = document.createElement('li'); item.className = 'elastic-nav__item';
       const href = target(index);
       const link = document.createElement('a'); link.className = 'elastic-nav__link';
-      link.innerHTML = '<svg class="elastic-nav__icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[index] + '</svg><span class="elastic-nav__label"></span>';
+      link.innerHTML = '<svg class="elastic-nav__icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[index] + '</svg><span class="elastic-nav__label"></span>';
       link.querySelector('.elastic-nav__label').textContent = label;
       if (index === step) { link.href = href || location.href; link.setAttribute('aria-current', 'step'); }
       else if (href) link.href = href;
@@ -63,6 +63,11 @@
     });
     const title = document.createElement('h1'); title.className = 'elastic-nav__title'; title.textContent = TITLES[step] || '';
     nav.append(list, title);
+    if (step === 2) {
+      const help = document.createElement('div'); help.className = 'elastic-nav__help';
+      help.innerHTML = '<a href="/help.html#questions">How It Works</a><a href="/help.html#questions">FAQs</a>';
+      title.append(help);
+    }
     masthead.after(nav);
     return { nav, list, items: [...list.children] };
   }

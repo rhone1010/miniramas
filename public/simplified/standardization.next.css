@@ -251,3 +251,18 @@ body :is(#signinModal.is-open,.mc-design-dialog[open]:not(#mcDesignFull),.lcf-pa
  #stage-c .sc-worlds{box-sizing:border-box;width:calc(2*var(--cw) + 24px);grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:0;align-content:start}
  #stage-c .sc-world-card{aspect-ratio:1.71}
 }
+
+/* Round 4: Worlds fill the stage (2x2; Groups = two over one panoramic); help links live in the heading row. */
+#stage-c .sc-toolbar{display:none!important}
+@media(min-width:1024px){
+ #stage-c .sc-landing{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;height:calc(100dvh - var(--masthead-h));min-height:0;box-sizing:border-box;padding:0 32px 32px}
+ #stage-c .sc-worlds{flex:1 1 0;width:auto;height:auto;min-height:0;box-sizing:border-box;padding:0;gap:24px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}
+ #stage-c .sc-worlds .sc-world-card{aspect-ratio:auto;height:100%;min-height:0}
+ #stage-c .sc-worlds .sc-world-card{order:var(--sc-order)}
+ #stage-c .sc-worlds[data-count="3"] .sc-world-card:has(.sc-strip[data-world="artists-studio"]){grid-column:1/-1}
+ body.liten-elastic-nav.liten-step-2.stage-c-active{background:#541c23 url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/cover fixed no-repeat!important}
+ body.liten-elastic-nav.liten-step-2 #stage-c .sc-landing{background:transparent}
+}
+
+body.liten-elastic-nav.liten-step-2.stage-c-active :is(#stage-c,#stage-c .sc-landing){background:transparent!important}
+body.liten-elastic-nav.liten-step-2.stage-c-active{background:#541c23 url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/cover fixed no-repeat!important}
