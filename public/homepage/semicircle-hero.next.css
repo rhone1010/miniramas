@@ -34,3 +34,9 @@
 @media(min-width:1025px){body.semicircle-desktop .semicircle-hero{background:#541c23 url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/cover no-repeat}}
 
 html.simplified-booting body,html.simplified-booting body *{visibility:hidden!important}
+
+ .semicircle-art{transition:filter .18s ease}
+ .semicircle-wedge.is-hot .semicircle-art{filter:brightness(1.07) saturate(1.06)}
+ .semicircle-link{cursor:pointer}
+ .semicircle-wedge.is-hot .semicircle-link svg{filter:drop-shadow(0 9px 11px rgba(0,0,0,.38)) brightness(1.12)}
+ @media(prefers-reduced-motion:reduce){.semicircle-art{transition:none}}

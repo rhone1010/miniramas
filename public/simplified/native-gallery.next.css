@@ -376,3 +376,9 @@ body.native-gallery #discoveryRail button.dcur__room.ui-category:is(.selected,[a
  body.native-gallery.liten-step-3 .elastic-nav{pointer-events:none}
  body.native-gallery.liten-step-3 .elastic-nav__steps{pointer-events:auto}
 }
+/* Shape Selection: centre the whole composition (Back, heading, cards, forward action) in the stage beneath the nav. */
+@media(min-width:1024px){
+ body.native-gallery.liten-elastic-nav #aspectView.active{display:flex!important;flex-direction:column;justify-content:center;box-sizing:border-box;padding:0 24px!important;min-height:calc(100dvh - var(--masthead-h))}
+ body.native-gallery.liten-elastic-nav #aspectView.active #aspectFloor{flex:none;height:auto;min-height:0}
+ body.native-gallery.liten-elastic-nav.groups-shapes #groupsShapes{min-height:calc(100dvh - var(--masthead-h));padding:0 24px!important;align-items:center}
+}

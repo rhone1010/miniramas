@@ -26,6 +26,7 @@ window.LitenResponsiveGallery=function(){
      const phoneAction=innerWidth<768||(groups&&innerWidth<=1024);
      const bottom=phoneAction?64:token('--stage-p-bottom');
      set(surface,{position:'fixed',top:px(mh),left:'0',right:'0',bottom:'0',width:'100%',height:px(innerHeight-mh),'max-height':px(innerHeight-mh),'min-height':'0',margin:'0','box-sizing':'border-box',display:'block','overflow-y':'auto',padding:`${token('--stage-p-top')}px ${token('--stage-p-inline')}px ${bottom}px`});
+     if(innerWidth>=1024)set(surface,{display:'flex','flex-direction':'column','justify-content':'safe center','align-items':groups?'center':'stretch',padding:`0 ${token('--stage-p-inline')}px`});
      if(!groups)set(document.getElementById('aspectFloor'),{height:'auto','min-height':'0',margin:'0',padding:'0',overflow:'visible',display:'block'});
      set(gallery,{height:'auto','min-height':'0',margin:'0 auto',padding:'0',width:'100%',overflow:'visible'});
      set(gallery.querySelector('.aspect-gallery__title'),{color:'#f3ede1'});
