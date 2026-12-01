@@ -32,3 +32,5 @@
 }
 
 @media(min-width:1025px){body.semicircle-desktop .semicircle-hero{background:#541c23 url('/simplified/assets/new-approved-oxblood-leather-2.jpg') center/cover no-repeat}}
+
+html.simplified-booting body,html.simplified-booting body *{visibility:hidden!important}

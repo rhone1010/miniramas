@@ -72,6 +72,7 @@ window.LitenResponsiveGallery=function(){
  set(main,{position:'relative',inset:'auto','grid-column':desktop?'2':'1','grid-row':'1',margin:'0',padding:'0',width:'100%',height:'100%','min-width':'0','min-height':'0',display:'block',overflow:'hidden'});
  if(desktop)set(rail,{position:'relative',inset:'auto',transform:'none',display:'block','grid-column':'1','grid-row':'1',width:px(railWidth),height:'100%','max-height':'none','min-height':'0',margin:'0','box-sizing':'border-box','overflow-y':'auto'});
  else set(rail,{display:'none'});
+ if(desktop&&!groups&&rail&&document.querySelector('.elastic-nav__steps')){const railTop=num('--nav-bar-h')+num('--nav-band-h');set(rail,{position:'fixed',top:px(railTop),left:'0',bottom:'0',height:'auto',display:'flex','flex-direction':'column','z-index':'20'});}
  const context=main.querySelector('.native-selection-controls');
  if(context)set(context,{position:'relative',left:'auto',bottom:'auto',width:'100%','box-sizing':'border-box'});
  const contextHeight=context?.getBoundingClientRect().height||0;
