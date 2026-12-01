@@ -132,7 +132,7 @@ const PAGES: Record<string, string> = {
      scripts/patch-portraits-panel-boot.py. */
   '/account': '/account.next.html',
   '/collection': '/pets.html',
-  '/print': '/portraits.html',
+  '/print': '/print-studio.next.html',
   '/help': '/discovery-consolidated-draft.html',
 };
 
