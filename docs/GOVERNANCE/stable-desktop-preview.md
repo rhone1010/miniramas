@@ -1,12 +1,14 @@
 # Stable desktop preview
 
-Address: https://litenco-desktop-preview.vercel.app (Vercel preview alias, protected; never production).
+Address: https://miniramas-desktop-preview-litenco.vercel.app (Vercel preview alias, protected; never production).
+The earlier address https://litenco-desktop-preview.vercel.app redirects to it (middleware.ts), because the Supabase redirect allow list does not accept that name and sign-in fell back to litenco.com. No Supabase setting was changed.
 
 Redeploy and re-point (settings are per deployment; no project settings change). Paid test mode:
 
 ```bash
-U=https://litenco-desktop-preview.vercel.app
+U=https://miniramas-desktop-preview-litenco.vercel.app
 vercel deploy --yes -e APP_URL=$U -e NEXT_PUBLIC_APP_URL=$U -e FREE_BETA_MODE=false -b APP_URL=$U -b NEXT_PUBLIC_APP_URL=$U -b FREE_BETA_MODE=false
+vercel alias set <new-deployment-host> miniramas-desktop-preview-litenco.vercel.app
 vercel alias set <new-deployment-host> litenco-desktop-preview.vercel.app
 ```
 

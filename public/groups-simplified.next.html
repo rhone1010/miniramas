@@ -10182,7 +10182,11 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
       showGroupsReview();
       if (core.stage === 'format' && validCollection()){
         showAspect();
-        if (core.aspect) chooseAspect(core.aspect);
+        /* The photograph is read again after sign-in, and a shape can only be confirmed once the people in it are counted. */
+        if (core.aspect) (function reapply(tries){
+          if (SRC.subjectCount > 0) { showAspect(); chooseAspect(core.aspect); }
+          else if (tries > 0) setTimeout(function(){ reapply(tries - 1); }, 500);
+        })(180);
       }
     }
     if (!img && QUEUE.length){
@@ -13802,6 +13806,7 @@ function chooseAspect(id){
       selected:function(){return QUEUE.map(function(q){return q.effectId;});},
       preview:previewFor,
       choosePhoto:pickSource,
+      signedIn:function(){return !!ME;},
       select:function(id){
         var effect=R.byId(id);
         if(!effect || !craftable(effect)) return false;

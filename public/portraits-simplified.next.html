@@ -7284,6 +7284,7 @@ var AUTH_ME_URL     = '/api/v1/auth/me';
       bench:   PICK_POOL.bench.slice(),
       target:  targetBundle(),
       pendingReview: !!PENDING_REVIEW,
+      step: document.body.classList.contains('is-format') ? 'format' : 'discovery',   /* where they were, so sign-in returns them there */
       photo:   !!uploadedPhotoDataUrl,
       photoPrint: uploadedPhotoDataUrl ? photoPrint(uploadedPhotoDataUrl) : null   /* __RESUME_PHOTO_GUARD__ */
     };
@@ -7361,7 +7362,8 @@ var AUTH_ME_URL     = '/api/v1/auth/me';
 
       if (restored){
         clearResume();
-        if (core.pendingReview && ME && SELECTED.length) showReview();
+        if (core.step === 'format' && ME && SELECTED.length) showAspect();
+        else if (core.pendingReview && ME && SELECTED.length) showReview();
       } else {
         RESUME_AWAITS_PHOTO = true;
         requirePhoto(null);

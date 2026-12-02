@@ -48,12 +48,14 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
       closingUpload.finished.then(finish,()=>{});
     }else finish();
   }
-  function openUpload(){
+  /* options.modal: show the Start Your Creation window on any screen size (an effect was chosen before a photograph). */
+  function openUpload(options){
     if(closingUpload){closingUpload.cancel();closingUpload=null;}
-    if(pending){panel.focus();return;}
-    replacing=!!acceptedPhoto;returnFocus=document.activeElement;pending=false;status.textContent='';
-    retry.hidden=true;
-    if(matchMedia('(max-width:1023px)').matches){
+    const asWindow=!!(options&&options.modal);
+    if(pending&&!asWindow){panel.focus();return;}
+    returnFocus=document.activeElement;
+    if(!pending){replacing=!!acceptedPhoto;status.textContent='';retry.hidden=true;}
+    if(asWindow||matchMedia('(max-width:1023px)').matches){
       host.classList.remove('sc-photo-inline');host.classList.add('sc-photo-modal');document.body.append(host);
       panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     }
@@ -132,7 +134,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   drawer.addEventListener('keydown',event=>{if(event.key==='Escape')collapse();});
   panel.addEventListener('keydown',event=>{
     if(!host.classList.contains('sc-photo-modal'))return;
-    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeUpload();return;}
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();const leave=!acceptedPhoto;closeUpload();if(leave)onExit();return;}
     if(event.key==='Tab'){
       const buttons=[...panel.querySelectorAll('button,input,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
       const i=buttons.indexOf(document.activeElement);
@@ -145,7 +147,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   drawer.addEventListener('touchend',event=>{if(innerWidth<768&&touchY!==null&&event.changedTouches[0].clientY-touchY>60)collapse();touchY=null;},{passive:true});
   addEventListener('pagehide',()=>{clearInterval(poll);stopCamera();});
   return {
-    openUpload,update,pending:()=>pending,element:host,
+    openUpload,closeUpload,update,pending:()=>pending,element:host,
     canBrowse(){update();return true;},
     setGallery(value){gallery=value;update();if(value&&acceptedPhoto&&shownPhoto!==acceptedPhoto){shownPhoto=acceptedPhoto;expanded=true;}paintDrawer();},
     start(){update();}

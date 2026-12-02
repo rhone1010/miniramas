@@ -194,6 +194,10 @@ function route(req: NextRequest, url: URL) {
   // Approved Foyer bypass: retain photo handoffs while entering Discovery directly.
   // Ordinary series entry is direct, preserving query context without a redirect/history hop.
   const entryPath = url.pathname.replace(/\/+$/, '') || '/';
+  // The first desktop preview address is not in the sign-in service's allowed return list, so sign-in ended on litenco.com. Send it to the one that is.
+  if (process.env.VERCEL_ENV === 'preview' && req.headers.get('host') === 'litenco-desktop-preview.vercel.app') {
+    return NextResponse.redirect(new URL(url.pathname + url.search, 'https://miniramas-desktop-preview-litenco.vercel.app'), 307);
+  }
   // Test deployment only: redirect before any legacy page can render.
   if (process.env.VERCEL_ENV === 'preview' || process.env.LITEN_SIMPLIFIED_PREVIEW === '1') {
     const previewPages: Record<string, string> = {

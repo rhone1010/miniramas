@@ -40,13 +40,38 @@
   const mount = document.createElement('div'); mount.className = 'sc-inline-photo';
   const holder = document.createElement('div'); holder.append(mount);
   let pendingEffect = null;
+  /* The effect chosen before there was a photograph. Held in the tab as well, so a sign-in on the way to the upload does not lose it. */
+  const pendingKey = 'liten.pendingEffect.' + (groups ? 'groups' : location.pathname.indexOf('pets') >= 0 ? 'pets' : 'portraits');
+  function holdPending(id, resume) {
+    pendingEffect = id;
+    try { if (id) sessionStorage.setItem(pendingKey, JSON.stringify({ id, resume: !!resume, at: Date.now() })); else sessionStorage.removeItem(pendingKey); } catch (_) {}
+  }
   const photos = window.LitenPhotoUI({root:holder,bridge,onAccepted:()=>{
     if (pendingEffect && bridge.photoReady()) {
       const id = pendingEffect;
-      if (bridge.select(id)) pendingEffect = null;
+      if (bridge.select(id)) holdPending(null);
     }
     place();
-  },onExit:()=>{pendingEffect=null;},focusGallery:()=>{}});
+  },onExit:()=>{holdPending(null);},focusGallery:()=>{}});
+  /* Groups photographs are analysed only for a signed-in customer: ask first, keep the effect, and reopen the upload window on return. */
+  photos.element.addEventListener('click', event => {
+    if (!bridge.signedIn || bridge.signedIn() || !event.target.closest('[data-photo=browse],[data-photo=camera]')) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (pendingEffect) holdPending(pendingEffect, true);
+    photos.closeUpload(); bridge.choosePhoto();
+  }, true);
+  (function resumePending() {
+    let held = null;
+    try { held = JSON.parse(sessionStorage.getItem(pendingKey) || 'null'); } catch (_) {}
+    if (!held || !held.resume || !bridge.signedIn || Date.now() - held.at > 30 * 60 * 1000) return;
+    let tries = 0;
+    const wait = setInterval(() => {
+      if (!bridge.signedIn()) { if (++tries > 50) clearInterval(wait); return; }
+      clearInterval(wait); holdPending(held.id);
+      if (bridge.photoReady()) { if (bridge.select(held.id)) holdPending(null); place(); }
+      else photos.openUpload({ modal: true });
+    }, 300);
+  })();
   const allowed = new Set(bridge.registry.effects.filter(effect=>mapping[effect.id]===world).map(effect=>effect.id));
   const categories = new Set(bridge.registry.effects.filter(effect=>allowed.has(effect.id)).map(effect=>effect.category));
   const controls=document.createElement('div');controls.className='native-selection-controls';
@@ -74,8 +99,8 @@
     if(!card)return;
     event.preventDefault();event.stopImmediatePropagation();
     const id=card.dataset.effectId||card.dataset.baseId;
-    if(!bridge.photoReady()){pendingEffect=id;photos.openUpload();return;}
-    pendingEffect=null;bridge.select(id);place();
+    if(!bridge.photoReady()){holdPending(id);photos.openUpload({modal:true});return;}
+    holdPending(null);bridge.select(id);place();
   },true);
   document.addEventListener('keydown',event=>{
     const card=event.target.closest(cardSelector);

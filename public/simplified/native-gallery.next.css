@@ -302,6 +302,24 @@ body.native-gallery:has(#workshop) #lgTray{display:none!important}
 }
 body.native-gallery .sc-photo-inline .sc-upload-body>h2{display:none}
 body.native-gallery .sc-photo-modal .native-photo-prompt{display:none!important}
+/* Desktop Start Your Creation window: the same two oxblood photo buttons as the rail, side by side. */
+@media(min-width:1024px){
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-layer{z-index:1200}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;text-align:center}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>*{grid-column:1/-1}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>h2{display:block;margin:0 0 6px;color:#591F28}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>.sc-upload-intro{display:block;margin:0 0 18px;font:400 16px/1.4 var(--sans,Arial,sans-serif)}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>:is(.sc-drop,.sc-camera-button){grid-row:3;box-sizing:border-box;width:100%;height:92px;min-height:92px;margin:0;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #7A2F3A!important;border-radius:8px;background:#591F28!important;color:#F0EBE1!important;font:500 16px/1 var(--sans,Arial,sans-serif)!important;cursor:pointer}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>.sc-camera-button{grid-column:1}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>.sc-drop{grid-column:2}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop strong{font:500 16px/1 var(--sans,Arial,sans-serif)!important;color:#F0EBE1!important}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop>svg:not(.native-filled-photo-icon){display:none!important}
+ body.native-gallery .sc-photo-ui.sc-photo-modal :is(.sc-drop,.sc-camera-button) .native-filled-photo-icon{display:block!important;width:30px;height:30px;color:#BD965E;fill:currentColor}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop .native-analysis-art{display:none!important}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-body>:is(.sc-drop,.sc-camera-button):disabled{opacity:.55;cursor:default}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-upload-status{grid-row:4;margin:14px 0 0;min-height:1.4em}
+ body.native-gallery .sc-photo-ui.sc-photo-modal .sc-camera video,body.native-gallery .sc-photo-ui.sc-photo-modal .sc-camera img{max-width:100%}
+}
 body.native-gallery :is(.card[data-base-id],[data-effect-id]):focus-visible{outline:2px solid #F0EBE1;outline-offset:3px}
 /* Section 09 compact upload: approved dimensions, copy and no-blur backdrop. */
 body.native-gallery .sc-photo-modal .sc-upload-layer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(40 33 27 / 50%);backdrop-filter:none}
