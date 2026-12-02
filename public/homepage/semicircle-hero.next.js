@@ -28,10 +28,10 @@
    return null}
   let hot=null;
   const setHot=id=>{if(id===hot)return;hot&&graphic.querySelector('.semicircle-'+hot)?.classList.remove('is-hot');hot=id;hot&&graphic.querySelector('.semicircle-'+hot)?.classList.add('is-hot');graphic.style.cursor=id?'pointer':''};
-  graphic.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;setHot(e.target.closest('.semicircle-link')?e.target.closest('.semicircle-link').className.match(/semicircle-link-(w+)/)[1]:wedgeAt(e.clientX,e.clientY))});
+  graphic.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;setHot(e.target.closest('.semicircle-link')?e.target.closest('.semicircle-link').className.match(/semicircle-link-(\w+)/)[1]:wedgeAt(e.clientX,e.clientY))});
   graphic.addEventListener('pointerleave',()=>setHot(null));
   graphic.addEventListener('click',e=>{if(e.target.closest('.semicircle-link'))return;const id=wedgeAt(e.clientX,e.clientY);if(id)graphic.querySelector('.semicircle-link-'+id).click()});
-  graphic.addEventListener('focusin',e=>{const m=e.target.className&&String(e.target.className).match(/semicircle-link-(w+)/);if(m)setHot(m[1])});
+  graphic.addEventListener('focusin',e=>{const m=e.target.className&&String(e.target.className).match(/semicircle-link-(\w+)/);if(m)setHot(m[1])});
   graphic.addEventListener('focusout',()=>setHot(null));
   const rim=document.createElement('div');rim.className='semicircle-rim';rim.innerHTML='<svg viewBox="0 0 1000 700" aria-hidden="true"><defs><linearGradient id="hero-gold"><stop stop-color="#b77b24"/><stop offset=".45" stop-color="#ffe695"/><stop offset="1" stop-color="#cb902d"/></linearGradient></defs><path d="M4 65 H996 A496 548 0 0 1 4 65 Z" fill="none" stroke="url(#hero-gold)" stroke-width="7"/></svg>';graphic.append(rim);
   const medallion=document.createElement('div');medallion.className='semicircle-medallion';const logo=document.createElement('img');logo.src=config.logo;logo.alt='LITEN & Co';medallion.append(logo);graphic.append(medallion);

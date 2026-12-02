@@ -275,7 +275,8 @@ body.liten-elastic-nav.liten-step-2.stage-c-active{background:#541c23 url('/simp
  #stage-c .sc-landing .sc-introduction{color:#F0EBE1;text-align:center;font:400 clamp(16px,1.3vw,20px)/1.35 var(--font-sans);max-width:16em;margin:0}
  #stage-c .sc-preview-list{list-style:none;margin:40px 0 0;padding:0;width:100%;flex:1 1 0;min-height:0;overflow:hidden;columns:2;column-gap:28px;color:#F0EBE1;font:400 clamp(14px,1.15vw,17px)/1.5 var(--font-sans);opacity:0;transition:opacity 150ms linear;pointer-events:none}
  #stage-c .sc-preview-list.is-on{opacity:1}
- #stage-c .sc-preview-list li{break-inside:avoid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #stage-c .sc-preview-list li{break-inside:avoid;line-height:1.3;padding:0 0 5px}
+ @media(max-height:800px){#stage-c .sc-preview-list{margin-top:20px;font-size:13px;column-gap:18px}#stage-c .sc-preview-list li{line-height:1.22;padding:0 0 2px}}
  #stage-c .sc-worlds{flex:none;gap:4px;padding:4px 4px 4px 0;grid-column:2;grid-row:1}
 }
 @media(max-width:1023px){#stage-c .sc-rail-head,#stage-c .sc-preview-list{display:none}}
