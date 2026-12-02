@@ -80,7 +80,7 @@ window.LitenResponsiveGallery=function(){
  const toolbar=main.querySelector('.native-gender-bar');
  if(toolbar && toolbar.parentElement!==main)main.insertBefore(toolbar,scroll);
  if(toolbar)set(toolbar,{position:'absolute',top:px(contextHeight+topPad),left:px(pad),right:'auto',margin:'0',padding:'0','z-index':'12'});
- const heading=desktop&&!groups?document.querySelector('.elastic-nav__title')?.getBoundingClientRect():null;
+ const heading=innerWidth>=1025&&!groups?document.querySelector('.elastic-nav__title')?.getBoundingClientRect():null;
  /* Desktop: the toggle shares the stage heading's line (fixed, so it stays put while the gallery scrolls) and the gallery moves up. */
  if(toolbar&&heading?.height)set(toolbar,{position:'fixed',top:px(heading.top+(heading.height-toolbar.getBoundingClientRect().height)/2),left:px(railWidth+pad),'z-index':'60'});
  const toolbarHeight=toolbar?.getBoundingClientRect().height||0;
