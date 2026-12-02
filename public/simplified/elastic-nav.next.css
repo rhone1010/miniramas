@@ -105,3 +105,6 @@ body.liten-shape .elastic-nav__title{flex-direction:column;gap:4px;margin-left:0
 }
 body.liten-elastic-nav.liten-step-5{--nav-title-h:0px}
 body.liten-step-5 .elastic-nav__title{display:none}
+@media(min-width:1024px){
+ html body.liten-elastic-nav.liten-shape :is(#aspectView,#groupsShapes) :is(#btnBackAspect#btnBackAspect,.aspect-gallery__back.aspect-gallery__back),html body.liten-elastic-nav.liten-shape #btnBackAspect#btnBackAspect#btnBackAspect{display:none!important}
+}
