@@ -217,6 +217,7 @@ function route(req: NextRequest, url: URL) {
     '/pets/portraits':'/pets-simplified.next.html',
     '/pets-foyer.html':'/pets-simplified.next.html',
     '/groups':'/groups-simplified.next.html',
+    '/sets':'/sets.next.html',
     '/groups.html':'/groups-simplified.next.html',
     '/groups/foyer':'/groups-simplified.next.html',
     '/groups-foyer.html':'/groups-simplified.next.html',
