@@ -54,7 +54,7 @@ placeCollectionRail();addEventListener('resize',placeCollectionRail);
 mobileBack.onclick=()=>{retainMobileView();try{const ref=new URL(document.referrer);if(ref.origin===location.origin&&ref.pathname!=='/collection'&&history.length>1){history.back();return;}}catch(_){}closeMyCollection();};
 
 const collectionMasthead=document.querySelector('.liten-masthead,.masthead,#masthead');
-function alignCollectionHeader(){if(collectionMasthead)root.style.setProperty('--collection-masthead-bottom',collectionMasthead.getBoundingClientRect().bottom+'px');}
+function alignCollectionHeader(){if(!collectionMasthead)return;const nav=document.querySelector('.elastic-nav'),bottom=Math.max(collectionMasthead.getBoundingClientRect().bottom,nav?nav.getBoundingClientRect().bottom:0)+'px';root.style.setProperty('--collection-masthead-bottom',bottom);document.body.style.setProperty('--collection-stage-top',bottom);}
 if(collectionMasthead){
  const layoutObserver=new ResizeObserver(alignCollectionHeader);
  layoutObserver.observe(collectionMasthead);
@@ -64,6 +64,8 @@ if(collectionMasthead){
  addEventListener('liten:consentchange',()=>requestAnimationFrame(alignCollectionHeader));
  addEventListener('resize',alignCollectionHeader);
  observeConsentLayout();
+ new MutationObserver((_,o)=>{const nav=document.querySelector('.elastic-nav');if(nav){layoutObserver.observe(nav);alignCollectionHeader();o.disconnect();}}).observe(document.body,{childList:true,subtree:true});
+ alignCollectionHeader();
 }
 function active(){document.body.classList.toggle('mc-designed',root.classList.contains('is-open'));alignCollectionHeader();}
 new MutationObserver(active).observe(root,{attributes:true,attributeFilter:['class']});active();
@@ -76,7 +78,9 @@ const oldVisible=window.mcVisible;
 window.mcVisible=function(){const list=oldVisible();const indexed=list.map((p,i)=>({p,i,date:Date.parse(p.createdAt||p.created_at||PORTFOLIO_MADE[p.portfolioId]||'')||0}));return indexed.sort((a,b)=>a.date&&b.date&&a.date!==b.date?(sort==='oldest'?a.date-b.date:b.date-a.date):(sort==='oldest'?b.i-a.i:a.i-b.i)).map(x=>x.p);};
 if(mobileView)renderMyCollectionGrid();
 function piece(key){return PIECES.find(p=>p.key===key);}
-function decorate(){if(mobileView&&grid.querySelector('.card')){grid.scrollTop=mobileView.scroll||0;mobileView=null;}grid.querySelectorAll('.card[data-piece]').forEach(card=>{const p=piece(card.dataset.piece);if(!p)return;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',(typeof pieceDisplayName==='function'?pieceDisplayName(p):p.name)+(p.locked?' — locked':' — unlocked'));});}
+/* Desktop: the rail's artwork controls are present as soon as there is finished artwork; clicking another tile moves them. */
+function ensureFeatured(){if(!matchMedia('(min-width:1024px)').matches)return;const cards=[...grid.querySelectorAll('.card[data-piece]')];if(!cards.length||cards.some(c=>c.classList.contains('is-featured')))return;const ready=cards.map(c=>piece(c.dataset.piece)).find(p=>p&&!p.locked&&!p.crafting&&!p.failed);if(ready)featurePiece(ready);}
+function decorate(){queueMicrotask(ensureFeatured);if(mobileView&&grid.querySelector('.card')){grid.scrollTop=mobileView.scroll||0;mobileView=null;}grid.querySelectorAll('.card[data-piece]').forEach(card=>{const p=piece(card.dataset.piece);if(!p)return;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',(typeof pieceDisplayName==='function'?pieceDisplayName(p):p.name)+(p.locked?' — locked':' — unlocked'));});}
 new MutationObserver(decorate).observe(grid,{childList:true});decorate();
 const unlock=makeDialog('mcDesignConfirm','mc-compact','Use 1 Unlock',close+'<h2 id="mcDesignConfirmTitle">Use 1 Unlock?</h2><p>This will use one of your available unlocks for this image.</p><p class="mc-design-note" aria-live="polite"></p><button type="button" class="mc-primary" data-redeem>Use 1 Unlock</button><button type="button" class="mc-cancel" data-close>Cancel</button>');
 const buy=makeDialog('mcDesignBuy','mc-compact','Buy Unlocks',close+'<h2 id="mcDesignBuyTitle">Buy Unlocks</h2><p class="mc-buy-copy">Unlock beautiful artwork, remove watermarks, and access all features.</p><div role="radiogroup" aria-label="Unlock packages" class="mc-design-offers"></div><p class="mc-design-note" aria-live="polite"></p><button type="button" class="mc-primary" data-checkout>Continue to Checkout</button><button type="button" class="mc-cancel" data-close>Cancel</button>');

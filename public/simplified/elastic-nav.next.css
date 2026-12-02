@@ -95,3 +95,13 @@ nav.elastic-nav>.elastic-nav__help{top:calc(var(--nav-band-h)/2);right:var(--nav
 :root{--nav-label:22px}
 @media(max-width:1279px){:root{--nav-label:20px}}
 @media(max-width:767px){:root{--nav-label:16px}.elastic-nav__link{padding:0 4px}}
+/* 2 Dec: 4 Shape and 5 Collection steps. */
+.elastic-nav__item[hidden]{display:none!important}
+body.liten-elastic-nav.liten-shape{--nav-title-h:96px}
+body.liten-shape .elastic-nav__title{flex-direction:column;gap:4px;margin-left:0!important;line-height:1.1}
+.elastic-nav__sub{font-size:18px;font-weight:500;line-height:1.2}
+@media(min-width:1024px){
+ body.liten-shape :is(#aspectView,#groupsShapes) :is(.aspect-gallery__title,.aspect-gallery__say),body.liten-shape #btnBackAspect{display:none!important}
+}
+body.liten-elastic-nav.liten-step-5{--nav-title-h:0px}
+body.liten-step-5 .elastic-nav__title{display:none}

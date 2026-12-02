@@ -1,4 +1,5 @@
-/* Elastic Studio Navigation (Directive v2): Home / 1 Series / 2 World / 3 Effects.
+/* Elastic Studio Navigation (Directive v2): Home / 1 Series / 2 World / 3 Effects,
+   plus 4 Shape on the shape stage and 5 Collection when My Collection is reached by creating artwork.
    One navigation/selection state lives in sessionStorage. The band animates measured flex-basis from the
    previous page's geometry; a cross-document view transition moves the stage in the same 350ms. No commerce,
    photo, eligibility or payment logic lives here. */
@@ -9,13 +10,17 @@
   const KEY = 'liten.studioNav.v1';
   const DURATION = 350;
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  const LABELS = ['Home', '1 Series', '2 World', '3 Effects'];
+  const LABELS = ['Home', '1 Series', '2 World', '3 Effects', '4 Shape', '5 Collection'];
   const TITLES = { 1: 'Choose Your Series', 2: 'Choose Your World', 3: 'Choose Your Effect' };
+  const SHAPE = { title: 'Choose a Shape', sub: 'Choose the format that fits your vision.' };
+  const JOURNEY_MS = 3600000;
   const ICONS = [
     '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
     '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
     '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>',
-    '<path d="M9.5 4 11 9l5 1.5-5 1.5-1.5 5L8 12 3 10.5 8 9l1.5-5Z"/><path d="M18 3v4M16 5h4"/><path d="M18 15v4M16 17h4"/>'
+    '<path d="M9.5 4 11 9l5 1.5-5 1.5-1.5 5L8 12 3 10.5 8 9l1.5-5Z"/><path d="M18 3v4M16 5h4"/><path d="M18 15v4M16 17h4"/>',
+    '<rect x="3" y="4" width="11" height="16" rx="1"/><rect x="16" y="9" width="5" height="11" rx="1"/>',
+    '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'
   ];
   const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const write = value => { try { sessionStorage.setItem(KEY, JSON.stringify(value)); } catch {} };
@@ -25,10 +30,14 @@
 
   // Which step this document is.
   const seriesPage = /^\/(portraits|pets|groups)-simplified\.next\.html$/.exec(path);
-  const step = seriesPage ? (params.get('gallery') === '1' ? 3 : 2) : /^\/series(\.next\.html)?$/.test(path) ? 1 : 0;
+  const state = read();
+  const collectionPage = /^\/collection(-simplified\.next\.html)?$/.test(path);
+  // My Collection carries the breadcrumb only when it was reached by creating artwork.
+  if (collectionPage && !(params.get('from') && Date.now() - (state.journey || 0) < JOURNEY_MS)) return;
+  const step = collectionPage ? 5 : seriesPage ? (params.get('gallery') === '1' ? 3 : 2) : /^\/series(\.next\.html)?$/.test(path) ? 1 : 0;
 
   // Reopening a level retains choices; changing a parent clears incompatible descendants.
-  const state = read();
+  if (step < 2) delete state.journey;
   if (seriesPage && state.series !== seriesPage[1]) { state.series = seriesPage[1]; state.world = null; }
   if (step === 3 && params.get('world')) state.world = params.get('world');
   const priorNav = state.nav;
@@ -38,6 +47,7 @@
   function target(index) {
     if (index === 0) return '/homepage-semicircle.next.html';
     if (index === 1) return '/series.next.html';
+    if (index > 3) return null;
     if (!state.series) return null;
     if (index === 2) return '/' + state.series + '-simplified.next.html?worlds=1';
     return state.world ? '/' + state.series + '-simplified.next.html?gallery=1&world=' + encodeURIComponent(state.world) : null;
@@ -59,9 +69,11 @@
       if (index === step) { link.href = href || location.href; link.setAttribute('aria-current', 'step'); }
       else if (href) link.href = href;
       else { link.setAttribute('role', 'link'); link.setAttribute('aria-disabled', 'true'); link.tabIndex = -1; }
+      item.hidden = index > 3 && !(step === 5);
       item.append(link); list.append(item);
     });
     const title = document.createElement('h1'); title.className = 'elastic-nav__title'; title.textContent = TITLES[step] || '';
+    if (step === 5) title.textContent = '';
     nav.append(list, title);
     if (step === 2) {
       const help = document.createElement('div'); help.className = 'elastic-nav__help';
@@ -118,7 +130,7 @@
   function revealActive() { const list = parts.list, link = list.querySelector(".is-active a"); if (link && list.scrollWidth > list.clientWidth) list.scrollLeft = Math.max(0, link.parentElement.offsetLeft - (list.clientWidth - link.parentElement.offsetWidth) / 2); }
   function init() {
     setActive(step); revealActive(); addEventListener("load", revealActive); addEventListener("resize", revealActive);
-    const from = priorNav && priorNav.vw === innerWidth && Array.isArray(priorNav.widths) && priorNav.widths.length === 4 &&
+    const from = priorNav && priorNav.vw === innerWidth && Array.isArray(priorNav.widths) && priorNav.widths.length === LABELS.length && step < 5 &&
       Date.now() - priorNav.ts < 60000 && priorNav.step !== step ? priorNav : null;
     // Start from the previous page's exact geometry (retargets rapid clicks from where the band actually was).
     let started = false;
@@ -154,11 +166,44 @@
       const link = event.target.closest('a.elastic-nav__link');
       if (!link) return;
       if (link.getAttribute('aria-disabled') === 'true' || link.getAttribute('aria-current') === 'step') { event.preventDefault(); return; }
+      // From the shape stage, 3 Effects returns to the gallery in place, keeping photograph and selection.
+      if (document.body.classList.contains('liten-shape') && parts.items.indexOf(link.parentElement) === 3) {
+        event.preventDefault(); document.querySelector('#btnBackAspect, #groupsCartBack')?.click(); return;
+      }
       remember();
     });
     document.addEventListener('click', event => { if (event.target.closest('a[href]')) remember(); }, true);
     addEventListener('pagehide', remember);
+    if (step === 3) watchShape();
   }
+
+  function watchShape() {
+    const wide = matchMedia('(min-width:1024px)');
+    const title = parts.nav.querySelector('.elastic-nav__title');
+    let on = false;
+    const sync = () => {
+      const next = wide.matches && (document.body.classList.contains('is-format') || document.body.classList.contains('groups-shapes'));
+      if (next === on) return;
+      on = next;
+      document.body.classList.toggle('liten-shape', on);
+      parts.items[4].hidden = !on;
+      const effects = parts.items[3].firstElementChild, shape = parts.items[4].firstElementChild;
+      if (on) { effects.removeAttribute('aria-current'); effects.href = target(3) || location.href; shape.removeAttribute('role'); shape.removeAttribute('aria-disabled'); shape.removeAttribute('tabindex'); shape.href = location.href; shape.setAttribute('aria-current', 'step'); }
+      else { shape.removeAttribute('aria-current'); effects.setAttribute('aria-current', 'step'); }
+      setActive(on ? 4 : 3);
+      if (on) { title.textContent = SHAPE.title; const sub = document.createElement('span'); sub.className = 'elastic-nav__sub'; sub.textContent = SHAPE.sub; title.append(sub); }
+      else title.textContent = TITLES[3];
+      dispatchEvent(new Event('resize'));
+    };
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    wide.addEventListener('change', sync);
+    document.addEventListener('click', event => {
+      if (on && event.target.closest('#btnCraft, .groups-forward')) { const next = read(); next.journey = Date.now(); write(next); }
+    }, true);
+    sync();
+  }
+  // Opening My Collection from the masthead is not a creation journey.
+  document.addEventListener('click', event => { if (event.target.closest('.liten-masthead a[href*="collection"]')) { const next = read(); delete next.journey; write(next); } }, true);
   parts = build();
   if (!parts) {
     const observer = new MutationObserver(() => { parts = build(); if (parts) { observer.disconnect(); init(); } });

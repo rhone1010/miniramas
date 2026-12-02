@@ -98,3 +98,10 @@ body.mc-designed .mc-collection-loading{position:relative;grid-column:1/-1;min-h
  .mc-full-actions button{padding:5px 0!important;border:1px solid #efc38c!important}
  body.mc-designed #mycollGrid>.card,.mc-design-dialog{box-shadow:none!important}
 }
+
+/* 2 Dec: the rail starts directly beneath the navigation (masthead, or breadcrumb band) and runs to the bottom. */
+@media(min-width:1024px){
+ body.mc-designed #mycoll{top:var(--collection-masthead-bottom,88px)!important;bottom:0!important;height:auto!important}
+ body.mc-designed #discoveryRail{display:flex!important;flex-direction:column!important;position:fixed!important;top:var(--collection-stage-top,88px)!important;left:0!important;bottom:0!important;width:var(--rail-w)!important;height:auto!important;max-height:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box!important;overflow-y:auto!important;z-index:30}
+ body.mc-designed #mycoll{left:var(--rail-w)!important;width:calc(100vw - var(--rail-w))!important}
+}
