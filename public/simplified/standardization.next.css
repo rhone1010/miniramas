@@ -279,3 +279,9 @@ body.liten-elastic-nav.liten-step-2.stage-c-active{background:#541c23 url('/simp
  #stage-c .sc-worlds{flex:none;gap:4px;padding:4px 4px 4px 0;grid-column:2;grid-row:1}
 }
 @media(max-width:1023px){#stage-c .sc-rail-head,#stage-c .sc-preview-list{display:none}}
+
+/* Desktop rail: the preview box above already shows the analysis animation, so Upload Photo keeps its icon and label and matches Take Photo. */
+@media(min-width:1024px){
+ body.native-gallery :is(#discoveryRail,#liten-none,.room.room--curator) .sc-photo-inline .sc-drop:has(.sc-analysis-spinner:not([hidden]))>:is(.native-filled-photo-icon,strong){display:block!important}
+ body.native-gallery :is(#discoveryRail,#liten-none,.room.room--curator) .sc-photo-inline .sc-drop:has(.sc-analysis-spinner:not([hidden]))>.native-analysis-art{display:none!important}
+}
