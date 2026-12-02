@@ -8557,6 +8557,7 @@ window.EFFECT_PREVIEWS = {
      Both are accepted here: the route's own shape first, the row's as a
      fallback, so this cannot break again if either side is refactored. */
   function priceOf(s){
+    if (s.count === 1) return 199; /* one artwork is $1.99; the server prices it the same way (STUDIO_ARTWORK_CENTS) */
     var c = (s.priceCents != null) ? s.priceCents : s.price_cents;
     return Number(c) || 0;
   }

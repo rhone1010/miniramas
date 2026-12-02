@@ -101,11 +101,11 @@ import {GROUPS_FORMATS} from '@/lib/v1/groups/groups-effects'
 import {readFileSync} from 'node:fs'
 it.each(GROUPS_FORMATS)('persists exact Groups %s ratio through portfolio API',async ratio=>{
  h.getUser.mockResolvedValue({id:'user-1'})
- const response=await POST(new NextRequest('https://litenco.com/api/v1/portfolios',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({series:'groups',selectedEffectIds:['stone'],sourceImageRef:'BASE64SOURCE',clientPriceUsd:4.99,aspect_ratio:ratio})}) as any)
+ const response=await POST(new NextRequest('https://litenco.com/api/v1/portfolios',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({series:'groups',selectedEffectIds:['stone'],sourceImageRef:'BASE64SOURCE',clientPriceUsd:1.99,aspect_ratio:ratio})}) as any)
  expect(response.status).toBe(200)
  expect(h.inserts.portfolios[0]).toMatchObject({series:'groups',aspect_ratio:ratio,free_unlocks:0})
 })
-it.each([{n:1,cents:499,u:0},{n:4,cents:899,u:1},{n:8,cents:1399,u:2},{n:16,cents:2199,u:4}])('preserves Groups package $n',async({n,cents,u})=>{
+it.each([{n:1,cents:199,u:0},{n:4,cents:899,u:1},{n:8,cents:1399,u:2},{n:16,cents:2199,u:4}])('preserves Groups package $n',async({n,cents,u})=>{
  await createPortfolioCheckout({...args(n,cents),series:'groups',aspectRatio:'4:3'})
  expect(h.inserts.purchases[0]).toMatchObject({sku_id:'groups_'+n,amount_cents:cents})
  expect(h.inserts.portfolios[0]).toMatchObject({free_unlocks:u,aspect_ratio:'4:3'})

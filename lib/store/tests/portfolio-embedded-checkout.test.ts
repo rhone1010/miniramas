@@ -65,7 +65,7 @@ import { createPortfolioCheckout } from '@/lib/store/portfolio-checkout'
 const SESSION = { id: 'cs_test_embedded_1', client_secret: 'cs_test_embedded_1_secret_x', url: null }
 
 const SIZES: Array<{ n: number; sku: string; cents: number; unlocks: number; delivery: string }> = [
-  { n: 1,  sku: 'single',             cents: 299,  unlocks: 0, delivery: 'purchased' },
+  { n: 1,  sku: 'single',             cents: 199,  unlocks: 0, delivery: 'purchased' },
   { n: 4,  sku: 'basket_discover_5',  cents: 499,  unlocks: 1, delivery: 'preview'   },
   { n: 8,  sku: 'basket_discover_10', cents: 799,  unlocks: 1, delivery: 'preview'   },
   { n: 16, sku: 'basket_discover_20', cents: 1299, unlocks: 2, delivery: 'preview'   },
@@ -156,7 +156,8 @@ describe('what the customer buys is exactly what it was', () => {
       await createPortfolioCheckout(args(s.n, s.cents))
       const p = h.sessionsCreate.mock.calls[0][0]
       expect(p.mode).toBe('payment')
-      expect(p.line_items).toEqual([{ price: h.skuPrice, quantity: 1 }])
+      if (s.n === 1) expect(p.line_items).toMatchObject([{ price_data: { currency: 'usd', unit_amount: 199 }, quantity: 1 }])
+      else expect(p.line_items).toEqual([{ price: h.skuPrice, quantity: 1 }])
       expect(p.metadata).toEqual({
         kind: 'portfolio',
         series: 'portraits',
@@ -246,9 +247,21 @@ describe('POST /api/v1/portfolios returns an embeddable session', () => {
       selectedEffectIds: ids(1),
       sourceImageRef: 'BASE64SOURCE',
       returnUrl: 'https://litenco.com/discovery',
-      clientPriceUsd: 2.99,
+      clientPriceUsd: 1.99,
     })
     const body = await res.json()
     expect(Object.keys(body).sort()).toEqual(['clientSecret', 'portfolioId', 'publishableKey', 'sessionId'])
+  })
+})
+
+describe('one artwork is charged at $1.99', () => {
+  it('sends an inline amount for one piece and the stored Stripe price for a larger size', async () => {
+    await createPortfolioCheckout(args(1, 199))
+    expect(h.sessionsCreate.mock.calls[0][0].line_items).toEqual([{ price_data: { currency: 'usd', unit_amount: 199, product_data: { name: 'LITEN & Co studio artwork' } }, quantity: 1 }])
+    await createPortfolioCheckout(args(4, 499))
+    expect(h.sessionsCreate.mock.calls[1][0].line_items).toEqual([{ price: h.skuPrice, quantity: 1 }])
+  })
+  it('refuses the old $2.99 amount', async () => {
+    await expect(createPortfolioCheckout(args(1, 299))).rejects.toThrow('price_mismatch')
   })
 })

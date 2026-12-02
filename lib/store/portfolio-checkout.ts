@@ -56,10 +56,14 @@ export interface SelectionOffer {
    Size 1 carries no included unlocks because there is nothing to unlock: the
    piece is bought outright, so activatePortfolio mints zero entitlements and
    the render stamps it unlocked from the start. */
+/* One artwork is $1.99 in every Series. It is charged from this constant, not from the SKU row's Stripe price,
+   because the SKU rows are shared data and still carry the older single-artwork prices. */
+export const STUDIO_ARTWORK_CENTS = 199
+
 const PORTFOLIO_SIZES: Array<{
   count: number; tier: Tier; skuId: string; priceCents: number; unlocks: number; delivery: Delivery
 }> = [
-  { count: 1,  tier: 'tier_1', skuId: 'single',              priceCents: 299,  unlocks: 0, delivery: 'purchased' },
+  { count: 1,  tier: 'tier_1', skuId: 'single',              priceCents: STUDIO_ARTWORK_CENTS,  unlocks: 0, delivery: 'purchased' },
   { count: 4,  tier: 'tier_2', skuId: 'basket_discover_5',   priceCents: 499,  unlocks: 1, delivery: 'preview'   },
   { count: 8,  tier: 'tier_3', skuId: 'basket_discover_10',  priceCents: 799,  unlocks: 1, delivery: 'preview'   },
   { count: 16, tier: 'tier_4', skuId: 'basket_discover_20',  priceCents: 1299, unlocks: 2, delivery: 'preview'   },
@@ -113,7 +117,7 @@ export function resolveSelectionOffer(count: number, series?: PortfolioSeries): 
     return count <= 0
       ? { count, tier: null, skuId: null, priceUsd: 0, includedUnlocks: 0, delivery: 'preview' }
       : { count, tier: PORTFOLIO_SIZES.find(s => s.count === size)!.tier,
-          skuId: pkg.skuId, priceUsd: pkg.priceCents / 100,
+          skuId: pkg.skuId, priceUsd: (size === 1 ? STUDIO_ARTWORK_CENTS : pkg.priceCents) / 100,
           includedUnlocks: pkg.includedUnlocks, delivery: count === 1 ? 'purchased' : 'preview' }
   }
   if (count <= 0) {
@@ -289,10 +293,9 @@ export async function createPortfolioCheckout(
     ui_mode: 'embedded',
     redirect_on_completion: 'if_required',
     return_url: returnUrl,
-    line_items: [{
-      price: sku.stripe_price_id,
-      quantity: 1,
-    }],
+    line_items: [offer.count === 1
+      ? { price_data: { currency: 'usd', unit_amount: STUDIO_ARTWORK_CENTS, product_data: { name: 'LITEN & Co studio artwork' } }, quantity: 1 }
+      : { price: sku.stripe_price_id, quantity: 1 }],
     metadata: {
       kind: 'portfolio',
       series: args.series,

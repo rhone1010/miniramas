@@ -22,9 +22,9 @@ import {
 } from '@/lib/v1/portraits/portraits-shared'
 
 describe('size 1 is priced from the same table as every other size', () => {
-  it('is $2.99 against the existing single SKU', () => {
+  it('is $1.99 against the existing single SKU', () => {
     const o = resolveSelectionOffer(1)
-    expect(o.priceUsd).toBe(2.99)
+    expect(o.priceUsd).toBe(1.99)
     expect(o.skuId).toBe('single')
     expect(o.count).toBe(1)
   })
