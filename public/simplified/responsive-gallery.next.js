@@ -80,8 +80,11 @@ window.LitenResponsiveGallery=function(){
  const toolbar=main.querySelector('.native-gender-bar');
  if(toolbar && toolbar.parentElement!==main)main.insertBefore(toolbar,scroll);
  if(toolbar)set(toolbar,{position:'absolute',top:px(contextHeight+topPad),left:px(pad),right:'auto',margin:'0',padding:'0','z-index':'12'});
+ const heading=desktop&&!groups?document.querySelector('.elastic-nav__title')?.getBoundingClientRect():null;
+ /* Desktop: the toggle shares the stage heading's line (fixed, so it stays put while the gallery scrolls) and the gallery moves up. */
+ if(toolbar&&heading?.height)set(toolbar,{position:'fixed',top:px(heading.top+(heading.height-toolbar.getBoundingClientRect().height)/2),left:px(railWidth+pad),'z-index':'60'});
  const toolbarHeight=toolbar?.getBoundingClientRect().height||0;
- const top=contextHeight+topPad+(toolbarHeight?toolbarHeight+12:0);
+ const top=heading?.height?contextHeight+10:contextHeight+topPad+(toolbarHeight?toolbarHeight+12:0);
  const category=main.querySelector('.creation-silo-rail');
  if(category){restore(category);for(const button of category.querySelectorAll('button'))restore(button);}
  const mobileCategory=innerWidth<768&&category&&getComputedStyle(category).display!=='none';

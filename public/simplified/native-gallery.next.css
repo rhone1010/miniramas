@@ -382,3 +382,10 @@ body.native-gallery #discoveryRail button.dcur__room.ui-category:is(.selected,[a
  body.native-gallery.liten-elastic-nav #aspectView.active #aspectFloor{flex:none;height:auto;min-height:0}
  body.native-gallery.liten-elastic-nav.groups-shapes #groupsShapes{min-height:calc(100dvh - var(--masthead-h));padding:0 24px!important;align-items:center}
 }
+/* 2 Dec: a loaded source photo sits above the two photo buttons, never beneath them. */
+@media(min-width:1024px){
+ body.native-gallery #discoveryRail .sc-photo-inline .sc-upload-body .sc-inline-thumbnail{grid-column:1/-1!important;grid-row:1!important;justify-self:center;align-self:start;width:180px!important;height:180px!important;margin:0!important}
+ body.native-gallery #discoveryRail .sc-upload-body:has(.sc-inline-thumbnail) :is(.sc-camera-button,.sc-drop){grid-row:2!important}
+ body.native-gallery #discoveryRail .sc-upload-body .sc-camera-button{grid-column:1!important}
+ body.native-gallery #discoveryRail .sc-upload-body .sc-drop{grid-column:2!important}
+}
