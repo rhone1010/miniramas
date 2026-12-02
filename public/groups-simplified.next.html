@@ -13896,7 +13896,9 @@ function chooseAspect(id){
       if(chooser) chooser.open = false;
     }
     var card = effFloor.querySelector('[data-silo-id="'+siloId+'"]');
-    if(card) card.scrollIntoView({block:'start',behavior:'auto'});
+    /* The first World starts at the top: scrolling to it before the layout settles left its first row under the heading. */
+    if(card && card === effFloor.querySelector('[data-silo-id]')) document.getElementById('deck').scrollTop = 0;
+    else if(card) card.scrollIntoView({block:'start',behavior:'auto'});
     Array.from(document.getElementById('groupsRoomMap').children).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.siloId === siloId));});
     crumbHere.textContent = 'Choose An Effect';
   }

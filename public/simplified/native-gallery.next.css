@@ -433,3 +433,8 @@ body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-ca
 }
  body.native-gallery :is(#liten-none,.room.room--curator) #groupsRoomMap button[hidden]{display:none!important}
  body.native-gallery :is(#liten-none,.room.room--curator){overflow-y:auto!important}
+
+/* Groups desktop: on short screens the Effects List scrolls above Continue instead of running under it. */
+@media(min-width:1025px){
+ body.native-gallery :is(#liten-none,.room.room--curator) #cur>#groupsExplore{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
+}
