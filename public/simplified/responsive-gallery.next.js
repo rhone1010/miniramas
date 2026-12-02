@@ -21,6 +21,8 @@ window.LitenResponsiveGallery=function(){
    const surface=document.querySelector(groups?'#groupsShapes':'#aspectView');
    const gallery=surface?.querySelector('.aspect-gallery'),row=surface?.querySelector('.aspect-row');
    if(surface && gallery && row){
+     /* Groups shape stage uses the full width, like Pets and Portraits: the breadcrumb handles going back. */
+     if(groups&&innerWidth>=1025&&document.body.classList.contains('liten-shape'))set(document.querySelector('.room--curator'),{display:'none'});
      const rootStyle=getComputedStyle(document.documentElement),token=n=>parseFloat(rootStyle.getPropertyValue(n))||0;
      const mh=(document.querySelector('.liten-masthead')?.getBoundingClientRect().height||token('--masthead-h'))+(document.querySelector('.elastic-nav')?.getBoundingClientRect().height||0);
      const phoneAction=innerWidth<768||(groups&&innerWidth<=1024);
@@ -34,7 +36,7 @@ window.LitenResponsiveGallery=function(){
      const forward=surface.querySelector('.groups-forward');
      if(forward){if(forward.parentElement!==gallery)gallery.append(forward);set(forward,{position:'static',width:px(row.getBoundingClientRect().width),'max-width':'100%',margin:`${token('--section-gap')}px auto 0`,padding:'0','align-self':'center'});}
      const cards=[...row.querySelectorAll('.aspect-opt')];
-     if(innerHeight>=650){
+     if(innerHeight>=650&&!(groups&&innerWidth>=1025&&document.body.classList.contains('liten-shape'))){
        const columns=innerWidth<1024?2:groups?3:4,rows=Math.ceil(cards.length/columns);
        const heading=[...gallery.children].filter(e=>e!==row&&e!==forward&&e.id!=='btnCraft').reduce((sum,e)=>sum+e.getBoundingClientRect().height,0);
        const action=phoneAction?0:Math.max(48,surface.querySelector('#groupsShapeCraft,#btnCraft')?.getBoundingClientRect().height||0);
@@ -73,14 +75,14 @@ window.LitenResponsiveGallery=function(){
  set(main,{position:'relative',inset:'auto','grid-column':desktop?'2':'1','grid-row':'1',margin:'0',padding:'0',width:'100%',height:'100%','min-width':'0','min-height':'0',display:'block',overflow:'hidden'});
  if(desktop)set(rail,{position:'relative',inset:'auto',transform:'none',display:'block','grid-column':'1','grid-row':'1',width:px(railWidth),height:'100%','max-height':'none','min-height':'0',margin:'0','box-sizing':'border-box','overflow-y':'auto'});
  else set(rail,{display:'none'});
- if(desktop&&!groups&&rail&&document.querySelector('.elastic-nav__steps')){const railTop=num('--nav-bar-h')+num('--nav-band-h');set(rail,{position:'fixed',top:px(railTop),left:'0',bottom:'0',height:'auto',display:'flex','flex-direction':'column','z-index':'20'});}
+ if(desktop&&(!groups||innerWidth>=1025)&&rail&&document.querySelector('.elastic-nav__steps')){const railTop=num('--nav-bar-h')+num('--nav-band-h');set(rail,{position:'fixed',top:px(railTop),left:'0',bottom:'0',height:'auto',display:'flex','flex-direction':'column','z-index':'20'});}
  const context=main.querySelector('.native-selection-controls');
  if(context)set(context,{position:'relative',left:'auto',bottom:'auto',width:'100%','box-sizing':'border-box'});
  const contextHeight=context?.getBoundingClientRect().height||0;
  const toolbar=main.querySelector('.native-gender-bar');
  if(toolbar && toolbar.parentElement!==main)main.insertBefore(toolbar,scroll);
  if(toolbar)set(toolbar,{position:'absolute',top:px(contextHeight+topPad),left:px(pad),right:'auto',margin:'0',padding:'0','z-index':'12'});
- const heading=innerWidth>=1025&&!groups?document.querySelector('.elastic-nav__title')?.getBoundingClientRect():null;
+ const heading=innerWidth>=1025?document.querySelector('.elastic-nav__title')?.getBoundingClientRect():null;
  /* Desktop: the toggle shares the stage heading's line (fixed, so it stays put while the gallery scrolls) and the gallery moves up. */
  if(toolbar&&heading?.height)set(toolbar,{position:'fixed',top:px(heading.top+(heading.height-toolbar.getBoundingClientRect().height)/2),left:px(railWidth+pad),'z-index':'60'});
  const toolbarHeight=toolbar?.getBoundingClientRect().height||0;

@@ -389,3 +389,47 @@ body.native-gallery #discoveryRail button.dcur__room.ui-category:is(.selected,[a
  body.native-gallery #discoveryRail .sc-upload-body .sc-camera-button{grid-column:1!important}
  body.native-gallery #discoveryRail .sc-upload-body .sc-drop{grid-column:2!important}
 }
+/* 2 Dec: Groups uses the same approved rail standards as Pets and Portraits. */
+
+body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category{background:#E4DCCD!important;color:#591F28!important;border:1px solid #BCA17A!important}
+body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category *{color:inherit!important}
+body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category:is(:hover,:focus-visible){background:#D2C4AD!important;color:#591F28!important}
+body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category:focus-visible{outline:2px solid #591F28;outline-offset:2px}
+body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category:is(.selected,[aria-pressed=true],[aria-selected=true],[aria-current=true]),body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category:is(.selected,[aria-pressed=true],[aria-selected=true],[aria-current=true]):is(:hover,:focus-visible){background:#591F28!important;color:#F0EBE1!important;border-color:#591F28!important}
+body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-category:is(.selected,[aria-pressed=true],[aria-selected=true],[aria-current=true]) .dcur__room-icon{border-color:#BD965E!important}
+@media(min-width:1025px){
+ body.native-gallery :is(#liten-none,.room.room--curator),body.native-gallery :is(#liten-none,.room.room--curator){inset:var(--rail-top) auto 0 0!important;height:calc(100dvh - var(--rail-top))!important;width:var(--rail-w)!important;box-sizing:border-box;display:flex!important;flex-direction:column;padding:20px!important;background:#F0EBE1!important;border:0!important;border-right:1px solid rgba(137,105,67,.35)!important;border-radius:0!important;box-shadow:none!important;overflow:hidden}
+ body.native-gallery :is(#liten-none,.room.room--curator) .native-effects-list-title{font:600 22px/1.2 var(--serif,'Cormorant Garamond',Georgia,serif);color:#591F28;margin:0 0 12px}
+ body.native-gallery :is(#liten-none,.room.room--curator) :is(#curReviewBtn,.native-continue){position:static!important;inset:auto!important;transform:none!important;width:100%!important;height:52px;margin:auto 0 0!important;border-radius:8px;font:500 17px/1 var(--sans,Arial,sans-serif)}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-inline-photo{background:transparent!important;border:0!important;padding:0!important;border-radius:0}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-ui,body.native-gallery :is(#liten-none,.room.room--curator) .sc-upload-layer,body.native-gallery :is(#liten-none,.room.room--curator) #sc-upload-panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-upload-body{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important;padding:0!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .native-photo-prompt{grid-column:1/-1;grid-row:1;height:clamp(96px,calc(100dvh - 640px),170px);background:#E4DCCD;border:1px solid rgba(188,161,122,.7);border-radius:8px;padding:12px}
+ body.native-gallery :is(#liten-none,.room.room--curator) .native-photo-prompt .native-empty-label{font:400 16px/1.4 var(--sans,Arial,sans-serif);max-width:none}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-upload-body :is(.sc-photo-or,.sc-upload-intro){display:none!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline .sc-camera-button{grid-column:1;grid-row:2}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline .sc-drop{grid-column:2;grid-row:2}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline :is(.sc-camera-button,.sc-drop){box-sizing:border-box;width:100%;height:76px!important;min-height:76px!important;padding:8px!important;gap:6px!important;margin:0!important;border-radius:8px!important;border:1px solid #7A2F3A!important;background:#591F28!important;color:#F0EBE1!important;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:500 16px/1 var(--sans,Arial,sans-serif)!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline .sc-drop strong{font:500 16px/1 var(--sans,Arial,sans-serif)!important;color:#F0EBE1!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline .sc-drop>span:not(.native-analysis-art){display:none!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline :is(.sc-camera-button,.sc-drop) .native-filled-photo-icon{width:28px!important;height:28px!important;color:#BD965E!important;fill:currentColor}
+}
+
+@media(min-width:1024px){
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-photo-inline .sc-upload-body .sc-inline-thumbnail{grid-column:1/-1!important;grid-row:1!important;justify-self:center;align-self:start;width:180px!important;height:180px!important;margin:0!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-upload-body:has(.sc-inline-thumbnail) :is(.sc-camera-button,.sc-drop){grid-row:2!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-upload-body .sc-camera-button{grid-column:1!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) .sc-upload-body .sc-drop{grid-column:2!important}
+}
+
+@media(min-width:1025px){
+ body.native-gallery.liten-elastic-nav :is(#liten-none,.room.room--curator){width:var(--rail-w)!important;grid-area:auto}
+ body.native-gallery :is(#liten-none,.room.room--curator) #cur{flex:1 1 auto;display:flex!important;flex-direction:column;gap:16px;min-height:0;width:100%!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;position:static!important;inset:auto!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) #cur>*{flex:none;margin-left:0;margin-right:0}
+ body.native-gallery :is(#liten-none,.room.room--curator) #groupsExplore{position:static!important;margin:0!important;padding:0!important;width:100%;background:transparent!important;border:0!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) #groupsRoomMap{display:flex!important;flex-direction:column;gap:8px;width:100%;height:auto!important}
+ body.native-gallery :is(#liten-none,.room.room--curator) #groupsRoomMap button.dcur__room:not([hidden]){display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:14px;width:100%!important;height:52px!important;min-height:52px!important;padding:8px 16px!important;border-radius:8px!important;text-align:left}
+ body.native-gallery :is(#liten-none,.room.room--curator)>#curReviewBtn,body.native-gallery :is(#liten-none,.room.room--curator) #curReviewBtn{position:static!important;inset:auto!important;width:100%!important;height:52px;margin:auto 0 0!important;flex:none}
+}
+ body.native-gallery :is(#liten-none,.room.room--curator) #groupsRoomMap button[hidden]{display:none!important}
+ body.native-gallery :is(#liten-none,.room.room--curator){overflow-y:auto!important}
