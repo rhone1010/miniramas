@@ -6,12 +6,14 @@ import { fetchCleanOriginal, PREVIEW_BUCKET } from '@/lib/store/preview'
 export async function ownedPrintSource(userId: string, previewId: string, db = supabaseAdmin) {
   if (!/^[0-9a-f-]{36}$/i.test(previewId)) throw new Error('artwork_not_found')
   const {data:ledger,error}=await db.from('preview_ledger').select('id,email,storage_path,unlocked_at').eq('id',previewId).maybeSingle()
-  if(error||!ledger?.unlocked_at||!ledger.storage_path)throw new Error('owned_artwork_required')
+  if(error||!ledger?.storage_path)throw new Error('owned_artwork_required')
   const match=/^portfolio:([0-9a-f-]{36}):(\d+)$/i.exec(ledger.email||'')
   if(!match)throw new Error('portfolio_artwork_required')
-  const {data:portfolio,error:pfError}=await db.from('portfolios').select('id,series').eq('id',match[1]).eq('user_id',userId).maybeSingle()
+  const {data:portfolio,error:pfError}=await db.from('portfolios').select('id,series,origin').eq('id',match[1]).eq('user_id',userId).maybeSingle()
   const {data:item,error:itemError}=await db.from('portfolio_items').select('preview_id,preset,status').eq('portfolio_id',match[1]).eq('preview_id',previewId).eq('slot',Number(match[2])).maybeSingle()
   if(pfError||itemError||!portfolio||item?.status!=='done')throw new Error('owned_artwork_required')
+  // Owned means unlocked, or the owner's own free-beta studio artwork (which My Collection already serves clean). Mirrored by migration 073.
+  if(!ledger.unlocked_at&&portfolio.origin!=='beta')throw new Error('owned_artwork_required')
   if(!['portraits','pets','groups'].includes(portfolio.series))throw new Error('square_artwork_required')
   const b64=await fetchCleanOriginal(db,ledger.storage_path)
   if(!b64)throw new Error('clean_original_unavailable')
