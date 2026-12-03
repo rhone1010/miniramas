@@ -40,11 +40,12 @@
   const mount = document.createElement('div'); mount.className = 'sc-inline-photo';
   const holder = document.createElement('div'); holder.append(mount);
   let pendingEffect = null;
-  /* The effect chosen before there was a photograph. Held in the tab as well, so a sign-in on the way to the upload does not lose it. */
+  /* The effect chosen before there was a photograph. Held in the browser as well, so a sign-in on the way to the upload does not
+     lose it, including an emailed link that opens in a new tab. */
   const pendingKey = 'liten.pendingEffect.' + (groups ? 'groups' : location.pathname.indexOf('pets') >= 0 ? 'pets' : 'portraits');
   function holdPending(id, resume) {
     pendingEffect = id;
-    try { if (id) sessionStorage.setItem(pendingKey, JSON.stringify({ id, resume: !!resume, at: Date.now() })); else sessionStorage.removeItem(pendingKey); } catch (_) {}
+    try { if (id) localStorage.setItem(pendingKey, JSON.stringify({ id, resume: !!resume, at: Date.now() })); else localStorage.removeItem(pendingKey); } catch (_) {}
   }
   const photos = window.LitenPhotoUI({root:holder,bridge,onAccepted:()=>{
     if (pendingEffect && bridge.photoReady()) {
@@ -62,8 +63,8 @@
   }, true);
   (function resumePending() {
     let held = null;
-    try { held = JSON.parse(sessionStorage.getItem(pendingKey) || 'null'); } catch (_) {}
-    if (!held || !held.resume || !bridge.signedIn || Date.now() - held.at > 30 * 60 * 1000) return;
+    try { held = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch (_) {}
+    if (!held || !held.resume || !bridge.signedIn || Date.now() - held.at > 2 * 60 * 60 * 1000) return;
     let tries = 0;
     const wait = setInterval(() => {
       if (!bridge.signedIn()) { if (++tries > 50) clearInterval(wait); return; }
