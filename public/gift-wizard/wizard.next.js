@@ -967,6 +967,24 @@ function bindCart() {
     document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { if (!confirm('Remove this gift from your order?'))
         return; void persistCart(session.lines.filter(l => l.id !== b.dataset.remove)); });
 }
+/* A returning customer's approved gifts are drawn from the room photographs, which need no server preview. Checkout still waits
+   for each line's server preview, so ask for any that this visit has not read yet. */
+function hydrateCartPreviews() {
+    if (!ownedStudio() || !live?.session)
+        return;
+    const owner = live;
+    for (const l of session.lines) {
+        const c = owner.session.compositions.find(c => c.lineId === l.id && c.status === 'approved' && c.compositionId);
+        if (!c || owner.mockups.get(l.id))
+            continue;
+        const key = owner.id + ':' + l.id + ':' + c.compositionId;
+        if (['pending', 'failed'].includes(mockupReads.get(key)))
+            continue;
+        mockupReads.set(key, 'pending');
+        void owner.mockup(l.id).then(() => mockupReads.set(key, 'ready'), () => mockupReads.set(key, 'failed')).finally(() => { if (live === owner && view === 'cart')
+            render(); });
+    }
+}
 function renderCart() {
     rail('Choose<br>Your Gift', '<p>Bring your art to life in a format that fits your space and style.</p>');
     $('screen').innerHTML = '<h2>Your gifts</h2>' + (session.lines.length ? session.lines.map(l => lineMarkup(l).replace('<h3>', '<h3><span class="cart-effect">' + esc(cartEffectLabel(l)) + '</span>')).join('') : '<p>Choose Your Gift</p>') + secondary('add-another', 'Add Another Gift');
@@ -978,6 +996,7 @@ function renderCart() {
     $('add-another').onclick = () => { editId = null; studioState.step = 'product'; go('products'); };
     $('right').innerHTML = (session.lines.length ? '<div data-order-summary><h2>Order summary</h2><p>Product subtotal<br>' + money(productSubtotal(session, products)) + '</p><p class="small">Shipping and tax calculated before payment.</p></div>' : '');
     primary('Next: Checkout', () => go('checkout'), !session.lines.length || !cartPreviewsReady());
+    hydrateCartPreviews();
     const summary = $('right').querySelector('.context-body');
     if (summary) {
         const checkout = $('primary');
