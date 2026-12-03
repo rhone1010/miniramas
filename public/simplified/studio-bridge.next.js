@@ -21,6 +21,15 @@
       SRC.b64=held.b64;SRC.dataUrl=held.photo;LitenSubjectGate.routing=held.routing;LitenSubjectGate.skipRedirect=held.skipRedirect;
       holdActiveSource(held.photo,held.analysis);setUploadState('ready');
     },
+    forgetPhoto() { acceptedSource = null; },
+    /* The customer closed the engine's wrong-Series note. The declined photograph is dropped; an earlier accepted one comes back. */
+    declinePhoto() {
+      LitenSubjectGate.reset();
+      if (acceptedSource) { this.restorePhoto(); return; }
+      uploadedPhotoDataUrl = null; SRC_B64 = null; ANALYZE_RESULT = null; SRC.b64 = null; SRC.dataUrl = null;
+      if (typeof clearActiveSource === 'function') clearActiveSource();
+      setUploadState('idle');
+    },
     uploadInput: () => photoFileInput,
     uploadFiles(files) {
       const transfer = new DataTransfer(); for (const file of files) transfer.items.add(file);

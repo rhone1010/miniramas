@@ -75,11 +75,16 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   }
   function collapse(){expanded=false;paintDrawer();focusGallery();}
   function update(){
+    settleNotes();
     const ready=bridge.photoReady(), photo=bridge.photo();
     if(pending && !ready)observedBusy=true;
+    if(pending && pendingSince && Date.now()-pendingSince>90000){release('This is taking longer than expected. Please try again.',true);bridge.restorePhoto?.();}
     host.querySelector('.sc-analysis-spinner').hidden=!pending;
     host.querySelectorAll('[data-photo=browse],[data-photo=camera]').forEach(button=>{button.disabled=pending;});
-    if(pending && (bridge.uploadFailed?.() || window.LitenUploadTiming?.failed)) { pending=false;status.textContent=bridge.uploadFeedback()||'Photo analysis failed. Please try again.';bridge.restorePhoto?.();retry.hidden=false; }
+    if(pending && (bridge.uploadFailed?.() || window.LitenUploadTiming?.failed)) {
+      const message=bridge.uploadFeedback()||'Photo analysis failed. Please try again.', again=bridge.retryable?bridge.retryable():true;
+      bridge.restorePhoto?.();release(message,again);
+    }
     if(pending){
       status.textContent=bridge.uploadFeedback?.() || 'Analyzing your photo\u2026';
       panel.setAttribute('aria-busy','true');
@@ -93,7 +98,39 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     host.querySelector('.sc-analysis-spinner').hidden=!pending;
     host.querySelectorAll('[data-photo=browse],[data-photo=camera]').forEach(button=>{button.disabled=pending;});
   }
-  function submit(files){if(pending||!files?.length)return;lastFiles=Array.from(files);if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;clearInterval(poll);poll=setInterval(update,200);status.textContent='Reading your photograph';bridge.uploadFiles(files);update();}
+  /* Eligibility notes (the age gate and the wrong-Series note) belong to the series engine. They are only watched here, so the
+     window can hand its controls back once the engine has said no. Nothing here accepts a photograph. */
+  const AGE_MESSAGE='Choose a different photograph to continue.';
+  const SERIES_MESSAGE='Choose another photograph, or take a new one.';
+  const isOpen=id=>!!document.getElementById(id)?.classList.contains('is-open');
+  let asked=false, gateSeen=false, pendingSince=0, dispatching=false;
+  function release(message,canRetry){
+    pending=false;observedBusy=false;pendingSince=0;panel.removeAttribute('aria-busy');status.textContent=message;
+    retry.hidden=!canRetry;if(!canRetry)lastFiles=null;
+  }
+  function settleNotes(){
+    const gate=isOpen('ageGate'), asking=isOpen('uploadRoutingModal');
+    if(gate && !gateSeen && pending){
+      /* Refused: the photograph is gone, and nothing earlier is put back in its place. */
+      release(AGE_MESSAGE,false);acceptedPhoto=null;shownPhoto=null;bridge.forgetPhoto?.();
+      host.querySelector('.sc-inline-thumbnail').removeAttribute('src');paintDrawer();
+      document.getElementById('ageGateGo')?.focus();
+    }
+    gateSeen=gate;
+    if(asking){if(!asked)document.getElementById('uploadRoutingX')?.focus();asked=true;pendingSince=Date.now();return;}
+    if(!asked)return;
+    asked=false;
+    if(pending && window.LitenSubjectGate?.blocked){
+      bridge.declinePhoto?.();release(SERIES_MESSAGE,false);
+      if(!layer.hidden)panel.focus();
+    }
+  }
+  function submit(files){
+    if(pending||!files?.length)return;
+    const images=Array.from(files).filter(file=>file && file.size>0 && (!file.type||/^image\//.test(file.type)));
+    if(!images.length){status.textContent='Choose an image file to continue.';return;}
+    files=images;lastFiles=images;if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();clearInterval(poll);poll=setInterval(update,200);status.textContent='Reading your photograph';
+    dispatching=true;try{bridge.uploadFiles(files);}finally{dispatching=false;}update();}
   function browse(){if(pending)return;clearInterval(poll);poll=setInterval(update,200);const input=bridge.uploadInput();if(input){input.value='';input.click();}else bridge.choosePhoto();}
   async function startCamera(){
     if(pending)return;
@@ -130,10 +167,16 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const drop=host.querySelector('.sc-drop');
   drop.ondragover=event=>{event.preventDefault();event.dataTransfer.dropEffect='copy';};
   drop.ondrop=event=>{event.preventDefault();submit(event.dataTransfer.files);};
-  bridge.uploadInput()?.addEventListener('change',event=>{if(!event.target.files.length)return;lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;observedBusy=false;status.textContent='Reading your photograph';},true);
+  bridge.uploadInput()?.addEventListener('change',event=>{
+    if(!event.target.files.length)return;
+    /* One analysis at a time: a second file chosen while the first is being read is ignored. */
+    if(pending && !dispatching){event.stopImmediatePropagation();event.target.value='';return;}
+    lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();status.textContent='Reading your photograph';
+    setTimeout(update,0);
+  },true);
   drawer.addEventListener('keydown',event=>{if(event.key==='Escape')collapse();});
   panel.addEventListener('keydown',event=>{
-    if(!host.classList.contains('sc-photo-modal'))return;
+    if(!host.classList.contains('sc-photo-modal')||isOpen('ageGate')||isOpen('uploadRoutingModal'))return;
     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();const leave=!acceptedPhoto;closeUpload();if(leave)onExit();return;}
     if(event.key==='Tab'){
       const buttons=[...panel.querySelectorAll('button,input,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);

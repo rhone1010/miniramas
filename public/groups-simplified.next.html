@@ -7737,7 +7737,7 @@ window.EFFECT_PREVIEWS = {
       if (data.nothing_to_craft === true || (r.st >= 400 && data.ok === false)){
         SRC.gate = { status: 'nothing_to_craft' };
         showNothingToCraft();
-        restoreAcceptedSource(curSay ? curSay.textContent : 'Photo analysis failed. Please try again.');
+        restoreAcceptedSource(NO_FACE_MESSAGE);
         return;
       }
 
@@ -7793,9 +7793,9 @@ window.EFFECT_PREVIEWS = {
   /* No face anywhere. The only state the glass treats as a stop, and the
      Curator says so rather than a modal - nothing has been spent and
      nothing has failed. */
+  var NO_FACE_MESSAGE = 'I could not find a face I can work from in these. Another photograph, and I will look again.';
   function showNothingToCraft(){
-    say('I could not find a face I can work from in these. ' +
-        'Another photograph, and I will look again.');
+    say(NO_FACE_MESSAGE);
   }
 
   /* ---- the Portraits gate, removed ---------------------------------------------------
@@ -13787,6 +13787,7 @@ function chooseAspect(id){
       uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
       photoReady:function(){return !sourcePending && !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
       uploadFailed:function(){return !!sourceError;},
+      retryable:function(){return sourceError !== NO_FACE_MESSAGE;},
       uploadFeedback:function(){if(sourceError)return sourceError;if(!curSay||!SRC.analyze)return '';var copy=curSay.cloneNode(true);copy.querySelectorAll('.sign').forEach(function(el){el.remove();});return copy.textContent;},
       renderShape:function(){renderAspects();},
       craft:function(){

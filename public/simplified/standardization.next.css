@@ -286,3 +286,12 @@ body.liten-elastic-nav.liten-step-2.stage-c-active{background:#541c23 url('/simp
  body.native-gallery :is(#discoveryRail,#liten-none,.room.room--curator) .sc-photo-inline .sc-drop:has(.sc-analysis-spinner:not([hidden]))>:is(.native-filled-photo-icon,strong){display:block!important}
  body.native-gallery :is(#discoveryRail,#liten-none,.room.room--curator) .sc-photo-inline .sc-drop:has(.sc-analysis-spinner:not([hidden]))>.native-analysis-art{display:none!important}
 }
+/* Start Your Creation: the Upload Photo button keeps its icon, label and size while a photo is read. */
+body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop:has(.sc-analysis-spinner:not([hidden]))>.native-analysis-art{display:none!important}
+body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop:has(.sc-analysis-spinner:not([hidden]))>strong{display:block!important}
+@media(min-width:1024px){body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop:has(.sc-analysis-spinner:not([hidden]))>.native-filled-photo-icon{display:block!important}}
+@media(max-width:1023px){body.native-gallery .sc-photo-ui.sc-photo-modal .sc-drop:has(.sc-analysis-spinner:not([hidden]))>svg:not(.native-filled-photo-icon){display:block!important}}
+/* Eligibility and sign-in notes sit above the upload window, never behind it. */
+body :is(#ageGate,#uploadRoutingModal,#signinModal).is-open{z-index:1300!important}
+/* Worlds rail: effect names are information only; long ones are cut with an ellipsis. */
+@media(min-width:1024px){#stage-c .sc-preview-list li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

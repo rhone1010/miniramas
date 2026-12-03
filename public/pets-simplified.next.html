@@ -4695,12 +4695,13 @@ function takeNewPhoto(url){
   var seq=++GUEST_INTAKE_SEQ;
   fetch('/api/v1/pets/foyer/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_b64:url.split(',')[1]||''})})
     .then(function(r){return r.json();}).then(function(d){
-      if(seq!==GUEST_INTAKE_SEQ||!d||d.status!=='ok')return;
+      if(seq!==GUEST_INTAKE_SEQ)return;
+      if(!d||d.status!=='ok'){setUploadState('error','That photograph could not be checked just now. Try again in a moment.');return;}
       return LitenSubjectGate.review(d,url,'pets').then(function(ok){
         if(!ok||seq!==GUEST_INTAKE_SEQ)return;
         acceptPhoto(url,Object.assign({},d.analysis||{},{routing:d.routing,skipRedirect:LitenSubjectGate.skipRedirect}));
       });
-    }).catch(function(){setUploadState('idle');});
+    }).catch(function(){if(seq===GUEST_INTAKE_SEQ)setUploadState('error','That photograph could not be checked just now. Try again in a moment.');});
 }
 
 /* __ACCEPT_PHOTO__

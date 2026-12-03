@@ -79,11 +79,13 @@
   }
   strips.dataset.count = worlds.length; strips.style.setProperty('--world-count', worlds.length); strips.style.setProperty('--world-cols', worlds.length <= 4 ? worlds.length : Math.ceil(worlds.length / 2));
   const previewList = root.querySelector('.sc-preview-list');
+  let previewing = null;
   function previewEffects(id) {
+    previewing = id;
     previewList.replaceChildren(...eligibleEffects(id).map(effect => { const li = document.createElement('li'); li.textContent = effect.label; li.title = effect.label; return li; }));
     previewList.classList.add('is-on'); previewList.setAttribute('aria-hidden', 'false');
   }
-  function clearPreview() { previewList.classList.remove('is-on'); previewList.setAttribute('aria-hidden', 'true'); }
+  function clearPreview() { previewing = null; previewList.classList.remove('is-on'); previewList.setAttribute('aria-hidden', 'true'); }
   worlds.forEach(world => {
     const asset = series.worlds[world.id];
     const card = document.createElement('div'); card.className = 'sc-world-card';
@@ -101,8 +103,11 @@
     strip.append(picture, label);
     strip.onclick = () => openWorld(world.id);
     strip.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') previewEffects(world.id); });
+    /* The pointer can already be resting on a card when the page arrives. */
+    strip.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && previewing !== world.id) previewEffects(world.id); });
     strip.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') clearPreview(); });
-    strip.addEventListener('focus', () => previewEffects(world.id));
+    /* Keyboard focus only: a clicked card keeps focus, and returning to the window must not bring its list back. */
+    strip.addEventListener('focus', () => { if (strip.matches(':focus-visible')) previewEffects(world.id); });
     strip.addEventListener('blur', clearPreview);
     const enter = button('Enter ' + world.label, 'sc-enter');
     const icon = document.createElement('img'); icon.src = asset.desktop.icon; icon.alt = ''; icon.loading = 'lazy';
@@ -325,7 +330,7 @@
       document.body.style.setProperty('--sc-header', (masthead.getBoundingClientRect().height + (document.querySelector('.elastic-nav')?.getBoundingClientRect().height || 0)) + 'px');
     }).observe(masthead);
   }
-  addEventListener('pageshow', sync);
+  addEventListener('pageshow', () => { clearPreview(); sync(); });
   addEventListener('pagehide', () => bridge.persist());
   const brand = document.querySelector('.masthead__brand');
   if (brand) brand.href = '/homepage-semicircle.next.html';
