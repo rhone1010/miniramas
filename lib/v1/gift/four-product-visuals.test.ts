@@ -15,7 +15,7 @@ it('renders verified mug/card inputs from existing artwork without cropping or e
  const input=await mockupArtwork(art,p),m=await sharp(input).metadata();
  expect([m.width,m.height]).toEqual(id.startsWith('mug')?[1335,555]:[750,1050]);
  const out=await realMockupRenderer.render({templateId:template,productFamily:p.family,size:p.size,sku:p.sku,artworkId:'offline-four-product-review',artwork:input});
- expect(out.configuration.requiredPx).toEqual(p.requirements.finalPx);expect(out.width).toBe(1264);expect(out.height).toBe(848);
+ expect(out.configuration.requiredPx).toEqual(p.requirements.finalPx);expect([out.width,out.height]).toEqual(id.startsWith('mug')?[2048,2048]:[1264,848]);
  if(dir){fs.writeFileSync(dir+'/'+template+'-input.png',input);fs.writeFileSync(dir+'/'+template+'.png',out.png);}
  }
 },60000);

@@ -31,9 +31,13 @@ import path from 'path'
 const ROOT = process.cwd()
 const WEBHOOK = 'app/api/v1/webhooks/stripe/route.ts'
 
+/* The branch Production is deployed from. Production is deployed from the command line from release/production, not from main
+   (confirmed 3 December 2026 by comparing files served by litenco.com). Override with PRODUCTION_REF when that changes. */
+const PRODUCTION_REF = process.env.PRODUCTION_REF || 'release/production'
+
 function onMain(file: string): string | null {
   try {
-    return execFileSync('git', ['show', `main:${file}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    return execFileSync('git', ['show', `${PRODUCTION_REF}:${file}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   } catch { return null }
 }
 

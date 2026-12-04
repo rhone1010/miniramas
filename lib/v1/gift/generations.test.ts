@@ -130,18 +130,20 @@ describe('one generation, at the product\'s exact aspect', () => {
 })
 
 describe('idempotency, reuse and retry', () => {
-  it('the same key never generates twice; the same effect and shape is reused across sizes at no cost; a new key is a new generation', async () => {
+  it('the same key never generates twice; in a photo session each product has its own picture; a new key is a new generation', async () => {
     const t = await ready()
     const a = await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(1) })
     const again = await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(1) })
     expect(again.generation.generationId).toBe(a.generation.generationId); expect(again.reused).toBe(true); expect(t.calls).toHaveLength(1)
-    const bigger = await startGeneration(t.deps, U1, t.sessionId, { productId: 'canvas:16x24', idempotencyKey: key(2) })        // another 2:3 product
-    expect(bigger.generation.generationId).toBe(a.generation.generationId); expect(bigger.reused).toBe(true); expect(t.calls).toHaveLength(1)
+    const bigger = await startGeneration(t.deps, U1, t.sessionId, { productId: 'canvas:16x24', idempotencyKey: key(2) })        // another 2:3 product: its own picture
+    expect(bigger.generation.generationId).not.toBe(a.generation.generationId); expect(bigger.reused).toBe(false); expect(t.calls).toHaveLength(2)
+    const back = await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(5) })        // returning to a product costs nothing
+    expect(back.generation.generationId).toBe(a.generation.generationId); expect(back.reused).toBe(true); expect(t.calls).toHaveLength(2)
     const sq = await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:8x8', idempotencyKey: key(3) })              // a different shape needs its own
-    expect(sq.generation.geometryKey).toBe('a1000'); expect(t.calls).toHaveLength(2)
+    expect(sq.generation.geometryKey).toBe('a1000'); expect(t.calls).toHaveLength(3)
     const retry = await startGeneration(t.deps, U1, t.sessionId, { productId: 'fine_art:12x18', idempotencyKey: key(4), mode: 'new' })      // "Try again"
-    expect(retry.generation.generationId).not.toBe(a.generation.generationId); expect(retry.reused).toBe(false); expect(t.calls).toHaveLength(3)
-    expect((await listGenerations(t.deps, U1, t.sessionId)).generations).toHaveLength(3)
+    expect(retry.generation.generationId).not.toBe(a.generation.generationId); expect(retry.reused).toBe(false); expect(t.calls).toHaveLength(4)
+    expect((await listGenerations(t.deps, U1, t.sessionId)).generations).toHaveLength(4)
   })
   it('a failed generation is not counted and the same key tries again', async () => {
     const t = await ready(); let n = 0

@@ -187,7 +187,7 @@ describe('the one free correction after purchase', () => {
 })
 
 describe('beauty scenes and the mug full wrap stay tied to the same composition identity', () => {
-  it('Premium reuses the Fine Art generation and its beauty scene (the shared photograph, scene family fine_art); the preview shows the generation itself', async () => {
+  it('Premium gets its own generation and shares the Fine Art beauty scene (scene family fine_art); a same-shape picture previews as it is', async () => {
     const { getProductPreview } = await import('./product-preview'); const { realSceneRenderer } = await import('./mockup-real')
     const r = rig(); vi.stubGlobal('fetch', r.fetchMock)
     const sceneRender = vi.fn(async (i: { sceneId: string; productFamily: string; artwork: Buffer }) => ({ png: await sharp({ create: { width: 1254, height: 1254, channels: 3, background: '#789' } }).png().toBuffer(), width: 1254, height: 1254, templateRevision: 'rev-1', visualizationKey: 'k', metadata: {} }))
@@ -197,7 +197,7 @@ describe('beauty scenes and the mug full wrap stay tied to the same composition 
     const fa = (await startGeneration(r.gift, U1, sid, { productId: 'fine_art:12x18', idempotencyKey: key(1) })).generation
     const pr = await startGeneration(r.gift, U1, sid, { productId: 'premium:12x18', idempotencyKey: key(2) })
     expect(fa.effectId).toBe(liveEffectIds('portraits')[0]);
-    expect(pr.generation.generationId).toBe(fa.generationId); expect(pr.reused).toBe(true); expect(r.calls).toHaveLength(1)          // separate SKU and price, one composition
+    expect(pr.generation.generationId).not.toBe(fa.generationId); expect(pr.reused).toBe(false); expect(r.calls).toHaveLength(2)          // photo session: each product has its own pictures
     // A selected-effect anchor may have no image metadata; the completed generation is authoritative.
     const anchor = r.store.previews.find(p => p.id === r.store.sessions.get(sid)!.artwork_preview_id)!
     Object.assign(anchor, { master_path: null, width: null, height: null })

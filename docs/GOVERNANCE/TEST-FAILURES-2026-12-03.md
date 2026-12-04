@@ -36,3 +36,15 @@ Outdated expectations on routes in use:
 | 1 | `lib/admin/migration-review` | The list of admin migrations has one more entry. |
 
 The files under `tools/` reported as "No test suite found" are node scripts, not vitest suites.
+
+## Follow-up, 3 December (after the owner's decisions)
+
+Whole suite: 3,123 tests, 2,897 pass, 224 fail, 2 skipped. No failure is new; 15 of those above are resolved.
+
+| Resolved | Finding |
+|---|---|
+| `groups-shapes` (8) | The 6-person limit (1f9b8d3d, 4 October, no reason recorded) was reversed in 628262e0 (8 October), which added `groups-recovery-shapes.test.ts`. The older test was left behind. The generator has layouts up to 9 people (3x3 grid) and no shape limitation; the picture quality of 7-9 people in Portrait or Square was not judged by new renders. All shapes retained; test corrected. |
+| `gift/generations`, `gift/generation-journey` (2) | 8e3e039c (six versions per product) made pictures per product in photo sessions; Collection artwork is still shared across sizes. Consequence: moving the same effect to another product of the same shape uses another generation of the allowance. Tests corrected to the code. |
+| `gift/restore` (1) | bf941a5d raised the per-photograph upload limit from 5 to 20 a day. Test corrected. |
+| `gift/four-product-visuals` (1) | 28be1b14 moved the mug preview to the approved upright renderer (2048 x 2048). Test corrected. |
+| `deployment-contract` (3) | The check read a `main` branch that this repository does not have. Production is deployed from `release/production` (07591fdf; sampled files on litenco.com match it byte for byte). Compared with that branch all 7 checks pass; the webhook route, renderer and render poll are identical to this branch. The check now reads `release/production` (override: `PRODUCTION_REF`). It checks that modules exist, not that they behave the same: `lib/store/portfolio-checkout.ts` differs (the $1.99 single price). |

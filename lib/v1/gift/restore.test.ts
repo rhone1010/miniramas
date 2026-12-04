@@ -2,6 +2,7 @@
 // repeats generation, never reserves another batch, and never touches finished artwork. Everything runs on the in-memory store with a counting fake generator:
 // no model, no payment, no database.
 
+import { SESSION_ATTEMPTS } from './policy'
 import { describe, it, expect, vi } from 'vitest'
 import sharp from 'sharp'
 import { createSession, startBatch, retryBatch, getSessionView, restoreSession, deleteSessionNow, type GiftDeps } from './service'
@@ -186,7 +187,7 @@ describe('the upload limit points back to the customer\'s own session', () => {
   it('a rate-limited re-upload of the same photo says where to continue, and only ever names the customer\'s own session', async () => {
     const { fail } = await import('./handlers')
     const r = rig(); const same = await photo(); let first = ''
-    for (let i = 0; i < 5; i++) { const v = await createSession(r.deps, { userId: U1, imageB64: same }); if (!first) first = v.sessionId; r.clock.t += 1000 }
+    for (let i = 0; i < SESSION_ATTEMPTS.perPhotoDay; i++) { const v = await createSession(r.deps, { userId: U1, imageB64: same }); if (!first) first = v.sessionId; r.clock.t += 1000 }
     const err: any = await createSession(r.deps, { userId: U1, imageB64: same }).catch(e => e)
     expect(err).toMatchObject({ code: 'rate_limited', status: 429 }); expect(err.details).toMatchObject({ samePhoto: true }); expect(typeof err.details.resumeSessionId).toBe('string')
     expect(r.store.sessions.get(err.details.resumeSessionId)!.user_id).toBe(U1)
