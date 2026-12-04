@@ -23,3 +23,8 @@ Leave out the two FREE_BETA_MODE flags for free-beta mode.
   - Single artwork purchases are confirmed by the existing test-mode endpoint `https://litenco.com/api/v1/webhooks/stripe`, which writes to the shared database. Preview test purchases before this date were delivered to it. Not yet proven against the current Production build: check with the first test purchase.
 - A paid gift order stays `awaiting_artwork` until an operator releases it (`scripts/gift-release-order.ts`). Because the database is shared, confirm Production's PRODIGI_ENV before releasing a test order.
 - One artwork is charged at $1.99 by `STUDIO_ARTWORK_CENTS` (lib/store/portfolio-checkout.ts), not by the SKU row's Stripe price.
+
+## 3 December 2026, evening
+
+Stable address points to miniramas-a82ebbr35-litenco.vercel.app (c14ba7b3). Checked at build: Stripe test secret and publishable keys,
+Prodigi sandbox, preview environment, FREE_BETA_MODE=false, FOYER_HMAC_SECRET usable, GIFT_NEW_SESSION_FLOW=generations.
