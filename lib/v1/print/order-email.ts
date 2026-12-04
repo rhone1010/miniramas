@@ -1,6 +1,8 @@
 import {supabaseAdmin as db} from '@/lib/supabase'
 import type {PrintOrderRow} from './db'
 import {getSku} from './sku-map'
+import {parseGiftRenderId} from '../gift/order-kind'
+import {orderNumber} from '../gift/receipt'
 
 type Kind='paid'|'delayed'|'accepted'|'shipped'|'cancelled'|'refunded'|'studio'
 type Refund={id:string;amount:number;paymentMethod?:string}
@@ -16,8 +18,10 @@ export function printEmailKind(o:PrintOrderRow):Kind|null{
  return null
 }
 export function printEmailContent(o:PrintOrderRow,kind:Kind,origin:string,art:Array<{title:string;url?:string}>,refund?:Refund,studioNotified=false){
- const number=o.prodigi_merchant_ref||o.id
- const view=origin+'/print?print=1&session='+encodeURIComponent(o.stripe_session_id)
+ /* A gift order keeps the number its customer was given at confirmation, and its own page. */
+ const gift=parseGiftRenderId(o.items[0]?.renderId??'')
+ const number=gift?orderNumber(o.id):o.prodigi_merchant_ref||o.id
+ const view=gift?origin+'/gift-wizard.next.html?sessionId='+encodeURIComponent(gift.sessionId):origin+'/print?print=1&session='+encodeURIComponent(o.stripe_session_id)
  const help=origin+'/help#support'
  const titles={paid:'Payment received',delayed:'Your print order needs attention',accepted:'Accepted by the print lab',shipped:'Your print order has shipped',cancelled:'Your print order has been cancelled',refunded:'Your print refund',studio:'Paid print order needs attention'}
  const message=kind==='paid'?'Payment received. Another email will arrive when your order ships.':
@@ -33,7 +37,7 @@ export function printEmailContent(o:PrintOrderRow,kind:Kind,origin:string,art:Ar
  return {subject:`${titles[kind]} · Order ${number}`,text:`${titles[kind]}\nOrder ${number}\n\n${message}\n\n${items.map(i=>i.line).join('\n')}\n\n${totals}\n\nShipping to\n${destination}\n\n${tracking}\nView Order: ${view}\nConcierge / Support: ${help}`,html:`<h1>${esc(titles[kind])}</h1><p>Order ${esc(number)}</p><p>${esc(message)}</p>${items.map(i=>`<div>${i.url?`<img src="${esc(i.url)}" alt="${esc(i.title)}" width="120">`:''}<p>${esc(i.line)}</p></div>`).join('')}<p>${esc(totals).replace(/\n/g,'<br>')}</p><p>Shipping to<br>${esc(destination).replace(/\n/g,'<br>')}</p><p>${esc(tracking).replace(/\n/g,'<br>')}</p><p><a href="${esc(view)}">View Order</a> · <a href="${esc(help)}">Concierge / Support</a></p>`}
 }
 
-async function deliver(o:PrintOrderRow,kind:Kind,eventKey:string,to:string,content:ReturnType<typeof printEmailContent>){
+export async function deliverPrintEmail(o:Pick<PrintOrderRow,'id'>,kind:Kind,eventKey:string,to:string,content:{subject:string;text:string;html:string}){
  const key=process.env.RESEND_API_KEY
  if(!key||!to)throw new Error('print_email_unconfigured')
  const payload={from:process.env.SUPPORT_FROM_EMAIL||'Liten & Co <hello@litenco.com>',to:[to],...content}
@@ -60,7 +64,7 @@ export async function notifyPrintOrder(sessionId:string,refund?:Refund){
   if(error||!o)throw new Error('print_email_order_missing')
   const kind=refund?'refunded':printEmailKind(o);if(!kind)return
   if(refund&&(!o.paid_at||!Number.isInteger(refund.amount)||refund.amount<=0||refund.amount>o.retail_total_cents))throw new Error('invalid_print_refund_notification')
-  const origin=process.env.VERCEL_ENV==='preview'?'https://miniramas-git-codex-canonical-2026-09-24-litenco.vercel.app':'https://litenco.com'
+  const origin=process.env.VERCEL_ENV==='preview'?'https://miniramas-desktop-preview-litenco.vercel.app':'https://litenco.com'
   const art=await Promise.all(o.items.map(async i=>{
    const item=await db.from('portfolio_items').select('preset').eq('preview_id',i.renderId).maybeSingle()
    const preview=await db.from('preview_ledger').select('storage_path').eq('id',i.renderId).maybeSingle()
@@ -68,7 +72,7 @@ export async function notifyPrintOrder(sessionId:string,refund?:Refund){
    return {title:String(item.data?.preset||'Artwork').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),url:signed?.data?.signedUrl}
   }))
   let studioNotified=false
-  if(kind==='delayed')studioNotified=await deliver(o,'studio','studio',process.env.SUPPORT_TO_EMAIL||'',printEmailContent(o,'studio',origin,art)).catch(()=>false)
-  await deliver(o,kind,refund?'refund/'+refund.id:kind,o.customer_email,printEmailContent(o,kind,origin,art,refund,studioNotified))
+  if(kind==='delayed')studioNotified=await deliverPrintEmail(o,'studio','studio',process.env.SUPPORT_TO_EMAIL||'',printEmailContent(o,'studio',origin,art)).catch(()=>false)
+  await deliverPrintEmail(o,kind,refund?'refund/'+refund.id:kind,o.customer_email,printEmailContent(o,kind,origin,art,refund,studioNotified))
  }catch(e){console.error('[print-email]',e instanceof Error?e.message:'notification_failed')}
 }

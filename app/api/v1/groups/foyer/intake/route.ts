@@ -23,6 +23,7 @@ import { examineGroupPhotos } from '@/lib/v1/groups/groups-analysis'
 import { decodeSource, foyerDb } from '@/lib/v1/foyer/foyer-source'
 import { foyerSecret, ipIdentity, deviceMarker } from '@/lib/v1/foyer/foyer-identity'
 import { claimIntake } from '@/lib/v1/foyer/foyer-allowance'
+import { previewIntakeCapBypass } from '@/lib/v1/foyer/foyer-preview-bypass'   // TEMPORARY PREVIEW TEST BYPASS, as in the Portraits and Pets intakes
 
 export const runtime     = 'nodejs'
 export const maxDuration = 60
@@ -49,8 +50,10 @@ export async function POST(req: NextRequest) {
     console.error(`[groups/foyer/intake] unavailable: ${!secret ? 'FOYER_HMAC_SECRET missing or short' : 'supabase not configured'}`)
     return unavailable()
   }
-  const cap = await claimIntake(sb, ipIdentity(req, secret), deviceMarker(req))
-  if (cap !== 'ok') return unavailable(cap === 'capped' ? 429 : 503)
+  if (!previewIntakeCapBypass()) {   // TEMPORARY PREVIEW TEST BYPASS: on a Vercel preview, no claim and no row, exactly as Portraits and Pets
+    const cap = await claimIntake(sb, ipIdentity(req, secret), deviceMarker(req))
+    if (cap !== 'ok') return unavailable(cap === 'capped' ? 429 : 503)
+  }
 
   const openaiApiKey = process.env.OPENAI_API_KEY
   if (!openaiApiKey) return unavailable()

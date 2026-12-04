@@ -14,6 +14,7 @@ import { planContextFor, planFor, type PlanContext } from './composition-plan'
 import { draftOrderLines, resolveFrozenProduct } from './frozen'
 import { decodeSource } from '../foyer/foyer-source'
 import { approvedSceneFor, requireApprovedScene } from './presentation'
+import { orderReceipt } from './receipt'
 import { realSceneRenderer } from './mockup-real'
 import { COMPOSITION_MAX_ATTEMPTS, adaptationValidationFor, BATCH_SIZE, FREE_BATCHES, MASTER_ASPECT_DEFAULT, MAX_COPIES, PACK_PRICE_CENTS, RATE_LIMIT_PAUSE_MS, RATE_LIMIT_RETRY_WORKERS, parallelRenders, RETENTION, STORAGE, FREE_GENERATIONS, GENERATIONS_PER_PACK, GENERATION_MAX_ATTEMPTS, MAX_GENERATION_VERSIONS, MAX_INFLIGHT_GENERATIONS, newSessionFlow } from './policy'
 import { bindGenerationLines } from './generations'
@@ -103,6 +104,8 @@ export interface GiftDeps {
   mockup?: import('./mockup').MockupRenderer
   /** My Collection: resolves an artwork the customer owns (ownership checked again in the database). Absent: the from-collection entrance answers 503. */
   collection?: CollectionPort
+  /** What the email service has recorded about an order's confirmation (order-email.ts). Absent: nothing is claimed. */
+  confirmationStatus?(orderId: string): Promise<'sent' | 'sending' | 'not_sent'>
   /** Release an approved order to the existing fulfilment pipeline (completePrintOrder). Failure is deferred, never fatal. */
   kick?(orderId: string): Promise<unknown>
   clock?: () => number
@@ -542,7 +545,7 @@ async function buildView(deps: GiftDeps, rec: SessionRec): Promise<SessionView> 
     entitlement: { freeBatchesTotal: FREE_BATCHES, freeBatchesUsed: Math.ceil(allowance.free.used / BATCH_SIZE), paidPacksAvailable: allowance.paid.packs, freeAvailable: allowance.free.remaining > 0, freeBlockedReason: allowance.free.blockedReason },          // the older, batch-shaped view of `allowance`
     allowance,
     nextBatch, expiresAt: rec.expires_at, catalogVersion: catalogVersion(catalog),
-    order: orderView(rec, order),
+    order: await withConfirmation(deps, orderView(rec, order, allRaw.flatMap(b => b.previews).find(x => x.id === rec.artwork_preview_id)?.effect_id)),
     entrance: rec.collection_preview_id ? 'collection' : 'photo', collection: rec.collection_preview_id ? { previewId: rec.collection_preview_id, portfolioId: rec.unlock_portfolio_id } : null,
     artworkPreviewId: rec.artwork_preview_id,
     compositions: await Promise.all((orderLines.length || !(deps.draftCompositions || rec.collection_preview_id) ? orderLines : draftOrderLines(rec, catalog)).map(async l => {
@@ -629,7 +632,13 @@ export async function restoreSession(deps: GiftDeps, userId: string): Promise<Re
   }
 }
 
-function orderView(rec: SessionRec, order: Awaited<ReturnType<GiftDeps['store']['getOrder']>>): SessionView['order'] {
+/** The receipt says what the email service has recorded, and nothing more. */
+async function withConfirmation(deps: GiftDeps, view: SessionView['order']): Promise<SessionView['order']> {
+  if (view.receipt && view.orderId && deps.confirmationStatus) view.receipt.confirmationEmail = await deps.confirmationStatus(view.orderId).catch(() => 'not_sent' as const)
+  return view
+}
+
+function orderView(rec: SessionRec, order: Awaited<ReturnType<GiftDeps['store']['getOrder']>>, effectId?: string): SessionView['order'] {
   const state: SessionView['order']['state'] =
     rec.refunded_at ? 'refunded'
     : rec.refund_requested_at ? 'refund_requested'
@@ -647,7 +656,7 @@ function orderView(rec: SessionRec, order: Awaited<ReturnType<GiftDeps['store'][
     manufacturing: !order ? 'not_released' : ['placed', 'in_production', 'shipped', 'delivered'].includes(order.status) ? 'with_lab' : ['paid', 'withheld', 'error'].includes(order.status) && rec.approved_at ? 'released' : 'not_released',
     unlockPortfolioId: rec.unlock_portfolio_id,
     totalCents: order?.retail_total_cents ?? null, disclosureVersion: rec.disclosure_version,
-    receipt: order?.paid_at ? { paidAt: order.paid_at, email: order.customer_email ?? null, shippingAddress: order.shipping_address ?? null, shippingMethod: order.shipping_method ?? null, shippingCents: order.retail_shipping_cents, items: order.items.map(i => ({ copies: i.copies, retailCents: i.retailCents, sku: i.sku })) } : null,
+    receipt: order?.paid_at ? orderReceipt(rec, order, effectId) : null,
   }
 }
 

@@ -34,8 +34,8 @@ import { GIFT_ORDER_KIND } from './order-kind'
 
 /** Shown before payment, passed to Stripe Checkout as its submit message, and recorded by version when the customer accepts. */
 export const DISCLOSURE: Disclosure = {
-  version: '2026-12-03-1',
-  text: "This order is for made-to-order gifts featuring your artwork.\n\nAfter payment, we'll prepare your artwork for each product. You'll review a preview of each gift and approve it before production. Nothing is printed or manufactured until you've approved your gifts and submitted your order.\n\nYour total includes the charge for your chosen shipping method. Production and shipping are separate stages, and arrival dates are not guaranteed.\n\nAfter purchasing physical gifts, you may request a full refund through Concierge until your order is submitted to our print partner. Once submitted, the order is no longer eligible for this refund.\n\nDigital artwork is a separate purchase and is not included in a physical-product refund.",
+  version: '2026-12-04-1',
+  text: "Your gifts are made to order from the artwork you approved.\n\nYour total includes the shipping method you choose. Arrival dates are not guaranteed.\n\nYou may request a full refund for physical gifts through Concierge until your order is submitted to our print partner. Digital artwork is a separate purchase and is not included.",
 }
 
 export interface PrintOrdersPort {
@@ -242,7 +242,7 @@ export async function createGiftCheckout(
  * Stripe retries and the browser's confirm call can arrive in any order and the result is the same.
  * `expectedUserId` is set for a browser confirm; the webhook passes none.
  */
-export async function confirmGiftOrder(deps: { stripe: Stripe; store: GiftStore }, stripeSessionId: string, expectedUserId?: string): Promise<{ confirmed: boolean; sessionId?: string; userId?: string }> {
+export async function confirmGiftOrder(deps: { stripe: Stripe; store: GiftStore; notify?: (sessionId: string, userId: string) => Promise<unknown> }, stripeSessionId: string, expectedUserId?: string): Promise<{ confirmed: boolean; sessionId?: string; userId?: string }> {
   if (typeof stripeSessionId !== 'string' || !/^cs_[\w]{8,200}$/.test(stripeSessionId)) throw new GiftError('order_not_found')
   const session = await deps.stripe.checkout.sessions.retrieve(stripeSessionId)
   const m = session.metadata ?? {}
@@ -269,6 +269,7 @@ export async function confirmGiftOrder(deps: { stripe: Stripe; store: GiftStore 
   })
   try { await deps.store.confirmOrder({ sessionId: rec.id, orderId: order.id, userId: rec.user_id, stripeSessionId: session.id, paymentIntent: intent, lines }) }
   catch (e) { if (e instanceof StoreError) throw new GiftError(e.code as any); throw e }
+  if (deps.notify) await deps.notify(rec.id, rec.user_id).catch(e => console.error('[gift/confirm] the confirmation email could not be started:', e instanceof Error ? e.message : e))
   return { confirmed: true, sessionId: rec.id, userId: rec.user_id }
 }
 

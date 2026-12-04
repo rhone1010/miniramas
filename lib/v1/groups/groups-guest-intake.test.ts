@@ -53,11 +53,19 @@ describe('/api/v1/groups/foyer/intake', () => {
     expect((await (await send()).json()).age_policy).toBe('uncertain')
   })
 
-  it('stays on the ration on Preview deployments too', async () => {
+  it('skips the ration on a Preview deployment only, as Portraits and Pets do; the age rule still runs', async () => {
     vi.stubEnv('VERCEL_ENV', 'preview')
     claim.mockResolvedValue('capped')
-    const res = await send()
-    expect(res.status).toBe(429)
+    expect((await send()).status).toBe(200)
+    analyze.mockResolvedValue(examined([['child', 9]]))
+    expect((await send()).status).toBe(403)
+    expect(claim).not.toHaveBeenCalled()
+  })
+
+  it('stays on the ration in Production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    claim.mockResolvedValue('capped')
+    expect((await send()).status).toBe(429)
     expect(analyze).not.toHaveBeenCalled()
   })
 

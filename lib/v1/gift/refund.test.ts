@@ -55,7 +55,7 @@ describe('the refund request (Concierge)', () => {
     expect(body).toMatch(/full refund of the physical-product purchase/); expect(body).toMatch(/until the order is submitted to the print partner/)
     expect(body).toMatch(/issued in Stripe by a person/)
     expect(body).not.toMatch(/dissatisfied|previews|recorded automatically\.$/)
-    expect(REFUND_POLICY_TEXT).toBe('After purchasing physical gifts, you may request a full refund through Concierge until your order is submitted to our print partner. Once submitted, the order is no longer eligible for this refund.\n\nDigital artwork is a separate purchase and is not included in a physical-product refund.')
+    expect(REFUND_POLICY_TEXT).toBe('You may request a full refund for physical gifts through Concierge until your order is submitted to our print partner. Digital artwork is a separate purchase and is not included.')
     expect(REFUND_CUSTOMER_MESSAGE).not.toMatch(/dissatisfied|automatic refund/i)
   })
   it('is idempotent: asking again returns the same request and creates no second message', async () => {

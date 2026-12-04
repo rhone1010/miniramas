@@ -91,7 +91,7 @@ export async function checkoutH(req: Request, user: Authed, deps: GiftOrderDeps 
   const b = await body(req); if (!b) return json({ error: 'invalid_json' }, 400)
   try { return json(await createGiftCheckout(deps, { user, sessionId: id, origin: new URL(req.url).origin, body: b })) } catch (e) { return fail(e) }
 }
-export async function orderConfirmH(req: Request, user: Authed, deps: { stripe: Stripe; store: GiftDeps['store'] }, gift: GiftDeps) {
+export async function orderConfirmH(req: Request, user: Authed, deps: { stripe: Stripe; store: GiftDeps['store']; notify?: (sessionId: string, userId: string) => Promise<unknown> }, gift: GiftDeps) {
   const b = await body(req); if (!b) return json({ error: 'invalid_json' }, 400)
   try {
     const out = await confirmGiftOrder(deps, b.stripeSessionId, user.id)

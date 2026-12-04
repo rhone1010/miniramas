@@ -251,10 +251,24 @@ export interface SessionView {
   compositions: CompositionView[]
 }
 
+/** Where a paid order stands. 'not_submitted': payment is confirmed and the print partner does not have the order yet. */
+export type ReceiptStage = 'not_submitted' | 'submitted' | 'in_production' | 'shipped' | 'delivered' | 'on_hold' | 'refund_requested' | 'refunded' | 'cancelled'
+export interface OrderReceipt {
+  orderNumber: string
+  /** The print partner's own reference, once the order has been submitted. */
+  fulfilmentReference: string | null
+  paidAt: string; email: string | null; shippingAddress: Record<string, unknown> | null; shippingMethod: string | null
+  items: Array<{ lineId: string; name: string; detail: string; effect: string; copies: number; retailCents: number; sku: string }>
+  subtotalCents: number; shippingCents: number; taxCents: number; totalCents: number
+  stage: ReceiptStage; stageText: string; deliveryText: string
+  /** 'sent' only when the email service accepted the message. */
+  confirmationEmail: 'sent' | 'sending' | 'not_sent'
+}
+
 /** 'needs_attention': the order is in a state the Gift flow does not expect (for example paid by another path before confirmation, so no batches were granted). Never shown as 'approved'; a person must look. */
 export type OrderState = 'none' | 'checkout_open' | 'awaiting_artwork' | 'approved' | 'with_lab' | 'refund_requested' | 'refunded' | 'cancelled' | 'needs_attention'
 export interface OrderView {
-  receipt?: { paidAt: string; email: string | null; shippingAddress: Record<string, unknown> | null; shippingMethod: string | null; shippingCents: number; items: Array<{ copies: number; retailCents: number; sku: string }> } | null
+  receipt?: OrderReceipt | null
   orderId: string | null
   state: OrderState
   /** Always 2: the free previews are no longer granted by payment (see entitlement). Kept so existing readers keep working. */

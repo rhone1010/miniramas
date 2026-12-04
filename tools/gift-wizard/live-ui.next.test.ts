@@ -136,7 +136,7 @@ test('favorite persists before shopping without requesting a composition',async(
 
 test('checkout adapter sends current disclosure and delivery to test checkout only',async()=>{
  const requests:any[]=[];const api=new backend.GiftBackend(async(url,init)=>{requests.push({url,body:JSON.parse(String(init.body))});return Response.json({clientSecret:'secret',stripeSessionId:'cs_test_1',publishableKey:'pk_test_1',totals:{itemsCents:100,shippingCents:20,totalCents:120},disclosure:{version:'2026-12-03-1',text:'authoritative'}})});
- const body:any={email:'test@example.com',shippingAddress:{name:'Test',line1:'1 Street',city:'City',postcode:'12345',countryCode:'US'},disclosureAccepted:true,disclosureVersion:'2026-12-03-1',returnPath:'/gift-wizard.next.html'};
+ const body:any={email:'test@example.com',shippingAddress:{name:'Test',line1:'1 Street',city:'City',postcode:'12345',countryCode:'US'},disclosureAccepted:true,disclosureVersion:'2026-12-04-1',returnPath:'/gift-wizard.next.html'};
  await api.checkout('project',body);assert.deepEqual(requests[0].body,body);await assert.rejects(api.checkout('project',{...body,disclosureAccepted:false}),/disclosure_required/);assert.equal(requests.length,1);await assert.rejects(api.checkout('project',{...body,disclosureVersion:''}),/disclosure_required/);
 });
 
@@ -148,7 +148,7 @@ test('server allocation caps, refunds and manufacturing states prevent free gene
 async function fillCheckout(win:any){await new Promise(r=>setTimeout(r,25));for(const [id,value] of Object.entries({email:'test@example.com',name:'Test Person',line1:'1 Test Street',city:'Test',state:'CA',postcode:'90001',countryCode:'US'})){const el=win.document.getElementById(id);el.value=value;el.dispatchEvent(new win.Event('input'))}const box=win.document.getElementById('disclosure');box.checked=true;box.dispatchEvent(new win.Event('change'))}
 
 // The approved disclosure, written out independently of the page: the page must show exactly this and send this version.
-const approvedDisclosure={version:'2026-12-03-1',text:["This order is for made-to-order gifts featuring your artwork.", "After payment, we'll prepare your artwork for each product. You'll review a preview of each gift and approve it before production. Nothing is printed or manufactured until you've approved your gifts and submitted your order.", "Your total includes the charge for your chosen shipping method. Production and shipping are separate stages, and arrival dates are not guaranteed.", "After purchasing physical gifts, you may request a full refund through Concierge until your order is submitted to our print partner. Once submitted, the order is no longer eligible for this refund.", "Digital artwork is a separate purchase and is not included in a physical-product refund."].join('\n\n')}
+const approvedDisclosure={version:'2026-12-04-1',text:["Your gifts are made to order from the artwork you approved.", "Your total includes the shipping method you choose. Arrival dates are not guaranteed.", "You may request a full refund for physical gifts through Concierge until your order is submitted to our print partner. Digital artwork is a separate purchase and is not included."].join('\n\n')}
 
 test('embedded product checkout mounts only after acceptance and confirms even with a restored project',async()=>{
  const s=artworkProject();s.order.state='checkout_open';let posted:any,completed:any,confirms=0;

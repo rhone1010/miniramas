@@ -24,9 +24,9 @@ export interface ConciergePort {
   create(row: { id: string; user_id: string | null; reply_to: string; subject: string; body: string; context: Record<string, unknown> }): Promise<void>
 }
 
-/** The customer-facing statement of the policy. Intended as the last paragraph of the purchase disclosure (disclosure 2026-12-03-1) and for wherever refunds are explained. */
+/** The customer-facing statement of the policy. Intended as the last paragraph of the purchase disclosure (disclosure 2026-12-04-1) and for wherever refunds are explained. */
 export const REFUND_POLICY_TEXT =
-  'After purchasing physical gifts, you may request a full refund through Concierge until your order is submitted to our print partner. Once submitted, the order is no longer eligible for this refund.\n\nDigital artwork is a separate purchase and is not included in a physical-product refund.'
+  'You may request a full refund for physical gifts through Concierge until your order is submitted to our print partner. Digital artwork is a separate purchase and is not included.'
 
 export const REFUND_CUSTOMER_MESSAGE =
   'Your refund request has been sent to Concierge. Nothing will be printed or manufactured while it is reviewed, and you will hear from us by email.'

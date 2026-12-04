@@ -18,6 +18,7 @@ import { COLLECTION_UNLOCK_KIND, fulfillCollectionUnlocks } from '@/lib/store/co
 import { PACK_KIND } from '@/lib/v1/gift/policy'
 import { fulfillPack } from '@/lib/v1/gift/pack'
 import { supabaseGiftStore } from '@/lib/v1/gift/store'
+import { confirmationSender } from '@/lib/v1/gift/real'
 import { GIFT_ORDER_KIND, confirmGiftOrder } from '@/lib/v1/gift/orders'
 import { applyVerifiedRefunds } from '@/lib/v1/gift/refund'
 import { getStripe }                         from '@/lib/store/stripe'
@@ -93,7 +94,7 @@ async function dispatch(event: Stripe.Event): Promise<void> {
       /* Gift Wizard product order (purchase before generation). confirmGiftOrder re-retrieves the session from Stripe and verifies it
          against our own order rows before moving the order to awaiting_artwork and granting the two free batches. */
       if (session.metadata?.kind === GIFT_ORDER_KIND) {
-        await confirmGiftOrder({ stripe: getStripe(), store: supabaseGiftStore(supabaseAdmin) }, session.id)
+        await confirmGiftOrder({ stripe: getStripe(), store: supabaseGiftStore(supabaseAdmin), notify: confirmationSender() }, session.id)
         return
       }
       const chargeId =

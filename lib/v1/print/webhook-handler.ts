@@ -30,8 +30,8 @@ export interface PrintWebhookDeps {
 }
 const realGift: Required<PrintWebhookDeps> = {
   async confirmGift(id) {
-    const [{ confirmGiftOrder }, { getStripe: stripeClient }, { supabaseGiftStore }] = await Promise.all([import('@/lib/v1/gift/orders'), import('@/lib/store/stripe'), import('@/lib/v1/gift/store')])
-    return confirmGiftOrder({ stripe: stripeClient(), store: supabaseGiftStore(supabaseAdmin) }, id)
+    const [{ confirmGiftOrder }, { getStripe: stripeClient }, { supabaseGiftStore }, { confirmationSender }] = await Promise.all([import('@/lib/v1/gift/orders'), import('@/lib/store/stripe'), import('@/lib/v1/gift/store'), import('@/lib/v1/gift/real')])
+    return confirmGiftOrder({ stripe: stripeClient(), store: supabaseGiftStore(supabaseAdmin), notify: confirmationSender() }, id)
   },
   async applyGiftRefunds(charge) {
     const [{ applyVerifiedRefunds }, { getStripe: stripeClient }, { supabaseGiftStore }] = await Promise.all([import('@/lib/v1/gift/refund'), import('@/lib/store/stripe'), import('@/lib/v1/gift/store')])

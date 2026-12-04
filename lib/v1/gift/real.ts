@@ -10,6 +10,7 @@
 //   watermark   lib/v1/foyer/foyer-watermark.ts bakeFoyerWatermark (fails closed)
 // These make paid calls (OpenAI, NB2.1) and are exercised only in a real environment, never by the unit tests.
 
+import { giftConfirmationStatus, sendGiftConfirmation } from './order-email'
 import sharp from 'sharp'
 import { supabaseAdmin } from '@/lib/supabase'
 import { PREVIEW_BUCKET, LOCKED_PREVIEW_QUALITY } from '@/lib/store/preview'
@@ -205,6 +206,9 @@ export const realCollectionPort: CollectionPort = {
   },
 }
 
+/** Payment confirmed: send the order confirmation (once per order, whoever confirms first). */
+export const confirmationSender = (db: any = supabaseAdmin) => async (sessionId: string, userId: string) => { await sendGiftConfirmation({ store: supabaseGiftStore(db), storage: supabaseGiftStorage(db) }, sessionId, userId) }
+
 export function giftDeps(): GiftDeps {
   return {
     draftCompositions: process.env.GIFT_COMPOSITIONS_BEFORE_PAYMENT === '1',
@@ -212,6 +216,7 @@ export function giftDeps(): GiftDeps {
     compose: composeWithPrintShop,
     mockup: realMockupRenderer,
     collection: realCollectionPort,
+    confirmationStatus: giftConfirmationStatus,
     // Release an approved order to the existing fulfilment pipeline now rather than waiting for the poller (crons run on Production only).
     kick: async orderId => (await import('@/lib/v1/print/complete')).completePrintOrder(orderId),
   }

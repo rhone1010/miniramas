@@ -1,3 +1,6 @@
+
+/* A product's options in the customer's words; the print lab's own paper and material codes are not shown. */
+function optionText(a){const w=(v)=>v.replace(/wrap$/i,' wrap').replace(/_/g,' ').trim().replace(/^./,c=>c.toUpperCase());return [a.color&&w(a.color)+' frame',a.wrap&&w(a.wrap)].filter(Boolean).join(' · ')}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n / 100);
 export function priceHtml(o, copies = 1) { const p = o.pricing; return p?.promotion ? '<del>' + money(p.regularCents * copies) + '</del> ' + money(p.priceCents * copies) + ' · ' + esc(p.promotion.label) + ' · ' + p.savingsPercent + '%' : money(o.retailCents * copies); }
@@ -74,7 +77,7 @@ export function mountStudio(host, a) {
             body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p>' + esc(o.label) + '</p>' + keys.map(k => '<h3>' + esc(k === 'color' ? 'Finish' : k === 'wrap' ? 'Wrap' : k === 'mat' ? 'Matting' : k) + '</h3><div class="sizes">' + [...new Set(choices.map(x => x.attributes?.[k]).filter(Boolean))].map(v => '<button data-option-key="' + esc(k) + '" data-option-value="' + esc(v) + '" aria-pressed="' + (o.attributes?.[k] === v) + '" ' + (!choices.some(x => x.attributes?.[k] === v && x.compatible !== false) ? 'disabled' : '') + '>' + esc(v) + '</button>').join('') + '</div>').join('') + '<button class="primary" data-review>Personalized Review →</button>';
         }
         else {
-            body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p>' + esc(o.label) + ' · ' + priceHtml(o) + '</p><p>' + esc(Object.entries(o.attributes || {}).map(([k, v]) => k + ': ' + v).join(' · ')) + '</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="' + s.copies + '"></label><button id="primary" class="primary" ' + (a.busy || !a.canAdd(p, o) ? 'disabled' : '') + '>' + esc(a.addLabel || 'Add to Cart') + ' →</button>';
+            body = '<h2 tabindex="-1">' + esc(p.label) + '</h2><p>' + esc(o.label) + ' · ' + priceHtml(o) + '</p><p>' + esc(optionText(o.attributes || {})) + '</p><label class="field"><span>Quantity</span><input id="copies" type="number" min="1" max="20" step="1" value="' + s.copies + '"></label><button id="primary" class="primary" ' + (a.busy || !a.canAdd(p, o) ? 'disabled' : '') + '>' + esc(a.addLabel || 'Add to Cart') + ' →</button>';
         }
         if (o && s.step !== 'product' && a.configurationHtml) {
             const extra = a.configurationHtml(p, o);
