@@ -6,6 +6,22 @@
 <meta charset="utf-8">
 <script>if(location.pathname === '/collection-simplified.next.html') document.documentElement.classList.add('shared-collection-entry');</script>
 <style>
+@media(max-width:1023px){
+html.mc-booting body{visibility:hidden!important}
+html.mc-booting{background:#3f2c22}
+#mc-boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#3f2c22}
+#mc-boot i{display:block;height:60px;background:#28211b;border-bottom:1px solid #bca17a}
+#mc-boot b{display:block;padding:18px 12px;text-align:center;background:#f0ebe2;color:#302a22;font:400 26px/1.2 'Cormorant Garamond',Cormorant,Georgia,serif}
+#mc-boot svg{width:64px;height:64px;margin:64px auto 0;fill:none;stroke:#d9b876}
+#mc-boot g{transform-origin:50px 50px;animation:mcBootTurn 2s linear infinite}
+#mc-boot circle{stroke-width:2;opacity:.62}#mc-boot path{stroke-width:2.4;stroke-linecap:round}
+}
+@media(min-width:1024px){#mc-boot{display:none}}
+@keyframes mcBootTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#mc-boot g{animation:none}}
+</style>
+<script>(function(){var h=document.documentElement;if(!h.classList.contains('shared-collection-entry')||!matchMedia('(max-width:1023px)').matches)return;h.classList.add('mc-booting');var el=document.createElement('div');el.id='mc-boot';el.setAttribute('role','status');el.setAttribute('aria-label','My Collection');el.innerHTML='<i></i><b>My Collection</b><svg viewBox="0 0 100 100" aria-hidden="true"><g><circle cx="50" cy="50" r="38"/><path d="M50 12L50 4.5"/><path d="M69 17.091L72.75 10.596"/><path d="M82.909 31L89.404 27.25"/><path d="M88 50L95.5 50"/><path d="M82.909 69L89.404 72.75"/><path d="M69 82.909L72.75 89.404"/><path d="M50 88L50 95.5"/><path d="M31 82.909L27.25 89.404"/><path d="M17.091 69L10.596 72.75"/><path d="M12 50L4.5 50"/><path d="M17.091 31L10.596 27.25"/><path d="M31 17.091L27.25 10.596"/></g></svg>';h.appendChild(el);var done=function(){clearInterval(t);h.classList.remove('mc-booting');el.remove()};var n=0,t=setInterval(function(){if((document.body&&document.body.classList.contains('mc-designed')&&document.querySelector('.mc-design-head'))||++n>200)done()},50)})();</script>
+<style>
 html.shared-collection-entry #discoveryView{visibility:hidden!important;}
 html.shared-collection-entry body:not(.mc-unlock-review) #discoveryRail{visibility:hidden!important;}
 html.shared-collection-entry .mycoll{transition:none;}
@@ -3425,7 +3441,7 @@ window.CONCIERGE_SEEDS = [
  body.mc-unlock-review #mycollGrid .card.is-featured{border:3px solid #dfbd73!important;box-shadow:0 0 0 2px #dfbd73,0 0 16px #dfbd7359!important}
 }
 </style>
-</head>
+<script src="/simplified/mobile.next.js" defer></script></head>
 <body>
 <!-- discovery-consolidated-draft.html
      ONE file for desktop, tablet and mobile. Composed from

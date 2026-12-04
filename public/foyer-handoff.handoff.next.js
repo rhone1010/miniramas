@@ -107,6 +107,10 @@
 
   /* Discovery. Resolves { dataUrl, meta } once, or null. */
   function take(series){
+    /* Arriving from another series (the Curator's note, "Step Inside ..."): the photograph is in that series' store,
+       and this series examines it itself, so its own subject and age checks apply. */
+    var from = new URLSearchParams(location.search).get('foyerFrom'), crossed = /^(portraits|pets|groups)$/.test(from) && from !== SERIES;
+    if (crossed) series = from;
     var meta = null;
     try { meta = JSON.parse(localStorage.getItem(handoffMeta(series)) || 'null'); } catch (e){}
     if (!meta || meta.v !== 1) return Promise.resolve(null);
@@ -115,7 +119,7 @@
       .then(function(blob){
         return clear(series).then(function(){
           if (!blob) return null;
-          return blobToDataUrl(blob).then(function(url){ return { dataUrl: url, meta: meta }; });
+          return blobToDataUrl(blob).then(function(url){ if (crossed) meta.reanalyze = true; return { dataUrl: url, meta: meta }; });
         });
       })
       .catch(function(){ return clear(series).then(function(){ return null; }); });

@@ -4787,6 +4787,7 @@ function receiveFoyerHandoff(){
     if (!h || !h.dataUrl) return false;
     var m = h.meta || {};
     console.log('[discovery] photograph from the foyer (' + (m.bytes || '?') + ' bytes, subject ' + (m.subject || 'none') + ')');
+    if (m.reanalyze) return acceptPhoto(h.dataUrl);
     return LitenSubjectGate.review(m,h.dataUrl,'pets').then(function(ok){
       if(!ok)return false;
       return acceptPhoto(h.dataUrl,Object.assign({},m.analysis||{},{routing:m.routing,skipRedirect:LitenSubjectGate.skipRedirect}));
@@ -10507,7 +10508,7 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
 <script src="/simplified/world-assets.next.js"></script>
 <script src="/simplified/photo-ui.next.js"></script>
 <script src="/simplified/discovery.next.js"></script>
-<script src="/simplified/native-gallery.next.js"></script>
+<script src="/simplified/native-gallery.next.js"></script><script src="/simplified/mobile.next.js" defer></script>
 <i id="liten-ready" hidden></i>
 </body>
 </html>

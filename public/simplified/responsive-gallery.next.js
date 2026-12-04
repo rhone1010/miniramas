@@ -9,6 +9,13 @@ let shapeStage=false;
 window.LitenResponsiveGallery=function(){
  if(!parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--masthead-h')))return;
  const inShape=document.body.classList.contains('is-format')||document.body.classList.contains('groups-shapes');
+ if(innerWidth<1024){
+   for(const el of [...originals.keys()])restore(el);shapeStage=false;
+   const gallery=document.querySelector('#aspectView .aspect-gallery'),craft=document.querySelector('#discoveryRail #btnCraft');
+   if(inShape&&!groups&&gallery&&craft){gallery.querySelector('#btnCraft')?.remove();gallery.append(craft);}
+   if(!inShape)document.querySelector('#aspectView .aspect-gallery>#btnCraft')?.remove();
+   return;
+ }
  if(shapeStage&&!inShape)for(const el of [...originals.keys()])restore(el);
  shapeStage=inShape;
  if(inShape){

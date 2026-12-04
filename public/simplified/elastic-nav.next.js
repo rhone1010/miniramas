@@ -66,6 +66,8 @@
       const link = document.createElement('a'); link.className = 'elastic-nav__link';
       link.innerHTML = '<svg class="elastic-nav__icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[index] + '</svg><span class="elastic-nav__label"></span>';
       link.querySelector('.elastic-nav__label').textContent = label;
+      link.setAttribute('aria-label', label);
+      const number = document.createElement('span'); number.className = 'elastic-nav__num'; number.setAttribute('aria-hidden', 'true'); number.textContent = index || ''; link.append(number);
       if (index === step) { link.href = href || location.href; link.setAttribute('aria-current', 'step'); }
       else if (href) link.href = href;
       else { link.setAttribute('role', 'link'); link.setAttribute('aria-disabled', 'true'); link.tabIndex = -1; }
@@ -97,7 +99,7 @@
 
   function setActive(index) {
     current = index;
-    parts.items.forEach((item, i) => item.classList.toggle('is-active', i === index));
+    parts.items.forEach((item, i) => { item.classList.toggle('is-active', i === index); item.dataset.rank = i === 0 ? 'home' : i === index || i === index - 1 ? 'named' : 'number'; });
   }
 
   // Final geometry measured from an invisible clone of the destination layout.
@@ -178,11 +180,10 @@
   }
 
   function watchShape() {
-    const wide = matchMedia('(min-width:1024px)');
     const title = parts.nav.querySelector('.elastic-nav__title');
     let on = false;
     const sync = () => {
-      const next = wide.matches && (document.body.classList.contains('is-format') || document.body.classList.contains('groups-shapes'));
+      const next = document.body.classList.contains('is-format') || document.body.classList.contains('groups-shapes');
       if (next === on) return;
       on = next;
       document.body.classList.toggle('liten-shape', on);
@@ -196,7 +197,6 @@
       dispatchEvent(new Event('resize'));
     };
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    wide.addEventListener('change', sync);
     document.addEventListener('click', event => {
       if (on && event.target.closest('#btnCraft, .groups-forward')) { const next = read(); next.journey = Date.now(); write(next); }
     }, true);

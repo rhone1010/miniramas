@@ -1170,6 +1170,15 @@ function initializeLayoutReview(){
  paymentState=layoutName;view='payment';
 }
 // Keep the source object URL valid for browser Back/forward cache restoration.
+/* Why the Print Shop did not open, in the customer's words. A refused artwork is not a loading fault, so reloading is not offered for it. */
+function openFailure(e:unknown,owned:string|null){
+ const code=String((e as {code?:string;message?:string}|null)?.code||(e as {code?:string;message?:string}|null)?.message||'');
+ const refused=!!owned&&/artwork_not_found|artwork_not_compatible/.test(code);
+ if(!owned){error('This page could not load. Please reload to try again.');return}
+ const text=refused?'This artwork cannot be ordered as a print yet. Choose another artwork, or contact Concierge about this one.':/rate_limited/.test(code)?'Please wait a few minutes, then try Order Print again.':/age_restricted|unsupported_subject/.test(code)?'This artwork cannot be used for a print order.':'The Print Shop could not open. Please try again.';
+ $('screen').innerHTML='<section class="open-failure"><p role="alert">'+text+'</p><a class="primary" href="/collection-simplified.next.html?from=portraits">Return to My Collection</a>'+(refused?'<a class="secondary" href="/help.next.html#concierge">Contact Concierge</a>':'<button type="button" class="secondary" data-retry-open>Try Again</button>')+'</section>';
+ $('screen').querySelector<HTMLElement>('[data-retry-open]')?.addEventListener('click',()=>location.reload());
+}
 async function start(){try{
  if(live){catalogWarmup=catalogInputs();void catalogWarmup.catch(()=>{});}
  const ownedArtwork=serverMode?params.get('ownedArtwork'):null;
@@ -1190,7 +1199,7 @@ async function start(){try{
   if(await restorePhotoDraft())return;
   view='payment';await retryRestoration();
  }
- }catch{document.body.classList.remove('gift-restoring');$('screen').replaceChildren();$('screen').removeAttribute('aria-busy');error('This page could not load. Please reload to try again.')}}
+ }catch(e){document.body.classList.remove('gift-restoring');$('screen').replaceChildren();$('screen').removeAttribute('aria-busy');openFailure(e,params.get('ownedArtwork'))}}
 
 let batchIntent:{idempotencyKey:string;effectIds:string[]}|null=null;
 let catalogWarmup:ReturnType<typeof catalogInputs>|null=null;

@@ -121,3 +121,23 @@ body.liten-step-5 .elastic-nav__title{display:none}
  html body.native-gallery.liten-shape.groups-shapes #groupsShapes .aspect-gallery .aspect-row .aspect-opt .aspect-opt__say{font-size:14px!important;line-height:1.25!important;min-height:2.5em!important;margin:0!important}
 }
 @media(min-width:1024px){html body.native-gallery.liten-shape #groupsShapes .aspect-gallery>.revision-shape-header:not(#liten-a){display:none!important}}
+/* 4 Dec: one compact breadcrumb below 1024px. Home is an icon; the current and preceding steps are named; the rest are numbers. */
+.elastic-nav__num{display:none}
+@media(max-width:1023px){
+ .elastic-nav__steps{gap:6px;padding:6px 12px;overflow:hidden}
+ :root{--nav-band-h:56px;--nav-lozenge-h:44px;--nav-title-h:48px}
+ .elastic-nav__item{flex:0 0 36px!important;min-width:0!important}
+ .elastic-nav__item[data-rank=home]{flex-basis:44px!important}
+ .elastic-nav__item[data-rank=named]{flex:1 1 auto!important}
+ .elastic-nav__link{width:100%;height:44px;min-width:0;padding:0 4px;gap:0;white-space:nowrap}
+ .elastic-nav__item .elastic-nav__label{position:static;width:auto;height:auto;margin:0;overflow:hidden;clip:auto;text-overflow:ellipsis}
+ .elastic-nav__item:is([data-rank=home],[data-rank=number]) .elastic-nav__label{display:none}
+ .elastic-nav__item[data-rank=number] .elastic-nav__num{display:block}
+ .elastic-nav__item .elastic-nav__icon{display:none!important}
+ .elastic-nav__item[data-rank=home] .elastic-nav__icon{display:block!important;width:20px;height:20px;color:#F0EBE1}
+ .elastic-nav__item[data-rank=home].is-active .elastic-nav__icon{color:#591F28}
+ .elastic-nav__title{background:#541c23;text-shadow:none;font-size:26px}
+ body.liten-elastic-nav.liten-shape{--nav-title-h:48px}
+ body.liten-shape .elastic-nav__sub{display:none}
+}
+@media(max-width:359px){:root{--nav-label:14px}.elastic-nav__item[data-rank=number]{flex-basis:30px!important}.elastic-nav__item[data-rank=home]{flex-basis:36px!important}.elastic-nav__steps{gap:4px;padding:6px 8px}}

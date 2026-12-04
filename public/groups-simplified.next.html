@@ -12,7 +12,7 @@
 <html lang="en">
 <head>
 <script src="/simplified/boot.next.js"></script>
-<script src="/foyer-handoff.handoff.next.js" data-series="groups"></script><script>
+<script src="/foyer-handoff.handoff.next.js" data-series="groups"></script><link rel="stylesheet" href="/upload-routing.css"><script src="/upload-routing.deep-review.next.js"></script><script>
 /* THE RECEIPT PRIMER · runs before anything else on the page.
    Coming back from Stripe, the receipt used to wait for 400KB of markup to
    parse and every script to boot before it so much as asked the server what
@@ -7455,6 +7455,7 @@ window.EFFECT_PREVIEWS = {
       return;
     }
     sourceError='';sourcePending=true;
+    if(window.LitenSubjectGate)LitenSubjectGate.reset();
     if(SRC.dataUrl && SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft'))acceptedSource=Object.assign({},SRC);
     var sourceRequest=++SRC.seq;
     readAll(list, function(urls){
@@ -7688,6 +7689,7 @@ window.EFFECT_PREVIEWS = {
   /* ---- /groups/analyze ------------------------------------------------
      b2 6585. The run token survives: replace the photograph mid-flight and
      the stale response is discarded rather than speaking over the new one. */
+  var SERIES_DECLINED = 'Choose another photograph, or take a new one.';
   function runAnalyze(){
     var seq = SRC.seq = SRC.seq + 1;
     if (!SRC.t0) SRC.t0 = Date.now();
@@ -7701,7 +7703,21 @@ window.EFFECT_PREVIEWS = {
          A 4xx or 5xx is - the studio never looked. */
       return res.json().then(function(d){ return { st: res.status, d: d || {} }; });
     }).then(function(r){
-      if (seq !== SRC.seq) return;
+      /* The wrong-Series note, as in Portraits and Pets. The age decision and a failed examination are answered below, first. */
+      var d = r.d, gate = window.LitenSubjectGate;
+      if (seq !== SRC.seq) return null;
+      if (!gate || !d.routing || d.code === 'age_restricted' || (r.st >= 400 && d.nothing_to_craft !== true)) return r;
+      var print = photoPrint(SRC.dataUrl);
+      try { if (sessionStorage.getItem('liten.groups.stay') === print){ d.routingAccepted = 'groups'; d.skipRedirect = true; } } catch (e){}
+      return gate.review(d, SRC.dataUrl, 'groups').then(function(ok){
+        if (seq !== SRC.seq) return null;
+        if (!ok){ gate.reset(); restoreAcceptedSource(SERIES_DECLINED); return null; }
+        SRC.skipRedirect = gate.skipRedirect;
+        if (gate.skipRedirect){ try { sessionStorage.setItem('liten.groups.stay', print); } catch (e){} }
+        return r;
+      });
+    }).then(function(r){
+      if (!r || seq !== SRC.seq) return;
       var data = r.d;
       /* OPEN DOORS · CUI 42 · open doors glass · 2026-08-25. Unsigned, the analyze routes
          answer 401 { ok:false, reason:'not_signed_in' } - the moment of
@@ -13780,9 +13796,9 @@ function chooseAspect(id){
       continueGallery:function(){showAspect();},
       uploadInput:function(){return srcFile;},
       uploadFiles:function(files){onSourceFiles(files);},
-      photoReady:function(){return !sourcePending && !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
+      photoReady:function(){return !sourcePending && !(window.LitenSubjectGate&&(LitenSubjectGate.pending||LitenSubjectGate.blocked)) && !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
       uploadFailed:function(){return !!sourceError;},
-      retryable:function(){return sourceError !== NO_FACE_MESSAGE;},
+      retryable:function(){return sourceError !== NO_FACE_MESSAGE && sourceError !== SERIES_DECLINED;},
       uploadFeedback:function(){if(sourceError)return sourceError;if(!curSay||!SRC.analyze)return '';var copy=curSay.cloneNode(true);copy.querySelectorAll('.sign').forEach(function(el){el.remove();});return copy.textContent;},
       renderShape:function(){renderAspects();},
       craft:function(){
@@ -14951,7 +14967,7 @@ LCFeedback.mount({ trigger: '#mhScarab', endpoint: '/api/v1/feedback', context: 
 <script src="/simplified/world-assets.next.js"></script>
 <script src="/simplified/photo-ui.next.js"></script>
 <script src="/simplified/discovery.next.js"></script>
-<script src="/simplified/native-gallery.next.js"></script>
+<script src="/simplified/native-gallery.next.js"></script><script src="/simplified/mobile.next.js" defer></script>
 <i id="liten-ready" hidden></i>
 </body>
 </html>

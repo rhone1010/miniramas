@@ -675,3 +675,22 @@ body.gift-receipt #left .order-help{display:flex;flex-direction:column}
  body:has(#screen[data-view=checkout]) #right .summary-item{grid-template-columns:96px minmax(0,1fr);gap:14px}
 }
 @media(min-width:1001px){body.gift-pivot #workspace #left .stage-navigation{align-self:stretch;width:100%;box-sizing:border-box}}
+.open-failure{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:420px;margin:48px auto;padding:0 20px;text-align:center}.open-failure p{margin:0 0 6px;font-size:18px;line-height:1.45}.open-failure :is(a,button){box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin:0;border:1px solid #3f4b3a;border-radius:6px;font:600 19px/1.2 Cormorant,Georgia,serif;text-decoration:none}.open-failure a.primary{background:#3f4b3a;color:#f4efe5}.open-failure .secondary{background:transparent;color:#3f4b3a}
+/* 4 Dec, phone and tablet: one progress strip on the completed order, cart rows that read left to right, and one button style. */
+@media(max-width:1000px){
+ html body:has(#screen .order) #mobile-progress{display:none!important}
+ html body #workspace #screen .cart-line{display:grid!important;grid-template-columns:104px minmax(0,1fr)!important;gap:14px;align-items:center;text-align:left!important}
+ html body #workspace #screen .cart-line>.cart-thumbnail{grid-column:1;grid-row:1;width:104px!important;margin:0!important}
+ html body #workspace #screen .cart-line .cart-thumbnail img{width:104px!important;height:104px!important;object-fit:contain}
+ html body #workspace #screen .cart-line>.cart-details{grid-column:2;grid-row:1;min-width:0;width:auto!important;margin:0!important;justify-self:start;text-align:left!important}
+ html body #workspace #screen .cart-line .cart-details :is(h3,p,span,small){text-align:left!important;margin-left:0!important}
+ html body #workspace .stage-navigation{display:flex!important;flex-direction:row;gap:8px;width:100%}
+ html body #workspace .stage-navigation>button{flex:1 1 0;box-sizing:border-box;width:auto!important;max-width:none!important;min-height:46px;margin:0!important}
+ html body #workspace #screen #add-another{display:flex;justify-content:center;width:100%;min-height:48px;font:600 19px/1.2 Cormorant,Georgia,serif}
+ html body #workspace #screen .cart-line>.cart-details{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:2px}
+ html body #workspace #screen .cart-line .cart-details>*{align-self:flex-start!important;margin:0!important}
+ html body #workspace #left>#back,html body #workspace #left>.actions,html body #workspace #left>.actions>button{box-sizing:border-box;width:100%!important;max-width:none!important}
+ html body #workspace #left>#back,html body #workspace #left>.actions>button{min-height:46px;margin:8px 0 0!important;justify-content:center}
+ html body #workspace #left>.actions{display:flex;flex-direction:column;margin:0}
+}
+@media(max-width:1000px){html body #workspace #screen[data-view="cart"] .cart-line .cart-details h3{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:flex-start!important;flex-wrap:nowrap!important;gap:2px!important}html body #workspace #screen[data-view="cart"] .cart-line .cart-details h3 .cart-effect{order:2;font-size:17px}}

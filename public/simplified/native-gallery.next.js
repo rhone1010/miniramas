@@ -49,6 +49,7 @@
   },onExit:()=>{pendingEffect=null;},focusGallery:()=>{}});
   const allowed = new Set(bridge.registry.effects.filter(effect=>mapping[effect.id]===world).map(effect=>effect.id));
   const categories = new Set(bridge.registry.effects.filter(effect=>allowed.has(effect.id)).map(effect=>effect.category));
+  window.LitenGallery={categories,categoryName:id=>{const silo=bridge.registry.silos.find(item=>item.id===id);return silo?.label||silo?.name||'';}};
   const controls=document.createElement('div');controls.className='native-selection-controls';
   const selectedImage=document.createElement('img');selectedImage.className='native-selected-effect';selectedImage.hidden=true;controls.append(selectedImage);
   const selectionCard=document.createElement('section');selectionCard.className='native-selection-card';
@@ -56,7 +57,11 @@
   const selectionPhotos=document.createElement('div');selectionPhotos.className='native-selection-photos';
   const sourceImage=document.createElement('img');sourceImage.className='native-selected-source';sourceImage.alt='Your Photo';sourceImage.hidden=true;sourceImage.tabIndex=0;sourceImage.setAttribute('role','button');sourceImage.setAttribute('aria-label','Change Photo');sourceImage.onclick=()=>photos.openUpload();sourceImage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sourceImage.click();}};
   const selectionName=document.createElement('p');selectionName.className='native-selected-name';
-  selectionPhotos.append(sourceImage,selectedImage);selectionCard.append(selectionTitle,selectionPhotos,selectionName);controls.append(selectionCard);
+  /* Phone and tablet: this bar is the one place for the photograph and the chosen effect, so it names its empty places too. */
+  const extra=(tag,name,text)=>{const el=document.createElement(tag);el.className=name;el.textContent=text;if(tag==='button')el.type='button';return el;};
+  const sourceEmpty=extra('button','native-source-empty','Add photo'),effectEmpty=extra('span','native-effect-empty','Effect'),selectedLabel=extra('span','native-selected-label','Selected effect'),sourceChange=extra('button','native-source-change','Add photo');
+  sourceEmpty.onclick=sourceChange.onclick=()=>photos.openUpload({modal:true});
+  selectionPhotos.append(sourceEmpty,sourceImage,selectedImage,effectEmpty);selectionCard.append(selectionTitle,selectionPhotos,selectedLabel,selectionName,sourceChange);controls.append(selectionCard);
   let selectedCategory=!groups&&bridge.registry.silos.some(item=>item.id===parameters.get('silo'))?parameters.get('silo'):null;
   const originalCards=groups?[]:[...document.querySelectorAll('#stageScroll .card[data-base-id]')];
   const cardSelector=groups?'#effectFloor [data-effect-id]':'#stageScroll .card[data-base-id]';
@@ -152,10 +157,12 @@
     const firstRoom=rail.querySelector('[data-curator-room]:not([hidden]),[data-silo-id]:not([hidden])');
     if(firstRoom&&!rail.querySelector('.native-effects-list-title')){const h=document.createElement('h3');h.className='native-effects-list-title';h.textContent='Effects List';(firstRoom.parentElement===rail?firstRoom:firstRoom.parentElement).before(h);}
     const selectionHeading=matchMedia('(min-width:1025px)').matches?'Current Selection:':'Current Selection';if(selectionTitle.textContent!==selectionHeading)selectionTitle.textContent=selectionHeading;
-    const selected=bridge.selected().at(-1);selectedImage.hidden=!selected;selectionCard.hidden=!selected;document.body.classList.toggle('native-has-selection',!!selected);
+    const selected=bridge.selected().at(-1);selectedImage.hidden=!selected;selectionCard.hidden=!selected&&!small;effectEmpty.hidden=!!selected;document.body.classList.toggle('native-has-selection',!!selected);
     const sourcePhoto=photos.element.querySelector('.sc-inline-thumbnail');
     const sourceSrc=sourcePhoto?.getAttribute('src');sourceImage.hidden=!sourceSrc;
     if(sourceSrc && sourceImage.getAttribute('src')!==sourceSrc)sourceImage.src=sourceSrc;
+    sourceEmpty.hidden=!!sourceSrc;sourceChange.hidden=!sourceSrc;if(sourceChange.textContent!=='Change photo')sourceChange.textContent='Change photo';
+    if(!selected&&selectionName.textContent!=='Choose below')selectionName.textContent='Choose below';
     if(selected){const src=bridge.preview(selected);if(selectedImage.getAttribute('src')!==src)selectedImage.src=src;selectedImage.alt=bridge.registry.byId(selected)?.label||'';if(selectionName.textContent!==selectedImage.alt)selectionName.textContent=selectedImage.alt;}
     if (button) {
       const actionContainer=small?document.body:container;if(button.parentElement !== actionContainer)actionContainer.append(button);
@@ -192,5 +199,6 @@
   },200);
   const targetEffect=parameters.get('effect');if(targetEffect)requestAnimationFrame(()=>document.querySelector('[data-base-id="'+targetEffect+'"], [data-effect-id="'+targetEffect+'"]')?.scrollIntoView({block:'center',behavior:'instant'}));
   addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();});
+  dispatchEvent(new Event('liten:gallery'));
   document.documentElement.classList.remove('simplified-booting');
 })();

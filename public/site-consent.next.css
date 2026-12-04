@@ -18,3 +18,4 @@
 .mh-series-menu [hidden],.progress[hidden]{display:none!important}
 
 .lc-consent:not([open]){display:none}.lc-consent[open]{display:block;position:fixed;inset:0;height:fit-content;margin:auto}.lc-consent .lc-actions{margin-top:16px}
+@media(max-width:1023px){.lc-footer{display:none!important}}

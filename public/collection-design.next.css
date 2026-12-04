@@ -108,3 +108,19 @@ body.mc-designed .mc-collection-loading{position:relative;grid-column:1/-1;min-h
 /* The stage and the rail are adjacent surfaces: the stage casts nothing over the rail, and a closed side panel casts nothing onto the stage. */
 @media(min-width:1024px){body.mc-designed #mycoll{box-shadow:none!important}}
 body.mc-designed :is(#acct,#helpStage).acct:not(.is-open){box-shadow:none!important}
+/* 4 Dec: the filter closes from its corner and fits a phone. */
+.mc-filter-dialog .mc-design-close{right:14px;top:14px;width:44px;height:44px;border:1px solid #c9a56c;background:#f0ebe2;color:#591f28;font:400 28px/1 Georgia,serif!important}
+.mc-filter-dialog .mc-filter-options{display:flex;gap:8px;flex-wrap:wrap}
+.mc-filter-dialog .mc-filter-options>button{flex:1 1 0;min-width:max-content;min-height:46px}
+@media(max-width:1023px){
+ .mc-filter-dialog{box-sizing:border-box;max-height:calc(100dvh - 24px);padding:30px 20px 20px}
+ .mc-filter-dialog fieldset{padding:12px 0 16px}
+ .mc-filter-dialog .mc-primary{width:100%;min-height:52px}
+ /* the Collection fills the screen: header, artwork card when one is chosen, then the two-column gallery */
+ html body.mc-designed #mycoll#mycoll.is-open{display:flex!important;flex-direction:column;bottom:0!important;height:auto!important;overflow:hidden!important;background:#3f2c22!important}
+ body.mc-designed .mc-design-head{flex:none}
+ body.mc-designed #mycoll>#discoveryRail:not(:has(.mc-artwork-rail)){display:none!important}
+ html body.mc-designed #mycoll#mycoll>#mycollGrid#mycollGrid{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;border-radius:0!important;align-content:start}
+ body.mc-designed.liten-step-5 .mc-design-head{grid-template-columns:44px minmax(0,1fr) 44px;padding:8px 12px}
+ body.mc-designed.liten-step-5 .mc-design-head .mc-mobile-back{visibility:hidden;pointer-events:none}
+}

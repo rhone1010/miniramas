@@ -27,6 +27,8 @@
       if(!paths[target] || !window.LitenHandoff)return;
       var info=Object.assign({},current.info,{routing:current.info.routing,routingAccepted:null,skipRedirect:false});
       var destination=paths[target]+'?foyerFrom='+current.series;
+      var worlds=window.LitenWorldAssets&&window.LitenWorldAssets.series[target];
+      if(worlds){var held=new URLSearchParams(location.search).get('world'),has=Object.values(worlds.assignments).indexOf(held)>-1;destination+='&gallery=1&world='+encodeURIComponent(has?held:'toys');}
       transferring=true;
       LitenHandoff.put(current.photo,info).then(function(){window.location.assign(destination);}).catch(function(e){
         transferring=false;console.warn('[foyer] routing handoff not written',e);

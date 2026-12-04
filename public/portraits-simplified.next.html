@@ -3741,7 +3741,7 @@ window.CONCIERGE_SEEDS = [
      Loaded BEFORE the inline script so SILOS can be built synchronously.
      Regenerate with: node scripts/emit-effect-registry.js -->
 <script src="/effect-registry.js"></script>
-<script src="/foyer-handoff.js"></script>
+<script src="/foyer-handoff.handoff.next.js" data-series="portraits"></script>
 <script>
 /* __REGISTRY_FALLBACK__
    The tag above is the canonical path and wins whenever this page is
@@ -5292,6 +5292,7 @@ function receiveFoyerHandoff(){
     if (!h || !h.dataUrl) return false;
     var m = h.meta || {};
     console.log('[discovery] photograph from the foyer (' + (m.bytes || '?') + ' bytes, subject ' + (m.subject || 'none') + ')');
+    if (m.reanalyze) return acceptPhoto(h.dataUrl);
     return LitenSubjectGate.review(m,h.dataUrl,'portraits').then(function(ok){
       if(!ok)return false;
       return acceptPhoto(h.dataUrl, Object.assign({},m,{age_group:m.ageGroup,skipRedirect:LitenSubjectGate.skipRedirect}));
@@ -10962,7 +10963,7 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
 <script src="/simplified/world-assets.next.js"></script>
 <script src="/simplified/photo-ui.next.js"></script>
 <script src="/simplified/discovery.next.js"></script>
-<script src="/simplified/native-gallery.next.js"></script>
+<script src="/simplified/native-gallery.next.js"></script><script src="/simplified/mobile.next.js" defer></script>
 <i id="liten-ready" hidden></i>
 </body>
 </html>
