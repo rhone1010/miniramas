@@ -7,7 +7,7 @@
   }, true);
   window.fetch=async function(input,options){
     const url=typeof input==='string'?input:input.url;
-    if(!/\/api\/v1\/(portraits|pets|groups)\/analyze(?:\?|$)/.test(url||''))return originalFetch.apply(this,arguments);
+    if(!/\/api\/v1\/(?:(?:portraits|pets|groups)\/analyze|groups\/foyer\/intake)(?:\?|$)/.test(url||''))return originalFetch.apply(this,arguments);
     const start=performance.now();state.failed=false;
     const sample={path:new URL(url,location.href).pathname,preprocessMs:state.started?start-state.started:null,requestBytes:typeof options?.body==='string'?new Blob([options.body]).size:null};
     try{

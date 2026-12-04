@@ -7248,6 +7248,7 @@ window.EFFECT_PREVIEWS = {
      seven effects for a group photograph, so the button that asked for them
      is gone from this page rather than pointed at nothing. */
   var ANALYZE_URL        = '/api/v1/groups/analyze';
+  var GUEST_ANALYZE_URL  = '/api/v1/groups/foyer/intake';   /* signed out: rationed, same examination */
   var GENERATE_URL       = '/api/v1/groups/generate';
   /* MY COLLECTION IS NOT A SERIES. This route is where every piece the
      customer owns lives, whatever room made it, and it sits under the
@@ -7421,8 +7422,6 @@ window.EFFECT_PREVIEWS = {
   var srcFile = document.getElementById('srcFile');
 
   function pickSource(){
-    if (!ME) { saveResume(); sessionStorage.setItem('groups-source-intent','1'); openSignin(); return; }
-    sessionStorage.removeItem('groups-source-intent');
     if (srcFile) srcFile.click();
   }
 
@@ -7692,7 +7691,8 @@ window.EFFECT_PREVIEWS = {
   function runAnalyze(){
     var seq = SRC.seq = SRC.seq + 1;
     if (!SRC.t0) SRC.t0 = Date.now();
-    return fetch(ANALYZE_URL, {
+    var guest = !ME;
+    return fetch(guest ? GUEST_ANALYZE_URL : ANALYZE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source_images_b64: SRC.b64s })
@@ -7719,7 +7719,7 @@ window.EFFECT_PREVIEWS = {
         openAgeGate();
         return;
       }
-      if((r.st>=400 || data.ok===false) && data.nothing_to_craft!==true){restoreAcceptedSource('Photo analysis failed. Please try again.');return;}
+      if((r.st>=400 || data.ok===false) && data.nothing_to_craft!==true){restoreAcceptedSource(guest ? 'That photograph could not be checked just now. Try again in a moment.' : 'Photo analysis failed. Please try again.');return;}
       sourcePending=false;
       console.log('[timing] analyze answered in ' + (Date.now() - SRC.t0) + 'ms');
       SRC.analyze = data;
@@ -10156,7 +10156,7 @@ function verifyPurchasePaid(sessionId, onPaid, triesLeft){
 
     var core;
     try { core = JSON.parse(raw); } catch (e){ clearResume(); return Promise.resolve(false); }
-    if (!core || !core.queue || (!core.queue.length && !core.photoPrint && !img && sessionStorage.getItem('groups-source-intent') !== '1')){ clearResume(); return Promise.resolve(false); }
+    if (!core || !core.queue || (!core.queue.length && !core.photoPrint && !img)){ clearResume(); return Promise.resolve(false); }
     if (Date.now() - (core.at || 0) > 2 * 60 * 60 * 1000){ clearResume(); return Promise.resolve(false); }
 
     var photo = core.v === 2 ? LitenHandoff.getPhoto('active-source') : Promise.resolve(img);
@@ -10378,12 +10378,7 @@ if (signinDone) signinDone.addEventListener('click', closeSignin);
   whoAmI().then(function(u){
     (u ? restoreResume() : Promise.resolve(false))
       .then(function(){ return receiveFoyerHandoff(); })
-      .then(function(){ return recoverActiveSource(); }).then(function(){
-        if(u && sessionStorage.getItem('groups-source-intent') === '1'){
-          if(matchMedia('(max-width:767px)').matches) document.body.classList.add('ux-groups-curator');
-          (hasSource() ? curChange : curSlot).focus();
-        }
-      });
+      .then(function(){ return recoverActiveSource(); });
       var returnUrl = new URL(location.href);
       if (u && returnUrl.searchParams.get('auth_collection') === '1') {
         showCollection();
@@ -13784,7 +13779,7 @@ function chooseAspect(id){
       returnToGallery:function(silo){hideAspect();showGroupsDiscovery();showGroupsSilo(silo);},
       continueGallery:function(){showAspect();},
       uploadInput:function(){return srcFile;},
-      uploadFiles:function(files){if(!ME){pickSource();return;}onSourceFiles(files);},
+      uploadFiles:function(files){onSourceFiles(files);},
       photoReady:function(){return !sourcePending && !!SRC.dataUrl && !!SRC.analyze && SRC.analyze.subject_count>0 && !(SRC.gate && SRC.gate.status==='nothing_to_craft') && !document.getElementById('ageGate')?.classList.contains('is-open');},
       uploadFailed:function(){return !!sourceError;},
       retryable:function(){return sourceError !== NO_FACE_MESSAGE;},
@@ -13807,7 +13802,6 @@ function chooseAspect(id){
       selected:function(){return QUEUE.map(function(q){return q.effectId;});},
       preview:previewFor,
       choosePhoto:pickSource,
-      signedIn:function(){return !!ME;},
       select:function(id){
         var effect=R.byId(id);
         if(!effect || !craftable(effect)) return false;
