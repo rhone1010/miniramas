@@ -7,6 +7,7 @@ import { OFFERED_EFFECTS } from './effects'
 import { computeProgress, type Completion } from './progress'
 import { setsProgress } from './store'
 import { setsView } from './view'
+import { REWARDS, mayRedeem, publicReward, rewardProblems, type Reward } from './rewards'
 
 const known: Record<SetSeries, (id: string) => boolean> = {
   portraits: id => byId(id)?.body === 'live', pets: id => Object.hasOwn(PETS_35, id), groups: id => Object.hasOwn(GROUPS_EFFECTS, id),
@@ -78,6 +79,33 @@ describe('progress rules', () => {
   })
 })
 
+describe('rewards', () => {
+  const sample: Reward = { effectId: 'sample_reward', setId: 'glassmaker', edition: 'portraits', name: 'Sample', art: '/x.jpg', description: 'Test only.' }
+  const earned = computeProgress(done('portraits', 'sea_glass', 'stained_glass', 'mosaic_portrait'))
+  it('announces nothing until the owner supplies it', () => {
+    expect(REWARDS).toEqual([])
+    expect(rewardProblems(REWARDS, new Set())).toEqual([])
+    expect(publicReward('glassmaker', 'portraits', true)).toEqual({ state: 'to_be_announced' })
+    expect(mayRedeem('sample_reward', earned)).toBe(false)
+  })
+  it('shows a supplied reward before it is earned, then available, then redeemed', () => {
+    const used = [{ setId: 'glassmaker', edition: 'portraits' as const }]
+    expect(publicReward('glassmaker', 'portraits', false, [], [sample])).toMatchObject({ state: 'locked', art: '/x.jpg' })
+    expect(publicReward('glassmaker', 'portraits', true, [], [sample]).state).toBe('available')
+    expect(publicReward('glassmaker', 'portraits', true, used, [sample]).state).toBe('redeemed')
+    expect(publicReward('glassmaker', 'portraits', true, [], [sample])).not.toHaveProperty('effectId')
+  })
+  it('allows redemption only for the earned Set, once', () => {
+    expect(mayRedeem('sample_reward', earned, [], [sample])).toBe(true)
+    expect(mayRedeem('sample_reward', computeProgress(done('portraits', 'sea_glass')), [], [sample])).toBe(false)
+    expect(mayRedeem('sample_reward', earned, [{ setId: 'glassmaker', edition: 'portraits' }], [sample])).toBe(false)
+    expect(mayRedeem('sample_reward', earned, [], [{ ...sample, edition: 'pets' }])).toBe(false)
+  })
+  it('names the mistakes in a supplied list', () => {
+    expect(rewardProblems([sample, { ...sample, setId: 'nope' }], new Set(['sample_reward'])).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
 function fakeDb(ledger: boolean) {
   const writes: Array<[string, unknown[]]> = []
   const filters: Array<[string, string, unknown]> = []
@@ -117,5 +145,6 @@ describe('server progress', () => {
     const view = setsView(null)
     expect(view.flatMap(s => s.editions).every(e => e.count === 0 && !e.earned && e.effects.every(x => !x.collected))).toBe(true)
     expect(view.every(s => s.editions.every(e => e.reward.state === 'to_be_announced'))).toBe(true)
+    expect(view[0].editions[0].effects[0].ids).toEqual(['jade'])
   })
 })
