@@ -44,3 +44,15 @@ clauses 7 and 10): damage, defects and missing items to support@prodigi.com with
 packaging. Whether end customers may contact Prodigi directly is not stated, so no Prodigi contact is shown to customers.
 
 Before any Production release: confirm Production's GIFT_NEW_SESSION_FLOW is `generations` (the disclosure describes approval before payment).
+
+## 4 December 2026, mobile and tablet UX completion
+
+Stable address points to miniramas-gmuzlcj3s-litenco.vercel.app (5ecfe73f), same paid-test-mode deploy flags as above (configuration
+not re-inspected in this build). The first attempt failed fetching a Google font at build time; the retry succeeded.
+
+- Below 1024px: `public/simplified/mobile.next.{css,js}`. Desktop layout unchanged.
+- All widths: Groups now loads the shared wrong-Series gate; a "Step Inside" redirect carries the photograph and the receiving Series
+  examines it again; the Collection filter has no Status section; a refused Print Shop entry says so instead of "This page could not load".
+- Preview log 2026-12-04 16:51 UTC: art viewable, `from-collection` answered 404. Consistent with migration 073 not being applied
+  (database ownership rule still requires unlocked_at). Not confirmed against the database. Run `073-preflight-readonly.sql`, then
+  `supabase/migrations/073_print_beta_artwork.sql` only with approval: the database is shared with Production.
