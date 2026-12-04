@@ -28,3 +28,19 @@ Leave out the two FREE_BETA_MODE flags for free-beta mode.
 
 Stable address points to miniramas-a82ebbr35-litenco.vercel.app (c14ba7b3). Checked at build: Stripe test secret and publishable keys,
 Prodigi sandbox, preview environment, FREE_BETA_MODE=false, FOYER_HMAC_SECRET usable, GIFT_NEW_SESSION_FLOW=generations.
+
+## 4 December 2026
+
+Stable address points to miniramas-hb1qfnzfj-litenco.vercel.app (0c1a7220). Checked at build: Stripe test secret and publishable keys,
+Prodigi sandbox, preview environment, FREE_BETA_MODE=false, FOYER_HMAC_SECRET usable, GIFT_NEW_SESSION_FLOW=generations,
+RESEND_API_KEY and SUPPORT_TO_EMAIL present.
+
+Gift order confirmation email: sent from `confirmGiftOrder` through print_order_notifications (migration 042), event `gift-confirmation`.
+Not yet proven on this preview: that 042 is applied and that Resend accepts the message. The first test purchase shows both: the
+completed-order screen says the confirmation was sent only when the service accepted it.
+
+Physical-order support goes through the existing support record. Prodigi's terms (read 2026-12-04, prodigi.com/terms-and-conditions
+clauses 7 and 10): damage, defects and missing items to support@prodigi.com within 14 days of delivery with photographs of product and
+packaging. Whether end customers may contact Prodigi directly is not stated, so no Prodigi contact is shown to customers.
+
+Before any Production release: confirm Production's GIFT_NEW_SESSION_FLOW is `generations` (the disclosure describes approval before payment).
