@@ -1,0 +1,6 @@
+/* Loading and processing feedback: one composition (animation plus status text), centred across the stage,
+   its centre 33% of the available stage height from the top. The stage is the area below the masthead and
+   breadcrumb and above any fixed bottom control; stage-feedback.next.js sets --fb-h for it. */
+.fb-stage{position:relative;box-sizing:border-box;min-height:var(--fb-h,320px)}
+.fb-comp{position:absolute!important;left:50%!important;top:calc(var(--fb-h,320px)*.33)!important;transform:translate(-50%,-50%)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:max-content;max-width:calc(100% - 32px);margin:0!important;padding:0!important;text-align:center;grid-column:1/-1}
+.fb-comp>.mc-mark{position:static!important;transform:none!important;width:64px!important;max-width:none!important;height:64px!important;flex:none}

@@ -25,7 +25,8 @@ function showCollectionSignin(){
 function paintCollectionState(){
  const loading=collectionAuthPending||(!collectionSignedOut&&!collectionLoaded&&!collectionLoadFailed);
  grid.setAttribute('aria-busy',String(loading));
- if(loading){grid.innerHTML='<div class="mc-collection-loading" role="status" aria-label="My Collection">'+MC_MARK_HTML+'</div>';return;}
+ grid.classList.toggle('fb-stage',loading);
+ if(loading){grid.innerHTML='<div class="mc-collection-loading fb-comp" role="status" aria-label="My Collection">'+MC_MARK_HTML+'</div>';return;}
  if(collectionSignedOut){showCollectionSignin();return;}
  if(collectionLoadFailed&&!collectionLoaded){grid.innerHTML='<div class="mycoll__empty"><p>That action could not be completed. Please try again.</p><button class="mc-primary" type="button">Try again</button></div>';grid.querySelector('button').onclick=()=>window.renderCollection();return;}
  return originalCollectionGrid.apply(window,arguments);
