@@ -13,10 +13,13 @@ section.innerHTML = `<p class="sets-promo__eyebrow">The Art of Collecting</p>
 <a class="sets-promo__cta" href="/sets">Discover the Sets</a>`;
 
 function place() {
+  /* Phones and tablets show the Series composition instead of the hero: the invitation follows it, below the first screen. */
+  const series = matchMedia('(max-width:1023px)').matches && document.querySelector('.m-series');
   const hero = document.querySelector('.semicircle-hero');
-  const anchor = hero || document.getElementById('groups-hero');
+  const anchor = series || hero || document.getElementById('groups-hero');
   if (anchor && anchor.nextElementSibling !== section) anchor.after(section);
 }
 place();
 /* The desktop hero is mounted and removed as the window crosses its breakpoint. */
-new MutationObserver(place).observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
+new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
+addEventListener('resize', place);

@@ -96,3 +96,4 @@ body.sets-body>.liten-masthead{flex:none}
 
 /* Phones give the whole screen to the badges; the same links remain in the menu. */
 @media(max-width:767px){body.sets-body>footer,body.sets-body>.liten-footer{display:none!important}}
+.sets-stage.fb-stage{min-height:0}.sets-loading{margin:0;font:400 18px/1.4 'Cormorant Garamond',Georgia,serif;color:#F0EBE1}

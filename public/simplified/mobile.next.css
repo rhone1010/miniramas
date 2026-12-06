@@ -6,7 +6,7 @@
 :root{--m-bar:calc(72px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- Homepage and Choose Your Series ---------- */
-html.m-home,html.m-home body{height:100dvh;overflow:hidden;background:#28211B}
+html.m-home,html.m-home body{background:#28211B}
 html.m-home body>main,html.m-home body .gift-return,html.m-home body>.splash-motion{display:none!important}
 html.m-series-page .series-stage{display:none!important}
 .m-series{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:#28211B}
@@ -72,13 +72,13 @@ html body.native-gallery.m-effects .m-filters>:is(#iconNav,#groupsRoomMap):not(#
 html body.native-gallery.m-effects .m-filters>:is(#iconNav,#groupsRoomMap):not(#liten-a):not(#liten-b)>button:is(.active,.selected,[aria-pressed=true],[aria-current=location],[aria-current=true]){background:#D5B785!important;color:#28211B!important;border-color:#F0D9AE!important}
 
 html body.native-gallery.m-effects :is(#stageScroll,#deck){position:static!important;inset:auto!important;flex:1 1 0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:3px 3px 14px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:none!important}
-html body.native-gallery.m-effects #stageScroll>:not(.silo-block){display:none!important}
+html body.native-gallery.m-effects #stageScroll>:not(.silo-block):not(.sets-rail){display:none!important}
 html body.native-gallery.m-effects :is(#stageScroll .silo-block:not([hidden]),#deck .face--effects){position:static!important;display:block!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important}
 html body.native-gallery.m-effects :is(#stageScroll .effect-grid,#effectFloor){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:auto!important;align-content:start!important;gap:12px!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important}
 html body.native-gallery.m-effects :is(#stageScroll .card[data-base-id],#effectFloor [data-effect-id]):not([hidden]){position:relative;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;margin:0!important;aspect-ratio:.78!important;border:1px solid #BD965E;overflow:hidden}
 html body.native-gallery.m-effects #effectFloor [data-effect-id]:not([hidden]){aspect-ratio:1!important}
 html body.native-gallery.m-effects :is(#stageScroll .card[data-base-id],#effectFloor [data-effect-id])[hidden]{display:none!important}
-html body.native-gallery.m-effects #effectFloor>:not([data-effect-id]){display:none!important}
+html body.native-gallery.m-effects #effectFloor>:not([data-effect-id]):not(.sets-rail){display:none!important}
 html body.native-gallery.m-effects #effectFloor [data-effect-id] .silo-card__image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important;margin:0!important}
 html body.native-gallery.m-effects #effectFloor [data-effect-id] .silo-card__content{position:absolute!important;left:10px!important;right:10px!important;bottom:9px!important;top:auto!important;height:auto!important;margin:0!important;padding:0!important;background:none!important}
 html body.native-gallery.m-effects #effectFloor [data-effect-id] .silo-card__title{color:#F0EBE1!important;text-shadow:0 1px 6px rgba(0,0,0,.85)}

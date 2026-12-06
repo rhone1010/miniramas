@@ -42,6 +42,7 @@ function paint() {
   const shown = entries(view.tab).filter(({ edition }) => matches(edition));
   grid.innerHTML = shown.map(({ set, edition }) => `<li><button type="button" class="set-card is-${edition.status}${edition.earned ? ' is-earned' : ''}" data-set="${set.id}">
     ${badge(set, edition)}<span class="set-card__name">${esc(set.name)}</span><span class="set-card__state">${esc(standing(edition, data.signedIn))}</span></button></li>`).join('');
+  document.querySelector('.sets-loading')?.remove();
   note.textContent = !shown.length ? 'Nothing here yet.' : !data.signedIn ? 'Explore every Set. Sign in to keep your progress.' : !data.progressAvailable ? 'Your progress could not be loaded. Please try again.' : '';
   note.hidden = !note.textContent;
   celebrate();
@@ -106,4 +107,4 @@ $('.sets-stage').addEventListener('scroll', () => { tip.hidden = true; });
 fetch('/api/v1/sets', { credentials: 'same-origin', cache: 'no-store' })
   .then(r => { if (!r.ok) throw Error(); return r.json(); })
   .then(d => { data = d; paint(); const m = location.hash.match(/^#set=([a-z-]+)$/); if (m) open(m[1]); })
-  .catch(() => { note.hidden = false; note.textContent = 'Sets could not be loaded. Please try again.'; });
+  .catch(() => { document.querySelector('.sets-loading')?.remove(); note.hidden = false; note.textContent = 'Sets could not be loaded. Please try again.'; });
