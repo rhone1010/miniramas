@@ -1,63 +1,80 @@
 // lib/sets/rewards.ts
-// Exclusive rewards. The owner supplies them; none exist yet. Nothing here redeems or generates anything.
-import { SETS, type EditionKey } from './catalog'
+// The ten exclusive rewards (owner-approved 2026-12-07): one per Set, complimentary. Each earned achievement grants ONE creation, and the achievement stays earned afterwards.
+// This list reaches the browser, so it has no prompt: prompts live in reward-prompts.ts (server only).
+import { SETS, type EditionKey, type SetSeries } from './catalog'
 import type { EditionProgress } from './progress'
 
 export interface Reward {
-  /** The exclusive effect's id. It must not be an effect offered in the Studio: it is reachable only through its Set. */
+  /** The exclusive effect's id. Not an effect offered in the Studio: reachable only through its Set. */
   effectId: string
   setId: string
-  edition: EditionKey
   name: string
-  /** Shown before the Set is earned, unobscured. */
+  /** 2:3 showcase artwork, shown in every state, unobscured. */
   art: string
   description: string
 }
 
-/** Empty until the owner supplies reward names, artwork and prompts. Prompts belong in the series engines, never here: this list reaches the browser. */
-export const REWARDS: Reward[] = []
+export const REWARDS: Reward[] = [
+  { setId: 'mineralogist', effectId: 'precious_opal', name: 'Precious Opal', art: '/sets/rewards/precious_opal.webp', description: 'Your subject carved from Australian opal, with emerald, blue, violet and fire flashing inside the stone.' },
+  { setId: 'glassmaker', effectId: 'murano_glass', name: 'Murano Glass', art: '/sets/rewards/murano_glass.webp', description: 'A hand-sculpted Venetian glass masterpiece in sapphire, turquoise, amber and ruby, with ribbons of gold and millefiori.' },
+  { setId: 'paper-alchemist', effectId: 'gilded_papercraft', name: 'Gilded Papercraft', art: '/sets/rewards/gilded_papercraft.webp', description: 'A sculpture of folded, cut and layered fine paper, picked out in genuine gold leaf.' },
+  { setId: 'metallurgist', effectId: 'damascus_steel', name: 'Damascus Steel', art: '/sets/rewards/damascus_steel.webp', description: 'Forged from pattern-welded Damascus steel, its flowing layers following every contour of the likeness.' },
+  { setId: 'naturalist', effectId: 'living_sculpture', name: 'Living Sculpture', art: '/sets/rewards/living_sculpture.webp', description: 'A smooth biomorphic sculpture whose hair or fur unfurls into leaves, petals and sea-shell curves.' },
+  { setId: 'illuminator', effectId: 'aurora', name: 'Aurora', art: '/sets/rewards/aurora.webp', description: 'Woven ribbons of aurora light that describe your subject in emerald, sapphire, violet and rose.' },
+  { setId: 'timekeeper', effectId: 'timeless_royalty', name: 'Timeless Royalty', art: '/sets/rewards/timeless_royalty.webp', description: 'An ancestral royal oil portrait, painted as if centuries ago and kept in a castle gallery.' },
+  { setId: 'inventor', effectId: 'the_automaton', name: 'The Automaton', art: '/sets/rewards/the_automaton.webp', description: 'A handcrafted mechanical masterpiece of brass, bronze and steel, with its gears and springs on show.' },
+  { setId: 'master-curator', effectId: 'the_masterpiece', name: 'The Masterpiece', art: '/sets/rewards/the_masterpiece.webp', description: 'A gallery oil painting in confident, visible brushwork and palette-knife impasto.' },
+  { setId: 'triple-crown', effectId: 'imperial_porcelain', name: 'Imperial Porcelain', art: '/sets/rewards/imperial_porcelain.webp', description: 'Luminous white porcelain with hand-painted cobalt ornament and raised 24-karat gold.' },
+]
 
-/** to_be_announced: nothing supplied. locked: supplied, Set not earned. available: earned, not yet used. redeemed: used. */
-export type RewardState = 'to_be_announced' | 'locked' | 'available' | 'redeemed'
-export interface Redemption { setId: string; edition: EditionKey }
+export const REWARD_EFFECT_IDS = new Set(REWARDS.map(r => r.effectId))
 
-export interface PublicReward { state: RewardState; name?: string; art?: string; description?: string }
+/** locked: not earned. available: earned, not used. crafting: the creation is under way. redeemed: used. */
+export type RewardState = 'locked' | 'available' | 'crafting' | 'redeemed'
+export interface Redemption { setId: string; edition: EditionKey; status: 'reserved' | 'redeemed'; portfolioId?: string | null }
 
-export function rewardFor(setId: string, edition: EditionKey, rewards: Reward[] = REWARDS): Reward | undefined {
-  return rewards.find(r => r.setId === setId && r.edition === edition)
+export interface PublicReward { state: RewardState; effectId: string; name: string; art: string; description: string; portfolioId?: string | null }
+
+export function rewardFor(setId: string, rewards: Reward[] = REWARDS): Reward | undefined {
+  return rewards.find(r => r.setId === setId)
 }
+export const rewardByEffect = (effectId: string, rewards: Reward[] = REWARDS) => rewards.find(r => r.effectId === effectId)
 
 export function publicReward(setId: string, edition: EditionKey, earned: boolean, redemptions: Redemption[] = [], rewards: Reward[] = REWARDS): PublicReward {
-  const reward = rewardFor(setId, edition, rewards)
-  if (!reward) return { state: 'to_be_announced' }
-  const used = redemptions.some(r => r.setId === setId && r.edition === edition)
-  return { state: used ? 'redeemed' : earned ? 'available' : 'locked', name: reward.name, art: reward.art, description: reward.description }
+  const reward = rewardFor(setId, rewards)!
+  const used = redemptions.find(r => r.setId === setId && r.edition === edition)
+  const state: RewardState = used ? (used.status === 'redeemed' ? 'redeemed' : 'crafting') : earned ? 'available' : 'locked'
+  return { state, effectId: reward.effectId, name: reward.name, art: reward.art, description: reward.description, ...(used?.portfolioId ? { portfolioId: used.portfolioId } : {}) }
+}
+
+/** The Series a creation may be made in: an edition's own Series, or (Triple Crown) the customer's choice of the three. */
+export function creationSeries(edition: EditionKey, chosen?: string | null): SetSeries | null {
+  if (edition !== 'cross') return edition
+  return chosen === 'portraits' || chosen === 'pets' || chosen === 'groups' ? chosen : null
 }
 
 /**
- * The server-side gate a future redemption action must pass: true only for the supplied reward of a Set this customer has earned and not yet used.
- * `progress` must come from the server's own reading of the customer's finished artwork; nothing from the browser belongs in it.
- * How often a reward may be used is not decided: until it is, one use is assumed and no action calls this.
+ * The server-side gate redemption must pass: true only for the reward of an achievement this customer has earned and not yet used (or reserved).
+ * `progress` must come from the server's own reading of the customer's artwork; nothing from the browser belongs in it.
  */
-export function mayRedeem(effectId: string, progress: EditionProgress[], redemptions: Redemption[] = [], rewards: Reward[] = REWARDS): boolean {
-  const reward = rewards.find(r => r.effectId === effectId)
-  if (!reward) return false
-  const earned = progress.some(p => p.setId === reward.setId && p.edition === reward.edition && p.earned)
-  return earned && !redemptions.some(r => r.setId === reward.setId && r.edition === reward.edition)
+export function mayRedeem(setId: string, edition: EditionKey, progress: EditionProgress[], redemptions: Redemption[] = [], rewards: Reward[] = REWARDS): boolean {
+  if (!rewardFor(setId, rewards)) return false
+  const earned = progress.some(p => p.setId === setId && p.edition === edition && p.earned)
+  return earned && !redemptions.some(r => r.setId === setId && r.edition === edition)
 }
 
-/** Mistakes in a supplied list, in words. Empty means usable. */
+/** Mistakes in the list, in words. Empty means usable. */
 export function rewardProblems(rewards: Reward[], offeredEffectIds: Set<string>): string[] {
   const out: string[] = []
-  const slots = new Set<string>(), ids = new Set<string>()
+  const sets = new Set<string>(), ids = new Set<string>()
   for (const r of rewards) {
-    const slot = `${r.setId}/${r.edition}`
-    if (!SETS.some(s => s.id === r.setId && s.editions.some(e => e.edition === r.edition))) out.push(`${slot}: no such Set edition`)
-    if (slots.has(slot)) out.push(`${slot}: more than one reward`)
+    if (!SETS.some(s => s.id === r.setId)) out.push(`${r.setId}: no such Set`)
+    if (sets.has(r.setId)) out.push(`${r.setId}: more than one reward`)
     if (ids.has(r.effectId)) out.push(`${r.effectId}: used twice`)
     if (offeredEffectIds.has(r.effectId)) out.push(`${r.effectId}: already offered in the Studio, so not exclusive`)
-    if (!r.name.trim() || !r.art.trim() || !r.description.trim()) out.push(`${slot}: name, artwork and description are all required`)
-    slots.add(slot); ids.add(r.effectId)
+    if (!r.name.trim() || !r.art.trim() || !r.description.trim()) out.push(`${r.setId}: name, artwork and description are all required`)
+    sets.add(r.setId); ids.add(r.effectId)
   }
+  for (const s of SETS) if (!sets.has(s.id)) out.push(`${s.id}: no reward`)
   return out
 }

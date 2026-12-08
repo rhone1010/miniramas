@@ -1,0 +1,13 @@
+.sets-notice { position: fixed; z-index: 60; right: 24px; bottom: 24px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box; display: flex; gap: 14px; align-items: center; padding: 14px 40px 14px 14px; border-radius: 14px;
+  background: #1a0f0a; border: 1px solid #b99350; color: #f3e6c4; box-shadow: 0 18px 44px rgba(0, 0, 0, .55); animation: sets-notice-in .5s ease-out both; font-family: Arial, Helvetica, sans-serif; }
+.sets-notice__medals { display: flex; flex: none; --lm-w: 84px; } .sets-notice__medals .lm { --lm-w: 84px; margin-right: -26px; } .sets-notice__medals .lm:last-child { margin-right: 0; }
+.sets-notice__text { min-width: 0; } .sets-notice__kicker { margin: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #d9b768; }
+.sets-notice h2 { margin: 2px 0 2px; font: 600 25px/1.1 'Cormorant Garamond', Georgia, serif; } .sets-notice p { margin: 0; font-size: 13px; line-height: 1.4; color: #e5d6b4; }
+.sets-notice__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sets-notice__actions a, .sets-notice__actions button { min-height: 40px; padding: 0 14px; box-sizing: border-box; display: inline-flex; align-items: center; border-radius: 7px; border: 1px solid #b99350; background: transparent; color: #f3e6c4; font: 600 14px Arial, sans-serif; text-decoration: none; cursor: pointer; }
+.sets-notice__actions .is-gold { background: linear-gradient(#e4c476, #b98a35); color: #2a1a08; border-color: #7d5513; }
+.sets-notice__x { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; background: transparent; color: #f3e6c4; font-size: 24px; cursor: pointer; }
+.sets-notice a:focus-visible, .sets-notice button:focus-visible { outline: 2px solid #f1d58e; outline-offset: 2px; }
+@keyframes sets-notice-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1023px) { .sets-notice { left: 12px; right: 12px; bottom: 12px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .sets-notice { animation: none; } }

@@ -6,7 +6,7 @@ export function beautyPhoto(product,option){
  let name=prefix;
  if(!['mug','card'].includes(product.id)){
   const orientation=!option||option.imageWidthIn===option.imageHeightIn?'square':option.imageWidthIn>option.imageHeightIn?'landscape':'portrait';
-  name+='_'+(prefix==='wrapped_canvas'&&orientation==='square'?'sqaure':orientation);
+  name+='_'+(prefix==='wrapped_canvas'&&orientation==='square'?'square':orientation);
  }
  return '/gift-wizard/beauty-scenes/'+name+'/product_beauty_'+name+'.jpeg';
 }

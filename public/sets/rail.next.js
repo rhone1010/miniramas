@@ -1,10 +1,11 @@
 /* My Sets in the contextual rail (Worlds, Effects, My Collection), and collector seals on effect cards already collected.
    Presentation only: progress comes from GET /api/v1/sets. The module gives way to every existing control: it shrinks to its heading, then hides.
    Never on Series, Shape or Print Shop. */
-import { medallion, seal } from './medallion.next.js';
-import { remaining, rewardLine, escapeText as esc } from './words.next.js';
+import { medal, seal } from './medal.next.js';
+import { remaining, rewardLine, escapeText as esc, loadSets } from './words.next.js';
+import './celebrate.next.js';
 
-const SHOWN = 5, FULL = 96, COMPACT = 38;
+const SHOWN = 5, FULL = 124, COMPACT = 38;
 const desktop = matchMedia('(min-width:1024px)');
 const collectionPage = /collection/.test(location.pathname);
 
@@ -27,7 +28,7 @@ function build() {
   const series = currentSeries();
   module = document.createElement('section'); module.className = 'sets-rail'; module.setAttribute('aria-label', 'My Sets');
   module.innerHTML = `<header><h3>My Sets</h3><a href="/sets?from=${series}">View All</a></header><ul>${relevant(data, series).slice(0, SHOWN).map(({ set, e }) =>
-    `<li><a href="/sets?from=${e.edition}#set=${set.id}" data-set="${set.id}" data-edition="${e.edition}" aria-label="${esc(`${set.name}, ${e.series}: ${e.earned ? 'earned' : `${e.count} of ${e.required}`}`)}">${medallion({ id: set.id, enamel: set.enamel, count: e.count, required: e.required, earned: e.earned, series: e.series, state: e.status === 'ready' ? 'open' : 'quiet', size: 'mini' })}</a></li>`).join('')}</ul>`;
+    `<li><a href="/sets?from=${e.edition}#set=${set.id}" data-set="${set.id}" data-edition="${e.edition}" aria-label="${esc(`${set.name}, ${e.series}: ${e.earned ? 'earned' : `${e.count} of ${e.required}`}`)}">${medal({ id: set.id, name: set.name, count: e.count, required: e.required, earned: e.earned, series: e.series, edition: e.edition, size: 'xs' })}</a></li>`).join('')}</ul>`;
   tip = document.createElement('div'); tip.className = 'sets-rail-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.append(tip);
   const show = link => {
     if (!desktop.matches) return;
@@ -126,7 +127,6 @@ function paint() {
 }
 
 const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = '/sets/rail.next.css'; document.head.append(style);
-fetch('/api/v1/sets', { credentials: 'same-origin', cache: 'no-store' })
-  .then(r => { if (!r.ok) throw Error(); return r.json(); })
+loadSets()
   .then(d => { data = d; build(); paint(); setInterval(paint, 400); addEventListener('resize', paint); document.addEventListener('click', () => setTimeout(paint, 60)); })
   .catch(() => {});     /* the Studio works the same without the module */

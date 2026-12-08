@@ -27,7 +27,7 @@ test('Start a Gift uses the existing explicit new-gift action and navigation has
  const links=[...dom.window.document.querySelectorAll<HTMLAnchorElement>('.gift-navigation a')];assert.equal(links.length,6);assert.equal(links[0].getAttribute('href'),'/gift-wizard.next.html?newGift=1');assert.equal(dom.window.document.querySelector('.gift-start-button')!.getAttribute('href'),links[0].getAttribute('href'));assert.equal(links[2].getAttribute('href'),'/help.html#questions');assert.equal(links[4].getAttribute('href'),'/information.next.html?page=shipping');assert(html.includes('Their Favorite People. Their New Favorite Gift.'));
 });
 test('eight existing product-family photographs exist; rail creates informational figures, not controls',()=>{
- const mapping={fine_art:'fine_art_print_square',premium:'fine_art_print_square',framed:'framed_print_square',matted:'matted_frame_square',canvas:'wrapped_canvas_sqaure',framed_canvas:'framed_canvas_square',mug:'mug',card:'greeting_card'};
+ const mapping={fine_art:'fine_art_print_square',premium:'fine_art_print_square',framed:'framed_print_square',matted:'matted_frame_square',canvas:'wrapped_canvas_square',framed_canvas:'framed_canvas_square',mug:'mug',card:'greeting_card'};
  assert.equal(products.length,8);for(const p of products){const n=mapping[p.id as keyof typeof mapping];assert(fs.existsSync('public/gift-wizard/beauty-scenes/'+n+'/product_beauty_'+n+'.jpeg'))}assert(source.includes("document.createElement('figure')"));
 });
 test('approved holiday files retain their supplied SHA-256 hashes',()=>{

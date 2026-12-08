@@ -1,0 +1,46 @@
+:root{--rw-oxblood:#591f28;--rw-vellum:#f0ebe1;--rw-gold:#bd965e;--rw-serif:'Cormorant Garamond',Georgia,serif}
+html,body.rw-body{margin:0;min-height:100%}
+body.rw-body{background:#4a1a15 url('/simplified/assets/new-approved-oxblood-leather-2.jpg');color:var(--rw-vellum);font-family:Arial,Helvetica,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+.rw{flex:1;display:flex;flex-direction:column;min-height:0}
+.rw-steps{background:var(--rw-vellum);border-bottom:1px solid var(--rw-gold);padding:10px 28px}
+.rw-steps ol{list-style:none;margin:0;padding:0;display:flex;gap:26px;font:600 18px var(--rw-serif);color:#7a6657}
+.rw-steps li::before{content:attr(data-n);margin-right:8px}
+.rw-steps li[aria-current=step]{color:var(--rw-oxblood);text-decoration:underline;text-underline-offset:6px}
+.rw-steps li.is-done{color:var(--rw-oxblood)}
+.rw-stage{flex:1;display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr);gap:clamp(20px,3vw,56px);align-items:center;padding:clamp(18px,3vw,40px) clamp(20px,5vw,90px);position:relative}
+.rw-reward{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.rw-reward img{width:min(100%,calc((100dvh - 330px) * .667),340px);aspect-ratio:2/3;object-fit:cover;border:1px solid #b99350;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.rw-reward strong{font:600 clamp(26px,2.4vw,38px)/1.1 var(--rw-serif)}
+.rw-reward p{margin:0;font-size:14px;color:#e5d6b4;max-width:26em;line-height:1.45}
+.rw-kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#f1d58e}
+.rw-panel{background:rgba(26,12,9,.62);border:1px solid rgba(189,150,94,.5);border-radius:14px;padding:clamp(18px,2.6vw,34px);min-height:320px;display:flex;flex-direction:column;gap:16px;justify-content:center}
+.rw-panel h1{margin:0;font:600 clamp(28px,2.8vw,42px)/1.1 var(--rw-serif);color:#f6e8bf}
+.rw-panel p{margin:0;font-size:16px;line-height:1.5;color:#eadfc6}
+.rw-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:190px;border:2px dashed var(--rw-gold);border-radius:12px;padding:20px;text-align:center;cursor:pointer;background:rgba(0,0,0,.18)}
+.rw-drop input{position:absolute;opacity:0;width:1px;height:1px}
+.rw-drop:focus-within,.rw-drop.is-over{border-style:solid;background:rgba(189,150,94,.14)}
+.rw-btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:8px;border:1px solid var(--rw-gold);background:var(--rw-oxblood);color:var(--rw-vellum);font:600 20px var(--rw-serif);cursor:pointer;text-decoration:none}
+.rw-btn.is-gold{background:linear-gradient(#e4c476,#b98a35);color:#2a1a08;border-color:#7d5513}
+.rw-btn.is-quiet{background:transparent}
+.rw-btn:focus-visible,.rw-drop:focus-within,.rw-shape:focus-visible{outline:3px solid #f1d58e;outline-offset:2px}
+.rw-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rw-photo{display:flex;gap:16px;align-items:center}
+.rw-photo img{height:110px;width:auto;border-radius:8px;border:1px solid var(--rw-gold)}
+.rw-shapes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+.rw-shape{width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px 8px;border-radius:12px;border:1px solid rgba(189,150,94,.45);background:rgba(0,0,0,.2);color:inherit;cursor:pointer;font:600 18px var(--rw-serif)}
+.rw-shape[aria-pressed=true]{border-color:#f1d58e;background:rgba(189,150,94,.22);box-shadow:inset 0 0 0 1px #f1d58e}
+.rw-shape img{width:100%;max-height:150px;object-fit:contain}
+.rw-shape small{font:12px Arial,sans-serif;color:#d9ccb6}
+.rw-note{padding:10px 14px;border-radius:8px;background:rgba(0,0,0,.28);border-left:3px solid var(--rw-gold);font-size:15px}
+.rw-error{border-left-color:#e08a7a}
+.rw-loading{margin:0}
+@media(max-width:1023px){
+ .rw-stage{grid-template-columns:minmax(0,1fr);padding:16px 14px 26px;gap:16px;align-items:start}
+ .rw-reward{display:grid;grid-template-columns:min(30vw,118px) minmax(0,1fr);column-gap:14px;row-gap:4px;text-align:left;align-content:center;justify-items:start}
+ .rw-reward img{grid-column:1;grid-row:1/4;width:100%}
+ .rw-reward>:not(img){grid-column:2}
+ .rw-reward strong{font-size:24px}
+ .rw-reward p{font-size:13px}
+ .rw-steps{padding:8px 14px}.rw-steps ol{gap:16px;font-size:16px}
+ .rw-btn{width:100%}
+}

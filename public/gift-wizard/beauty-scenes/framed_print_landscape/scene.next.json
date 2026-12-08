@@ -35,8 +35,8 @@
   "projection": "photographed-plane",
   "status": "display-only",
   "productionPrintFile": false,
-  "sourceSha256": "7641abb072dd939c7825e5913e514d9caf553bf9d3050065c9621b2a3c4af4bd",
-  "sourceRevision": "Owner-supplied beauty photographs 2026-10-24",
+  "sourceSha256": "d576af777713dac5ad4463d47a48fec2717b700356ec3a7f8c9e5fb0ae496314",
+  "sourceRevision": "Owner-supplied revised beauty photographs 2026-12-07",
   "frameMask": "frame-mask.svg",
   "finishPolicy": "Supplied photographic finish retained. Frame/matte masks provided for backend-supported finish integration."
 }

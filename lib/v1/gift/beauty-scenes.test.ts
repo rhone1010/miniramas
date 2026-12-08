@@ -32,7 +32,7 @@ describe('routing: only a configuration whose orientation and opening match is r
     expect(routed).toEqual(Object.fromEntries([
       ...sq('fine_art', 'beauty-fine_art_print_square'), ...pt('fine_art', 'beauty-fine_art_print_portrait'),
       ...sq('premium', 'beauty-fine_art_print_square'), ...pt('premium', 'beauty-fine_art_print_portrait'),                  // Premium shares the Fine Art photography
-      ...sq('canvas', 'beauty-wrapped_canvas_sqaure'), ...pt('canvas', 'beauty-wrapped_canvas_portrait'),
+      ...sq('canvas', 'beauty-wrapped_canvas_square'), ...pt('canvas', 'beauty-wrapped_canvas_portrait'),
       ...sq('framed', 'beauty-framed_print_square'), ...pt('framed', 'beauty-framed_print_portrait'),                        // frame scenes recolour: the Classic Frame routes in any colour
       ...sq('matted', 'beauty-matted_frame_square'),
       ...sq('framed_canvas', 'beauty-framed_canvas_square'), ['framed_canvas:8x12', 'beauty-framed_canvas_landscape'], ['framed_canvas:12x18', 'beauty-framed_canvas_portrait'], ['framed_canvas:16x24', 'beauty-framed_canvas_portrait'], ['framed_canvas:20x30', 'beauty-framed_canvas_portrait'],

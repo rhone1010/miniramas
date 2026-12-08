@@ -18,7 +18,7 @@ import { frameColorsFor, FRAME_COLOR_DEFAULT } from './frame-colors'
 export type BeautyInputKind = 'generation_picture' | 'mug_full_wrap_view'
 export interface BeautyScene {
   id: string
-  /** Folder under public/gift-wizard/beauty-scenes/ (the manifest id without the 'beauty-' prefix; the wrapped canvas square folder is spelled 'sqaure' there). */
+  /** Folder under public/gift-wizard/beauty-scenes/ (the manifest id without the 'beauty-' prefix; the wrapped canvas square folder is spelled 'square' there). */
   folder: string
   family: CanonicalProduct['family']
   /** Families whose product looks the same in this photograph. */
@@ -49,7 +49,7 @@ export const BEAUTY_SCENES: ReadonlyArray<BeautyScene> = [
   { id: 'beauty-framed_print_square', folder: 'framed_print_square', family: 'framed', orientation: 'square', openingAspect: 1, finish: {}, recolorFrame: RECOLOR, inputKind: 'generation_picture', note: 'classic frame, natural oak; the catalog classic frame is black (it is a Print Shop product)' },
   { id: 'beauty-framed_print_portrait', folder: 'framed_print_portrait', family: 'framed', orientation: 'portrait', openingAspect: 2 / 3, finish: {}, recolorFrame: RECOLOR, inputKind: 'generation_picture', note: 'classic frame, natural oak; the catalog classic frame is black' },
   { id: 'beauty-framed_print_landscape', folder: 'framed_print_landscape', family: 'framed', orientation: 'landscape', openingAspect: 1.5, finish: {}, recolorFrame: RECOLOR, inputKind: 'generation_picture', note: 'classic frame, natural oak; the catalog sells no landscape classic frame' },
-  { id: 'beauty-wrapped_canvas_sqaure', folder: 'wrapped_canvas_sqaure', family: 'canvas', orientation: 'square', openingAspect: 1, finish: {}, inputKind: 'generation_picture', note: 'stretched canvas, picture around the edge (the wrap is not visible from the front)' },
+  { id: 'beauty-wrapped_canvas_square', folder: 'wrapped_canvas_square', family: 'canvas', orientation: 'square', openingAspect: 1, finish: {}, inputKind: 'generation_picture', note: 'stretched canvas, picture around the edge (the wrap is not visible from the front)' },
   { id: 'beauty-wrapped_canvas_portrait', folder: 'wrapped_canvas_portrait', family: 'canvas', orientation: 'portrait', openingAspect: 2 / 3, finish: {}, inputKind: 'generation_picture', note: 'stretched canvas, portrait' },
   { id: 'beauty-wrapped_canvas_landscape', folder: 'wrapped_canvas_landscape', family: 'canvas', orientation: 'landscape', openingAspect: 1.5, finish: {}, inputKind: 'generation_picture', note: 'stretched canvas, landscape; the catalog sells no landscape canvas' },
   { id: 'beauty-greeting_card', folder: 'greeting_card', family: 'card', orientation: 'portrait', openingAspect: 5 / 7, finish: {}, inputKind: 'generation_picture', note: 'upright 5 x 7 card front' },

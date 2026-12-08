@@ -1,0 +1,23 @@
+/* Achievement medals and their live progress pips. The medal scales with its box: every measure inside is a percentage of its width. */
+.lm { --lm-bg: #140c07; position: relative; display: block; width: var(--lm-w, 100%); aspect-ratio: 300 / 490; line-height: 0; container-type: inline-size; }
+.lm > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lm::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 8cqw 6cqw var(--lm-bg); border-radius: 3cqw; }
+.lm--xs { --lm-w: 56px; } .lm--sm { --lm-w: 120px; } .lm--md { --lm-w: 156px; } .lm--lg { --lm-w: 220px; }
+
+.lm__pips { position: absolute; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 3.1%; z-index: 1; }
+.lm__pip { display: block; aspect-ratio: 1; flex: none; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 36% 30%, #5b4126 0, #2c1b0e 58%, #170d06 100%);
+  box-shadow: inset 0 .14cqw .5cqw rgba(0, 0, 0, .9), 0 0 0 .35cqw #6a4a24, 0 .3cqw 0 rgba(255, 224, 160, .16); }
+.lm__pip.is-on { background: radial-gradient(circle at 34% 26%, #fff6cf 0, #f4cf74 24%, #cf9532 60%, #7f5214 100%);
+  box-shadow: 0 0 0 .35cqw #5a3a10, 0 0 1.8cqw rgba(255, 205, 95, .55), inset 0 -.3cqw .7cqw rgba(88, 46, 0, .55), inset 0 .25cqw .4cqw rgba(255, 255, 255, .6); }
+/* The final pip, once lit, carries one restrained illumination. */
+.lm__pip.is-last.is-on { animation: lm-glow 4.2s ease-in-out infinite; }
+.lm__pip.is-lighting { animation: lm-light 1.1s ease-out both; }
+@keyframes lm-glow { 0%, 100% { box-shadow: 0 0 0 .35cqw #5a3a10, 0 0 1.6cqw rgba(255, 205, 95, .45), inset 0 -.3cqw .7cqw rgba(88, 46, 0, .55), inset 0 .25cqw .4cqw rgba(255, 255, 255, .6); }
+  50% { box-shadow: 0 0 0 .35cqw #5a3a10, 0 0 3.6cqw 1cqw rgba(255, 214, 120, .85), inset 0 -.3cqw .7cqw rgba(88, 46, 0, .4), inset 0 .25cqw .4cqw rgba(255, 255, 255, .8); } }
+@keyframes lm-light { 0% { filter: brightness(.5); box-shadow: 0 0 0 .35cqw #5a3a10; } 55% { filter: brightness(1.5); box-shadow: 0 0 5cqw 1.6cqw rgba(255, 220, 130, .95); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .lm__pip.is-last.is-on, .lm__pip.is-lighting { animation: none; } }
+
+.lm__tag { position: absolute; left: 50%; top: 2.4%; transform: translateX(-50%); z-index: 2; padding: .5cqw 3.4cqw; border-radius: 99px; background: rgba(20, 12, 7, .86); border: .4cqw solid #b99350;
+  color: #f3e3b6; font: 700 5.4cqw/1.4 Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.collector-seal { display: block; width: 100%; height: 100%; }

@@ -1,0 +1,28 @@
+/* Reward fan deck. Card size --cw is set by the host (container query units there); everything else follows from it. */
+.fd { --cw: clamp(120px, 15vw, 220px); --step: calc(var(--cw) * .22); --gap: calc(var(--cw) * .2); --rot: 4.2deg; position: relative; width: 100%; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; }
+.fd__stage { position: relative; width: 100%; height: calc(var(--cw) * 1.5 + 54px); margin: 0; padding: 0; list-style: none; touch-action: pan-y; }
+.fd__item { position: absolute; inset: 0; pointer-events: none; }
+.fd__card { --lift: 0px; --sc: 1; position: absolute; left: 50%; top: 50%; width: var(--cw); aspect-ratio: 2 / 3; margin: 0; padding: 0; border: 1px solid #b99350; border-radius: 10px; overflow: hidden; background: #1b120d; cursor: pointer; pointer-events: auto; font: inherit; color: inherit;
+  transform: translate(-50%, -50%) translateX(calc(var(--o) * var(--step) + var(--sg) * var(--gap))) translateY(calc(var(--lift) + var(--ao) * var(--ao) * 1.6px)) rotate(calc(var(--o) * var(--rot))) scale(var(--sc));
+  transform-origin: 50% 120%; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); transition: transform .5s cubic-bezier(.2, .75, .2, 1), box-shadow .3s ease, opacity .35s ease, filter .3s ease; }
+.fd__card img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.fd__title { position: absolute; left: 0; right: 0; bottom: 0; padding: 22% 8% 7%; text-align: center; background: linear-gradient(to top, rgba(12, 7, 4, .86) 0, rgba(12, 7, 4, .55) 55%, transparent 100%);
+  color: #f6e8bf; font: 600 clamp(.82rem, calc(var(--cw) * .085), 1.25rem)/1.15 'Cormorant Garamond', Georgia, serif; letter-spacing: .02em; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.fd__card:hover { --lift: -12px; box-shadow: 0 12px 26px rgba(0, 0, 0, .55); }
+.fd__card[aria-current="true"] { --sc: 1.14; --lift: -14px; box-shadow: 0 0 0 1px rgba(233, 207, 141, .55), 0 18px 38px rgba(0, 0, 0, .65), 0 0 28px rgba(214, 170, 82, .22); }
+.fd__card[aria-current="true"]:hover { --lift: -18px; }
+.fd__card:focus-visible { outline: 2px solid #f1d58e; outline-offset: 3px; }
+.fd__card.is-far { opacity: 0; pointer-events: none; }
+.fd__card:not([aria-current="true"]) { filter: brightness(.82); }
+.fd__card:not([aria-current="true"]):hover { filter: brightness(1); }
+
+.fd__nav { position: absolute; top: 50%; z-index: 300; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; border: 1px solid #b99350; background: rgba(22, 13, 8, .82); color: #f1d58e; font: 400 26px/1 Georgia, serif; cursor: pointer; display: grid; place-items: center; padding: 0; transition: background .2s, opacity .2s; }
+.fd__nav:hover:not(:disabled) { background: rgba(60, 38, 18, .95); }
+.fd__nav:disabled { opacity: .3; cursor: default; }
+.fd__nav:focus-visible { outline: 2px solid #f1d58e; outline-offset: 2px; }
+.fd__nav span { display: block; transform: translateY(-2px); }
+.fd__nav--prev { left: max(4px, calc(50% - var(--cw) * 2.9)); } .fd__nav--next { right: max(4px, calc(50% - var(--cw) * 2.9)); }
+.fd__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+
+@media (max-width: 1023px) { .fd { --cw: clamp(104px, 36vw, 168px); --step: calc(var(--cw) * .3); --gap: calc(var(--cw) * .26); --rot: 5deg; } .fd__nav { width: 36px; height: 36px; margin-top: -18px; } .fd__nav--prev { left: 2px; } .fd__nav--next { right: 2px; } }
+@media (prefers-reduced-motion: reduce) { .fd__card { transition: none; } }

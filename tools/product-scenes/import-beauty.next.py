@@ -19,7 +19,7 @@ SURFACES = {
  'framed_print_square': ('framed',1,[(177,162),(843,162),(843,821),(177,821)]),
  'framed_print_portrait': ('framed',2/3,[(259,122),(764,122),(764,862),(259,862)]),
  'framed_print_landscape': ('framed',1.5,[(122,127),(1079,127),(1079,777),(122,777)]),
- 'wrapped_canvas_sqaure': ('canvas',1,[(157,130),(857,130),(857,815),(157,815)]),
+ 'wrapped_canvas_square': ('canvas',1,[(157,130),(857,130),(857,815),(157,815)]),
  'wrapped_canvas_portrait': ('canvas',2/3,[(482,245),(1565,245),(1565,1803),(482,1803)]),
  'wrapped_canvas_landscape': ('canvas',1.5,[(123,122),(1065,122),(1065,749),(123,749)]),
  'greeting_card': ('card',5/7,[(259,184),(744,183),(744,869),(259,866)]),

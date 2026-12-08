@@ -58,3 +58,11 @@ Collected effects carry a gold seal in the card's upper right corner.
 ## Not built yet
 
 Reward redemption and generation. Recording progress at generation time. Acceptance of the badge artwork and of the proposed eligibility.
+
+## Final Sets implementation (cc/sets-integrated, 2026-12-07)
+
+- **Catalogue**: 27 achievements across Portraits, Pets, Groups and Cross-Series (`lib/sets/catalog.ts`). Men/Women variants of an effect count as one family; reward effects never count toward qualifying progress.
+- **Rewards**: ten exclusive effects (`lib/sets/rewards.ts`). The verbatim master prompts live server-side only in `lib/sets/reward-prompts.ts`; one master prompt per reward, nothing appended.
+- **Redemption**: complimentary, one creation per earned achievement (Triple Crown: one creation in a chosen eligible Series). `reserve_set_reward` reserves on accept, `consumeReward` on successful completion, `releaseReward` on permanent failure. A reward is a one-item `origin='reward'` portfolio rendered by `renderReward`.
+- **Surfaces**: My Sets (`/sets`), reward creation (`/reward`), homepage promotion, rail modules and effect-card seals, achievement celebration. Medals (`medal.next.js`) draw graduated pips live from the manifest anchor; the reward fan deck (`deck.next.js`) is shared by the homepage and My Sets.
+- **Database**: migration 074 creates `set_progress`, `set_awards`, `set_reward_redemptions`, widens `portfolios_origin_purchase_check` and adds `reserve_set_reward`. It is NOT applied. Until it is, the API derives progress from completed artwork (`persisted:false`) and reward creation answers `rewards_unavailable` (503).

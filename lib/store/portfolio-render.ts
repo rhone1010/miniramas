@@ -27,6 +27,10 @@ import { PETS_35 } from '@/lib/v1/pets/pets-catalog-35'
 import { GROUPS_EFFECTS } from '@/lib/v1/groups/groups-effects'
 import { bakeFoyerWatermark } from '@/lib/v1/foyer/foyer-watermark'
 import { assertBetaPortfolioActive } from './beta-portfolio.next'
+import { renderReward } from '@/lib/sets/reward-render'
+import { REWARD_EFFECT_IDS } from '@/lib/sets/rewards'
+import { consumeReward, releaseReward } from '@/lib/sets/redeem'
+import { recordSetsProgress } from '@/lib/sets/store'
 
 /**
  * WHO MAY MOVE AN ITEM. Both callers claim an item ('pending' -> 'rendering', stamping rendering_started_at) before they render it, and the cron poller
@@ -97,7 +101,9 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
     /* Read once, used three times below. The column is the authority --
        nothing here counts items or tests size. */
     assertBetaPortfolioActive(portfolio.origin)
-    const purchased = portfolio.delivery === 'purchased'
+    /* A reward creation (origin 'reward', Sets) is complimentary and born unlocked: it is the customer's to view, download and print. */
+    const isReward = portfolio.origin === 'reward'
+    const purchased = portfolio.delivery === 'purchased' || isReward
     let compositionPurchased = purchased || portfolio.origin === 'beta'
     if (portfolio.composition?.remedy?.original_portfolio_id) {
       const {data:original,error:originalError}=await supabaseAdmin.from('portfolios').select('delivery')
@@ -108,11 +114,15 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
 
     const isPets = portfolio.series === 'pets'
     const isGroups = portfolio.series === 'groups'
-    if (isGroups && !Object.hasOwn(GROUPS_EFFECTS, item.preset)) {
+    if (isReward && !REWARD_EFFECT_IDS.has(item.preset)) {
+      await handleItemFailure(portfolioItemId, portfolio.id, item.attempts, 'unknown_reward_effect', held)
+      return
+    }
+    if (!isReward && isGroups && !Object.hasOwn(GROUPS_EFFECTS, item.preset)) {
       await handleItemFailure(portfolioItemId, portfolio.id, item.attempts, 'unknown_groups_effect', held)
       return
     }
-    if (isPets && !Object.hasOwn(PETS_35, item.preset)) {
+    if (!isReward && isPets && !Object.hasOwn(PETS_35, item.preset)) {
       await handleItemFailure(portfolioItemId, portfolio.id, item.attempts, 'unknown_pets_effect', held)
       return
     }
@@ -123,7 +133,18 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
     let ok = false
     try {
       assertBetaPortfolioActive(portfolio.origin)
-      const res = await fetch(`${appUrl}/api/v1/${isGroups ? 'groups' : isPets ? 'pets' : 'portraits'}/generate`, {
+      if (isReward) {
+        /* The reward's own master prompt, rendered directly: the Studio engines (and their generic instruction blocks) are not involved. */
+        const made = await renderReward({ series: portfolio.series, effectId: item.preset, sourceImageB64: portfolio.source_image, aspect: portfolio.aspect_ratio || '2:3' })
+        if (!made.ok && made.code === 'age_restricted') {
+          await failWholePortfolio(portfolio.id, 'age_restricted')
+          return
+        }
+        genResult = made.ok ? { result: { ok: true, image_b64: made.imageB64 } } : { error: made.error }
+        ok = made.ok
+        if (!ok) throw new Error('reward_render_failed:' + (made as any).error)
+      }
+      const res = isReward ? null as any : await fetch(`${appUrl}/api/v1/${isGroups ? 'groups' : isPets ? 'pets' : 'portraits'}/generate`, {
         method: 'POST',
         /* generate returns clean output only to an authorized caller. This
            is the server's own render of a paid portfolio, so it presents the
@@ -180,13 +201,13 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
           ...(compositionPurchased && portfolio.subject ? { subject: portfolio.subject } : {}),
         }),
       })
-      genResult = await res.json()
+      if (!isReward) genResult = await res.json()
 
-      if (res.status === 403 && genResult?.code === 'age_restricted') {
+      if (!isReward && res.status === 403 && genResult?.code === 'age_restricted') {
         await failWholePortfolio(portfolio.id, 'age_restricted')
         return
       }
-      ok = res.ok && genResult?.result?.ok && !!genResult?.result?.image_b64
+      if (!isReward) ok = res.ok && genResult?.result?.ok && !!genResult?.result?.image_b64
         && genResult?.status !== 'redirected' && genResult?.status !== 'intake_rejected'
     } catch (e: any) {
       console.error(`[portfolios/items/render] fetch to generate failed for ${portfolioItemId}`, e)
@@ -296,6 +317,10 @@ export async function renderOnePortfolioItem(portfolioItemId: string): Promise<v
     }
 
     await maybeFlipReady(portfolio.id)
+    /* The complimentary entitlement is consumed only now, when the artwork has finished. */
+    if (isReward) await consumeReward(supabaseAdmin, portfolio.id)
+    /* Sets progress is recorded when artwork finishes, so it never depends on the customer opening My Sets in time. Reward creations never count. */
+    else await recordSetsProgress(supabaseAdmin, portfolio.user_id)
     if (portfolio.composition?.remedy?.case_id) {
       try {
         const {data:remedy,error:remedyError}=await supabaseAdmin.rpc('refresh_make_it_right_case',{
@@ -328,7 +353,7 @@ async function handleItemFailure(
 
   if (!decision.shouldRetry) {
     const { data } = await writeFailed(portfolioItemId, held, { status: 'failed', attempts: decision.attemptNumber, error: reason })
-    if (touched(data)) await maybeFlipReady(portfolioId)
+    if (touched(data)) { await maybeFlipReady(portfolioId); await releaseReward(supabaseAdmin, portfolioId) }   // a failed creation never consumes a reward
     return
   }
 
@@ -371,6 +396,7 @@ async function failWholePortfolio(portfolioId: string, reason: string): Promise<
     .eq('portfolio_id', portfolioId)
     .in('status', ['pending', 'rendering'])
   await supabaseAdmin.from('portfolios').update({ status: 'failed' }).eq('id', portfolioId)
+  await releaseReward(supabaseAdmin, portfolioId)
   console.error(`[portfolios/items/render] whole portfolio failed: ${portfolioId} reason=${reason}`)
 }
 
