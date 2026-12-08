@@ -5,7 +5,7 @@ import { medal, seal } from './medal.next.js';
 import { remaining, rewardLine, escapeText as esc, loadSets } from './words.next.js';
 import './celebrate.next.js';
 
-const SHOWN = 5, FULL = 124, COMPACT = 38;
+const SHOWN = 4, FULL = 136, COMPACT = 38;
 const desktop = matchMedia('(min-width:1024px)');
 const collectionPage = /collection/.test(location.pathname);
 
@@ -84,7 +84,7 @@ function effects() {
   /* Between the Effects List and Current Selection when both keep their full size; otherwise its heading alone, in the free space under
      Current Selection; otherwise not at all. Nothing else is moved or resized. */
   let fit = 'hidden', at = 0;
-  const room = limit - listEnd - 16;
+  const room = limit - listEnd - 8;
   if (room >= FULL) { fit = 'full'; at = limit - FULL - 8; }
   else if (room >= COMPACT) { fit = 'compact'; at = limit - COMPACT - 8; }
   else if (card && next && next.getBoundingClientRect().top - card.getBoundingClientRect().bottom - 12 >= COMPACT) { fit = 'compact'; at = card.getBoundingClientRect().bottom + 6; }

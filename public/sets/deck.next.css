@@ -3,7 +3,7 @@
 .fd__stage { position: relative; width: 100%; height: calc(var(--cw) * 1.5 + 54px); margin: 0; padding: 0; list-style: none; touch-action: pan-y; }
 .fd__item { position: absolute; inset: 0; pointer-events: none; }
 .fd__card { --lift: 0px; --sc: 1; position: absolute; left: 50%; top: 50%; width: var(--cw); aspect-ratio: 2 / 3; margin: 0; padding: 0; border: 1px solid #b99350; border-radius: 10px; overflow: hidden; background: #1b120d; cursor: pointer; pointer-events: auto; font: inherit; color: inherit;
-  transform: translate(-50%, -50%) translateX(calc(var(--o) * var(--step) + var(--sg) * var(--gap))) translateY(calc(var(--lift) + var(--ao) * var(--ao) * 1.6px)) rotate(calc(var(--o) * var(--rot))) scale(var(--sc));
+  transform: translate(-50%, -50%) translateX(calc(var(--o) * var(--step) + var(--sg) * var(--gap))) translateY(calc(var(--lift) + var(--ao) * var(--ao) * var(--drop, 1.6px))) rotate(calc(var(--o) * var(--rot))) scale(var(--sc));
   transform-origin: 50% 120%; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); transition: transform .5s cubic-bezier(.2, .75, .2, 1), box-shadow .3s ease, opacity .35s ease, filter .3s ease; }
 .fd__card img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .fd__title { position: absolute; left: 0; right: 0; bottom: 0; padding: 22% 8% 7%; text-align: center; background: linear-gradient(to top, rgba(12, 7, 4, .86) 0, rgba(12, 7, 4, .55) 55%, transparent 100%);

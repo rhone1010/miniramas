@@ -11,9 +11,10 @@ const TAG = { portraits: 'Portraits', pets: 'Pets', groups: 'Groups', cross: 'Al
 
 export function ensureStyles() {
   if (document.querySelector('link[data-sets-medal]')) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet'; link.href = '/sets/medal.next.css'; link.dataset.setsMedal = '';
-  document.head.append(link);
+  const add = (href, mark) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = href; if (mark) link.dataset[mark] = ''; document.head.append(link); };
+  if (!document.querySelector('link[href*="family=Inter"]')) add('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+  add('/sets/type.next.css');
+  add('/sets/medal.next.css', 'setsMedal');
 }
 ensureStyles();
 
@@ -28,14 +29,18 @@ const text = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;
 export const medalName = id => id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 /* size: 'xs' rail and strips, 'sm' gallery, 'md' cards, 'lg' detail and celebration. `tag` adds the small Series identifier. */
-export function medal({ id, name, count = 0, required = 1, earned = false, series = '', edition = '', size = 'sm', tag = false, lastOff = false }) {
+/* clear: transparent artwork that carries no name or dark ground of its own (the lighter collection in preparation): no panel is drawn and the name is set live above the pips.
+   selected: the restrained gold illumination at 112%. `art` overrides the image path when a replacement collection is approved. */
+export function medal({ id, name, count = 0, required = 1, earned = false, series = '', edition = '', size = 'sm', tag = false, lastOff = false, clear = false, selected = false, art = '' }) {
   const n = Math.max(1, required), lit = earned ? n : Math.max(0, Math.min(count, n));
   const sizes = pipSizes(n);
   const label = `${name || medalName(id)}${series ? ', ' + series : ''}: ${earned ? 'earned' : `${lit} of ${n} collected`}`;
   const pips = sizes.map((d, i) => `<i class="lm__pip${i < lit && !(lastOff && i === n - 1) ? ' is-on' : ''}${i === n - 1 ? ' is-last' : ''}" style="width:${d}%"></i>`).join('');
-  return `<span class="lm lm--${size}${earned ? ' is-earned' : ''}" role="img" aria-label="${text(label)}">`
-    + `<img src="/sets/medals/${id}.webp" alt="" width="300" height="490" decoding="async"${size === 'lg' ? '' : ' loading="lazy"'}>`
-    + `<span class="lm__pips" style="top:${(ANCHOR_Y[id] ?? .76) * 100}%;width:${AREA}%">${pips}</span>`
+  const y = (ANCHOR_Y[id] ?? .76) * 100;
+  return `<span class="lm lm--${size}${earned ? ' is-earned' : ''}${clear ? ' lm--clear' : ''}${selected ? ' is-selected' : ''}" role="img" aria-label="${text(label)}">`
+    + `<img src="${text(art || `/sets/medals/${id}.webp`)}" alt="" width="300" height="490" decoding="async"${size === 'lg' ? '' : ' loading="lazy"'}>`
+    + (clear ? `<span class="lm__name" style="top:${(y - 6.2).toFixed(2)}%">${text(name || medalName(id))}</span>` : '')
+    + `<span class="lm__pips" style="top:${y}%;width:${AREA}%">${pips}</span>`
     + (tag && edition ? `<span class="lm__tag" data-edition="${text(edition)}">${text(TAG[edition] || series)}</span>` : '')
     + `</span>`;
 }

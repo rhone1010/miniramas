@@ -7,28 +7,35 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/homepage/homepage.next.css">
 <link rel="stylesheet" href="/shared-masthead.next.css">
+<link rel="stylesheet" href="/sets/type.next.css">
 <link rel="stylesheet" href="/sets/sets.next.css">
 <script src="/shared-masthead.next.js" defer></script>
 <script src="/sets/sets.next.js" type="module"></script>
 <link rel="stylesheet" href="/simplified/stage-feedback.next.css"><script src="/simplified/stage-feedback.next.js" defer></script></head>
 <body class="sets-body">
 <header class="liten-masthead"></header>
-<main class="sets-page">
-  <div class="sets-bar">
-    <h1>My Sets</h1>
-    <p class="sets-count" aria-live="polite"></p>
-    <div class="sets-tabs" role="tablist" aria-label="Series"></div>
-    <div class="sets-filters" role="group" aria-label="Show"></div>
-  </div>
-  <p class="sets-note" role="status" hidden></p>
-  <div class="sets-stage fb-stage">
+<main class="sets-shell">
+  <aside class="sets-cat" aria-label="Achievement catalog">
+    <div class="sets-cat__head"><h2>My Sets</h2><p class="sets-count" aria-live="polite"></p></div>
+    <div class="sets-cat__group"><p class="sets-cat__label" id="lbl-series">Series</p><div class="sets-tabs" role="tablist" aria-labelledby="lbl-series"></div></div>
+    <div class="sets-cat__group"><p class="sets-cat__label" id="lbl-status">Status</p><div class="sets-filters" role="group" aria-labelledby="lbl-status"></div></div>
+    <ul class="sets-catalog" aria-label="Achievements"></ul>
+  </aside>
+  <section class="sets-stage fb-stage" aria-label="Rewards">
     <p class="sets-loading fb-comp" role="status">Loading your Sets…</p>
-    <section class="sets-top" aria-label="Achievements"><ul class="sets-grid"></ul></section>
-    <section class="sets-deck-wrap" aria-label="Exclusive rewards"><div class="sets-deck"></div></section>
-  </div>
+    <h1>Discover Your Rewards</h1>
+    <p class="sets-note" role="status" hidden></p>
+    <div class="sets-medals">
+      <button type="button" class="sets-pg sets-pg--prev" aria-label="Previous achievements"><span aria-hidden="true">‹</span></button>
+      <ul class="sets-grid" aria-label="Achievements"></ul>
+      <button type="button" class="sets-pg sets-pg--next" aria-label="More achievements"><span aria-hidden="true">›</span></button>
+      <span class="sets-pageinfo" aria-live="polite"></span>
+    </div>
+    <div class="sets-deck-wrap"><div class="sets-deck"></div></div>
+  </section>
 </main>
 <dialog class="set-detail" aria-labelledby="set-detail-title"></dialog>
 <div class="set-tip" role="tooltip" hidden></div>

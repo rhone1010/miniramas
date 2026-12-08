@@ -19,5 +19,15 @@
 @media (prefers-reduced-motion: reduce) { .lm__pip.is-last.is-on, .lm__pip.is-lighting { animation: none; } }
 
 .lm__tag { position: absolute; left: 50%; top: 2.4%; transform: translateX(-50%); z-index: 2; padding: .5cqw 3.4cqw; border-radius: 99px; background: rgba(20, 12, 7, .86); border: .4cqw solid #b99350;
-  color: #f3e3b6; font: 700 5.4cqw/1.4 Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+  color: #f3e3b6; font: 600 5.4cqw/1.4 var(--sets-sans, 'Inter', Arial, sans-serif); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
 .collector-seal { display: block; width: 100%; height: 100%; }
+
+/* Selection: a restrained gold illumination and 112%, wherever the medal appears. */
+.lm { transition: transform .35s cubic-bezier(.2, .75, .2, 1), filter .3s ease; transform-origin: 50% 55%; }
+.lm.is-selected, .is-selected > .lm { transform: scale(1.12); filter: drop-shadow(0 0 6px rgba(241, 213, 142, .65)) drop-shadow(0 0 18px rgba(214, 170, 82, .35)); z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .lm { transition: none; } }
+
+/* Transparent artwork: no dark panel, name drawn live. */
+.lm--clear { --lm-bg: transparent; }
+.lm--clear::after { display: none; }
+.lm__name { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 86%; text-align: center; z-index: 1; color: #f6e8bf; font: 600 7cqw/1.1 var(--sets-sans, 'Inter', Arial, sans-serif); letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 .2cqw .6cqw rgba(0, 0, 0, .6); }

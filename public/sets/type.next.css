@@ -1,0 +1,13 @@
+/* Sets typography. Cormorant Garamond Semibold for editorial titles and reward names; Inter for everything that informs or acts.
+   Sizes are the 1920px baseline and scale down with the viewport; no surface sets its own font sizes outside these tokens. */
+:root {
+  --sets-serif: 'Cormorant Garamond', Georgia, serif;
+  --sets-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --ty-title: clamp(30px, 2.19vw, 42px);      /* major page titles */
+  --ty-reward: clamp(26px, 1.875vw, 36px);    /* reward names */
+  --ty-section: clamp(17px, 1.04vw, 20px);    /* section headings */
+  --ty-rail: clamp(15px, .84vw, 16px);        /* rail headings */
+  --ty-crumb: clamp(14px, .78vw, 15px);       /* breadcrumbs, buttons, card labels */
+  --ty-desc: clamp(14px, .84vw, 16px);        /* descriptions */
+  --ty-support: clamp(11px, .63vw, 12px);     /* supporting labels */
+}

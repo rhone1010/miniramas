@@ -44,3 +44,17 @@ body.rw-body{background:#4a1a15 url('/simplified/assets/new-approved-oxblood-lea
  .rw-steps{padding:8px 14px}.rw-steps ol{gap:16px;font-size:16px}
  .rw-btn{width:100%}
 }
+
+/* Type system */
+body.rw-body{font-family:var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-steps ol{font:500 var(--ty-crumb,15px) var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-kicker{font:500 var(--ty-support,12px)/1.3 var(--sets-sans,'Inter',system-ui,Arial,sans-serif);letter-spacing:.16em;text-transform:uppercase}
+.rw-reward strong{font:600 var(--ty-reward,36px)/1.1 var(--rw-serif)}
+.rw-reward p,.rw-panel p{font:400 var(--ty-desc,16px)/1.5 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-panel h1{font:600 var(--ty-title,42px)/1.1 var(--rw-serif)}
+.rw-btn{font:500 var(--ty-crumb,15px)/1 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-shape{font:500 var(--ty-crumb,15px) var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-shape small{font:500 var(--ty-support,12px) var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-note{font:400 var(--ty-desc,16px)/1.45 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.rw-drop{font:500 var(--ty-crumb,15px) var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+@media(max-width:1023px){.rw-reward strong{font-size:24px}.rw-reward p{font-size:13px}.rw-steps ol{font-size:14px}}
