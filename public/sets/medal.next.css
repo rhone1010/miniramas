@@ -1,10 +1,13 @@
-/* Achievement medals and their live progress pips. The medal scales with its box: every measure inside is a percentage of its width. */
-.lm { --lm-bg: #140c07; position: relative; display: block; width: var(--lm-w, 100%); aspect-ratio: 300 / 490; line-height: 0; container-type: inline-size; }
-.lm > img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.lm::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 8cqw 6cqw var(--lm-bg); border-radius: 3cqw; }
+/* Achievement medallions: transparent artwork on the interface background, live name and graduated pips beneath. Every measure is a percentage of the medal's width. */
+.lm { position: relative; display: flex; flex-direction: column; align-items: center; width: var(--lm-w, 100%); line-height: 0; container-type: inline-size; color: var(--lm-ink, #f0ebe1); }
+.lm__art { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.lm__art > img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
 .lm--xs { --lm-w: 56px; } .lm--sm { --lm-w: 120px; } .lm--md { --lm-w: 156px; } .lm--lg { --lm-w: 220px; }
 
-.lm__pips { position: absolute; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 3.1%; z-index: 1; }
+.lm__name { display: block; width: 112%; margin-top: 3.4cqw; text-align: center; color: inherit; font: 500 clamp(10px, 8.4cqw, 17px)/1.2 var(--sets-sans, 'Inter', system-ui, Arial, sans-serif); letter-spacing: .005em; white-space: nowrap; text-decoration: none; }
+.lm--xs .lm__name { width: 124%; white-space: normal; min-height: 2.4em; text-wrap: balance; }
+
+.lm__pips { display: flex; align-items: center; justify-content: center; gap: 3.1%; height: var(--ph, 6cqw); margin-top: 2.6cqw; }
 .lm__pip { display: block; aspect-ratio: 1; flex: none; border-radius: 50%; position: relative;
   background: radial-gradient(circle at 36% 30%, #5b4126 0, #2c1b0e 58%, #170d06 100%);
   box-shadow: inset 0 .14cqw .5cqw rgba(0, 0, 0, .9), 0 0 0 .35cqw #6a4a24, 0 .3cqw 0 rgba(255, 224, 160, .16); }
@@ -18,16 +21,13 @@
 @keyframes lm-light { 0% { filter: brightness(.5); box-shadow: 0 0 0 .35cqw #5a3a10; } 55% { filter: brightness(1.5); box-shadow: 0 0 5cqw 1.6cqw rgba(255, 220, 130, .95); } 100% { filter: none; } }
 @media (prefers-reduced-motion: reduce) { .lm__pip.is-last.is-on, .lm__pip.is-lighting { animation: none; } }
 
-.lm__tag { position: absolute; left: 50%; top: 2.4%; transform: translateX(-50%); z-index: 2; padding: .5cqw 3.4cqw; border-radius: 99px; background: rgba(20, 12, 7, .86); border: .4cqw solid #b99350;
-  color: #f3e3b6; font: 600 5.4cqw/1.4 var(--sets-sans, 'Inter', Arial, sans-serif); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.lm__tag { display: block; margin-top: 2.6cqw; color: inherit; opacity: .72; font: 500 5.6cqw/1.3 var(--sets-sans, 'Inter', Arial, sans-serif); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
 .collector-seal { display: block; width: 100%; height: 100%; }
 
-/* Selection: a restrained gold illumination and 112%, wherever the medal appears. */
-.lm { transition: transform .35s cubic-bezier(.2, .75, .2, 1), filter .3s ease; transform-origin: 50% 55%; }
-.lm.is-selected, .is-selected > .lm { transform: scale(1.12); filter: drop-shadow(0 0 6px rgba(241, 213, 142, .65)) drop-shadow(0 0 18px rgba(214, 170, 82, .35)); z-index: 2; }
-@media (prefers-reduced-motion: reduce) { .lm { transition: none; } }
-
-/* Transparent artwork: no dark panel, name drawn live. */
-.lm--clear { --lm-bg: transparent; }
-.lm--clear::after { display: none; }
-.lm__name { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 86%; text-align: center; z-index: 1; color: #f6e8bf; font: 600 7cqw/1.1 var(--sets-sans, 'Inter', Arial, sans-serif); letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 .2cqw .6cqw rgba(0, 0, 0, .6); }
+/* Selection: 112% and a restrained, soft champagne illumination behind the artwork. The pips are never lit by selection: they show real progress only. */
+.lm { transition: transform .35s cubic-bezier(.2, .75, .2, 1); transform-origin: 50% 40%; }
+.lm__art::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: radial-gradient(circle, rgba(246, 226, 168, .62) 0, rgba(232, 200, 126, .34) 42%, rgba(232, 200, 126, 0) 70%); }
+.lm.is-selected, .is-selected > .lm { transform: scale(1.12); z-index: 2; }
+.lm.is-selected .lm__art::before, .is-selected > .lm .lm__art::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .lm, .lm__art::before { transition: none; } }

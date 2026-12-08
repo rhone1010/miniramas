@@ -1,15 +1,15 @@
 /* My Sets rail module and collector seals. */
-.sets-rail{box-sizing:border-box;display:flex;flex-direction:column;gap:2px;height:136px;padding:4px 10px 6px;border:1px solid rgba(189,150,94,.7);border-radius:9px;background:#140c07;color:#f1d58e;z-index:20}
+.sets-rail{box-sizing:border-box;display:flex;flex-direction:column;gap:2px;height:136px;padding:4px 10px 6px;border:0;border-top:1px solid rgba(89,31,40,.22);border-radius:0;background:none;color:#591f28;z-index:20}
 .sets-rail[data-mode=compact]{height:38px;padding:0 10px;justify-content:center}
 .sets-rail[data-mode=compact] ul{display:none}
 .sets-rail[data-mode=hidden]{display:none!important}
 .sets-rail header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:0;background:none;border:0;min-height:0}
-.sets-rail h3{margin:0;font:600 var(--ty-rail,16px)/1.2 var(--sets-sans,'Inter',Arial,sans-serif);letter-spacing:.01em;color:#f1d58e;text-align:left}
-.sets-rail header a{font:500 14px/24px var(--sets-sans,'Inter',Arial,sans-serif);color:#f1d58e;text-decoration:underline;text-underline-offset:3px;padding:0 2px}
+.sets-rail h3{margin:0;font:600 var(--ty-rail,16px)/1.2 var(--sets-sans,'Inter',Arial,sans-serif);letter-spacing:.01em;color:#591f28;text-align:left}
+.sets-rail header a{font:500 14px/24px var(--sets-sans,'Inter',Arial,sans-serif);color:#591f28;text-decoration:underline;text-underline-offset:3px;padding:0 2px}
 .sets-rail ul{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;gap:6px}
 .sets-rail li{display:flex;flex:none}
 .sets-rail li a{display:block;border-radius:6px}
-.sets-rail .lm{--lm-w:59px;--lm-bg:#140c07}
+.sets-rail .lm{--lm-w:59px;--lm-ink:#2a201b}
 .sets-rail a:focus-visible{outline:3px solid #f1d58e;outline-offset:1px}
 .sets-rail-tip{position:fixed;z-index:1250;display:flex;flex-direction:column;gap:3px;max-width:290px;padding:11px 13px;border-radius:8px;background:#f0ebe1;color:#2a201b;border:1px solid #bd965e;box-shadow:0 10px 28px rgba(0,0,0,.4);font:var(--ty-support,12px)/1.4 var(--sets-sans,'Inter',Arial,sans-serif);font-weight:500;pointer-events:none}
 .sets-rail-tip[hidden]{display:none}
@@ -35,3 +35,4 @@
 
 /* A disabled Continue stays legible: dark muted text on its own pale ground, not a faded button. (Where the Studio already paints it dark with light text, that rule wins.) */
 html body .native-continue.native-continue:disabled:not(body>.native-continue){opacity:1!important;color:#4f3d32!important;background:#d8cfc0;border-color:#b9ab96;cursor:default}
+.sets-rail li a{text-decoration:none}

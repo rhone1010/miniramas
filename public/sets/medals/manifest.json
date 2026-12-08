@@ -1,102 +1,52 @@
 {
   "mineralogist": {
     "file": "mineralogist.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7694
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "glassmaker": {
     "file": "glassmaker.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7694
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "paper-alchemist": {
     "file": "paper-alchemist.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7735
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "metallurgist": {
     "file": "metallurgist.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7714
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "naturalist": {
     "file": "naturalist.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7694
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "illuminator": {
     "file": "illuminator.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7306
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "timekeeper": {
     "file": "timekeeper.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7327
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "inventor": {
     "file": "inventor.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7327
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "master-curator": {
     "file": "master-curator.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7347
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   },
   "triple-crown": {
     "file": "triple-crown.webp",
-    "pipAnchor": {
-      "x": 0.5,
-      "y": 0.7347
-    },
-    "pipAreaWidth": 0.42,
-    "width": 300,
-    "height": 490
+    "width": 320,
+    "height": 320
   }
 }

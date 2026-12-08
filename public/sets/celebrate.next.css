@@ -17,3 +17,9 @@
 .sets-notice__kicker{font:500 var(--ty-support,12px)/1.3 var(--sets-sans,'Inter',system-ui,Arial,sans-serif);letter-spacing:.14em;text-transform:uppercase}
 .sets-notice p{font:400 14px/1.45 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
 .sets-notice__actions a,.sets-notice__actions button{font:500 var(--ty-crumb,15px)/1 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+
+/* Medallions on the notice: the names are listed in the text beside them. */
+.sets-notice__medals .lm { --lm-w: 76px; margin-right: -8px; }
+.sets-notice__medals .lm:last-child { margin-right: 0; }
+.sets-notice__medals .lm__name, .sets-notice__medals .lm__tag { display: none; }
+.sets-notice { z-index: 1200; }

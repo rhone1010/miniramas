@@ -23,10 +23,11 @@ body.sets-body .lc-footer{display:none!important}
 .sets-cat button:focus-visible,.cat-row:focus-visible,.sets-medal:focus-visible,.sets-pg:focus-visible,.set-detail button:focus-visible,.set-detail a:focus-visible{outline:3px solid #f1d58e;outline-offset:2px}
 .sets-cat button:focus-visible,.cat-row:focus-visible{outline-color:var(--sets-oxblood)}
 .sets-catalog{list-style:none;margin:0 -18px;padding:6px 18px 18px;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(89,31,40,.16);scrollbar-width:thin;scrollbar-color:#bd965e transparent}
-.cat-row{width:100%;display:flex;align-items:center;gap:14px;padding:6px 8px 6px 14px;border-radius:10px;border:1px solid transparent;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
+.cat-row{width:100%;display:flex;align-items:center;gap:14px;padding:6px 8px 9px 14px;border-radius:10px;border:1px solid transparent;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
 .cat-row:hover{background:rgba(89,31,40,.07)}
 .cat-row.is-selected{background:#fff8e8;border-color:var(--sets-gold)}
 .cat-row .lm{--lm-w:52px;flex:none}
+.cat-row .lm__name{display:none}
 .cat-row__text{display:flex;flex-direction:column;gap:3px;min-width:0}
 .cat-row__text strong{font:600 var(--ty-crumb)/1.2 var(--sets-sans);color:var(--sets-oxblood)}
 .cat-row__text small{font:500 var(--ty-support)/1.35 var(--sets-sans);color:#6b594c}
@@ -37,7 +38,7 @@ body.sets-body .lc-footer{display:none!important}
 .sets-stage h1{margin:0;text-align:center;font:600 var(--ty-title)/1.1 var(--sets-serif);color:#f6e8bf;letter-spacing:.005em}
 .sets-note{margin:8px 0 0;text-align:center;font:400 var(--ty-desc)/1.4 var(--sets-sans)}
 .sets-loading{position:absolute;margin:0}
-.sets-medals{--gap:clamp(8px,1.3cqw,22px);--w:min(11cqh,9cqw,104px);flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:clamp(6px,1cqw,16px);margin-top:clamp(6px,1.2cqh,16px);padding-block:clamp(8px,1.2cqh,14px)}
+.sets-medals{--gap:clamp(8px,1.3cqw,22px);--w:min(13cqh,10cqw,118px);flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:clamp(6px,1cqw,16px);margin-top:clamp(6px,1.2cqh,16px);padding-block:clamp(8px,1.2cqh,14px)}
 .sets-grid{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:var(--gap)}
 .sets-grid li{display:flex;width:var(--w);flex:none}
 .sets-medal{display:block;width:100%;padding:0;border:0;background:none;border-radius:8px;cursor:pointer;color:inherit}
@@ -130,3 +131,10 @@ body.sets-body .lc-footer{display:none!important}
  .sets-cat{grid-template-columns:1fr}
 }
 @media(min-width:768px) and (max-width:1023px){.sets-cat{grid-template-columns:1fr 1fr}}
+
+/* Medallions on ivory grounds take dark ink for their names. */
+.sets-cat .lm,.set-detail .lm{--lm-ink:var(--sets-ink)}
+
+.sets-medals .lm__name{font-size:max(11px,8.4cqw)}
+.set-detail__head .lm{--lm-ink:#f0ebe1}
+.set-detail__head .lm__name{display:none}
