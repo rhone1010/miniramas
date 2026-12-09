@@ -129,7 +129,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     if(pending||!files?.length)return;
     const images=Array.from(files).filter(file=>file && file.size>0 && (!file.type||/^image\//.test(file.type)));
     if(!images.length){status.textContent='Choose an image file to continue.';return;}
-    files=images;lastFiles=images;if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();clearInterval(poll);poll=setInterval(update,200);status.textContent='Reading your photograph';
+    files=images;lastFiles=images;if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();clearInterval(poll);poll=setInterval(update,200);status.textContent='Analyzing your photo2026';
     dispatching=true;try{bridge.uploadFiles(files);}finally{dispatching=false;}update();}
   function browse(){if(pending)return;clearInterval(poll);poll=setInterval(update,200);const input=bridge.uploadInput();if(input){input.value='';input.click();}else bridge.choosePhoto();}
   async function startCamera(){
@@ -171,7 +171,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     if(!event.target.files.length)return;
     /* One analysis at a time: a second file chosen while the first is being read is ignored. */
     if(pending && !dispatching){event.stopImmediatePropagation();event.target.value='';return;}
-    lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();status.textContent='Reading your photograph';
+    lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();status.textContent='Analyzing your photo2026';
     setTimeout(update,0);
   },true);
   drawer.addEventListener('keydown',event=>{if(event.key==='Escape')collapse();});

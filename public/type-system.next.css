@@ -11,11 +11,11 @@ html body:not(#a):not(#b):not(#c):not(#d), html body:not(#a):not(#b):not(#c):not
   font-family: var(--sets-sans, 'Inter', system-ui, Arial, sans-serif) !important;
 }
 
-/* Editorial titles: Cormorant Garamond Semibold. */
+/* Editorial titles: Cormorant Garamond Bold. */
 html body:not(#a):not(#b):not(#c):not(#d) :is(h1, h2, .elastic-nav__title, .sc-rail-head, .sc-sr-title, .aspect-gallery__title, .mc-title, .mycoll__title, .hp-title, [class*="page-title"]),
 html body:not(#a):not(#b):not(#c):not(#d) :is(h1, h2, .elastic-nav__title, .sc-rail-head, .sc-sr-title, .aspect-gallery__title, .mc-title, .mycoll__title, .hp-title, [class*="page-title"]) * {
   font-family: var(--sets-serif, 'Cormorant Garamond', Georgia, serif) !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
 }
 html body:not(#a):not(#b):not(#c):not(#d) .elastic-nav__title { font-size: var(--ty-title, 42px) !important; }
 

@@ -35,7 +35,7 @@ body.sets-body .lc-footer{display:none!important}
 
 /* The stage */
 .sets-stage{position:relative;min-width:0;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:stretch;padding:clamp(12px,1.8cqh,24px) clamp(16px,2.4cqw,40px) clamp(8px,1.2cqh,16px)}
-.sets-stage h1{margin:0;text-align:center;font:600 var(--ty-title)/1.1 var(--sets-serif);color:#f6e8bf;letter-spacing:.005em}
+.sets-stage h1{margin:0;text-align:center;font:700 var(--ty-title)/1.1 var(--sets-serif);color:#f6e8bf;letter-spacing:.005em}
 .sets-note{margin:8px 0 0;text-align:center;font:400 var(--ty-desc)/1.4 var(--sets-sans)}
 .sets-loading{position:absolute;margin:0}
 .sets-medals{--gap:clamp(8px,1.3cqw,22px);--w:min(13cqh,10cqw,118px);flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:clamp(6px,1cqw,16px);margin-top:clamp(6px,1.2cqh,16px);padding-block:clamp(8px,1.2cqh,14px)}
@@ -68,7 +68,7 @@ body.sets-body .lc-footer{display:none!important}
 .set-detail__body{overflow-y:auto;padding:0 clamp(24px,2.4vw,44px) 12px;min-height:0}
 .set-detail__head{display:flex;gap:clamp(16px,1.6vw,26px);align-items:center;background:#140c07;margin:0 calc(-1 * clamp(24px,2.4vw,44px)) 0;padding:clamp(16px,1.5vw,26px) 72px clamp(16px,1.5vw,26px) clamp(24px,2.4vw,44px);color:var(--sets-vellum)}
 .set-detail__head .lm{--lm-w:clamp(84px,5.6vw,108px);flex:none}
-.set-detail h2{margin:4px 0 0;font:600 var(--ty-title)/1.05 var(--sets-serif);color:#f6e8bf}
+.set-detail h2{margin:4px 0 0;font:700 var(--ty-title)/1.05 var(--sets-serif);color:#f6e8bf}
 .set-detail__series{margin:0;font:500 var(--ty-support)/1.2 var(--sets-sans);letter-spacing:.16em;text-transform:uppercase;color:#d9b768}
 .set-detail__line{margin:10px 0 0;font:400 var(--ty-desc)/1.5 var(--sets-sans);color:#e5d6b4}
 .set-detail__progress{display:flex;flex-direction:column;gap:8px;margin:clamp(20px,2.2vw,32px) 0 0;padding:clamp(14px,1.3vw,20px) clamp(16px,1.5vw,22px);border-radius:12px;background:#fff8e8;border:1px solid rgba(189,150,94,.55)}
@@ -150,3 +150,68 @@ body.sets-body .lc-footer{display:none!important}
  .set-detail__gift p{margin-top:6px;line-height:1.45}
  .set-detail__action{padding:10px clamp(24px,2.4vw,44px) 12px}
 }
+
+/* Collect Your Reward: one button, three states, on My Sets and in the expanded achievement. */
+.collect{position:relative;width:100%}
+.collect__btn{display:block;box-sizing:border-box;width:100%;min-height:50px;padding:0 18px;border-radius:8px;border:1px solid var(--sets-gold);font:500 var(--ty-crumb)/48px var(--sets-sans);text-align:center;text-decoration:none;cursor:pointer}
+.collect__btn.is-gold{background:linear-gradient(#f0d58a,#c79637);color:#2a1a08;border-color:#7d5513;font-weight:600;box-shadow:0 0 0 1px rgba(125,85,19,.5),0 0 16px rgba(241,213,142,.55),0 0 34px rgba(214,170,82,.3);animation:collect-glow 3.6s ease-in-out infinite}
+.collect__btn.is-muted{background:#d8cfc0;color:#4f3d32;border-color:#b9ab96;cursor:pointer}
+.collect__btn.is-muted:hover{background:#e0d8ca}
+.collect__btn:focus-visible{outline:3px solid #f1d58e;outline-offset:2px}
+.collect__tip{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:6;margin:0;padding:11px 14px;border-radius:8px;background:#fff8e8;color:#2a201b;border:1px solid var(--sets-gold);box-shadow:0 10px 28px rgba(0,0,0,.4);font:400 var(--ty-desc)/1.45 var(--sets-sans);text-align:left}
+.collect__tip[hidden]{display:none}
+.collect__tip a{color:var(--sets-oxblood);font-weight:600}
+@keyframes collect-glow{0%,100%{box-shadow:0 0 0 1px rgba(125,85,19,.5),0 0 14px rgba(241,213,142,.45),0 0 28px rgba(214,170,82,.22)}50%{box-shadow:0 0 0 1px rgba(125,85,19,.5),0 0 22px rgba(241,213,142,.8),0 0 44px rgba(214,170,82,.42)}}
+@media(prefers-reduced-motion:reduce){.collect__btn.is-gold{animation:none}}
+.sets-collect{flex:none;width:min(440px,100%);margin:0 auto;padding:6px 0 14px}
+.set-detail__action .collect__tip{bottom:calc(100% + 10px)}
+
+/* Status dropdown: phones and tablets only. */
+.sets-status{display:none}
+
+/* ---- Mobile My Sets: the reward artwork leads; a compact catalogue header, six medallions 3 x 2, the fan, and Collect Your Reward within the first screen. ---- */
+@media(max-width:767px){
+ .sets-cat{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:8px 12px 10px}
+ .sets-cat__head{grid-column:1;grid-row:1;align-self:center;flex-direction:column;align-items:flex-start;gap:0}
+ .sets-cat__head h2{font-size:15px;line-height:1.2}
+ .sets-count{font-size:11px}
+ .sets-cat__group:has(.sets-tabs){grid-column:1/-1;grid-row:2}
+ .sets-cat__group:has(.sets-filters){grid-column:2;grid-row:1;align-self:center}
+ .sets-cat__label,.sets-filters{display:none}
+ .sets-status{display:block;box-sizing:border-box;height:36px;min-width:132px;padding:0 30px 0 12px;border-radius:7px;border:1px solid var(--sets-oxblood);background:var(--sets-vellum) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23591f28' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--sets-oxblood);font:500 14px/1 var(--sets-sans);-webkit-appearance:none;appearance:none}
+ .sets-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
+ .sets-tabs button{min-height:36px;padding:0 2px;font-size:12.5px;white-space:nowrap}
+ .sets-stage{padding:8px 12px 10px}
+ .sets-stage h1{font-size:24px;line-height:1.1}
+ .sets-note{margin-top:4px;font-size:13px}
+ .sets-medals{--w:72px;grid-template-columns:34px minmax(0,1fr) 34px;grid-template-areas:"prev list next";column-gap:4px;row-gap:0;margin-top:6px;padding-block:4px;align-items:center}
+ .sets-grid{grid-template-columns:repeat(3,var(--w));gap:8px 10px;justify-content:center}
+ .sets-pageinfo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .sets-medal .lm__name{font-size:10.5px}
+ .sets-pg{width:32px;height:32px}
+ .sets-deck-wrap{padding:30px 0 0}
+ .sets-deck.fd{--cw:clamp(128px,min(46vw,calc((100svh - 540px) / 1.5)),200px)}
+ .sets-deck .fd__stage{height:calc(var(--cw) * 1.5 + 44px)}
+ .sets-collect{padding:2px 0 calc(10px + env(safe-area-inset-bottom));width:100%}
+ /* Individual achievement: reward artwork on top, a short identification panel, the action fixed below. */
+ .set-detail__reward{height:42dvh;padding:10px}
+ .set-detail__head{padding:10px 52px 10px 14px;gap:12px}
+ .set-detail__head .lm{--lm-w:62px}
+ .set-detail h2{font-size:28px;margin-top:1px}
+ .set-detail__series{font-size:11px}
+ .set-detail__line{margin-top:3px;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .set-detail__progress{margin-top:12px;padding:10px 14px}
+ .set-detail h3{margin:16px 0 10px}
+ .set-detail__gift{margin-top:16px;padding-top:12px}
+ .set-detail__action{padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 18px rgba(244,239,229,.9)}
+}
+@media(min-width:768px) and (max-width:1023px){
+ .sets-cat__label,.sets-filters{display:none}
+ .sets-status{display:block;box-sizing:border-box;height:38px;width:100%;padding:0 30px 0 12px;border-radius:7px;border:1px solid var(--sets-oxblood);background:var(--sets-vellum);color:var(--sets-oxblood);font:500 14px/1 var(--sets-sans)}
+ .sets-collect{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+.sets-collect{position:relative;z-index:60}
+.sets-deck-wrap{position:relative;z-index:1;isolation:isolate}
+.sets-grid{grid-column:2}
+@media(max-width:767px){.sets-grid{grid-column:auto}}
+@media(max-width:767px){.sets-grid{min-height:214px;align-content:start}}

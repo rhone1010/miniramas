@@ -22,10 +22,16 @@
  .sets-rail[data-where=collection]{flex:none;margin:auto 0 4px;width:100%}
 }
 @media(max-width:1023px){
- .sets-rail[data-where=strip]{flex:none;grid-column:1/-1;width:auto;height:auto;margin:10px 12px 16px;order:99}
- .sets-rail[data-where=strip] ul{justify-content:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}
- .sets-rail[data-where=strip] .lm{--lm-w:70px}
- .sets-rail[data-where=strip] header a{line-height:44px;padding:0 8px}
+ /* Phones and tablets: a compact strip, four medallions in one row, no backing panel; on the dark gallery ground it takes light ink. */
+ .sets-rail[data-where=strip]{flex:none;grid-column:1/-1;width:auto;height:auto;gap:4px;margin:8px 14px 12px;order:99;padding:4px 0 0;border-top:1px solid rgba(241,213,142,.28);color:#f1d58e}
+ .sets-rail[data-where=strip] h3,.sets-rail[data-where=strip] header a{color:#f1d58e}
+ .sets-rail[data-where=strip] h3{font-size:14px}
+ .sets-rail[data-where=strip] header a{font-size:13px;line-height:28px;padding:0 6px}
+ .sets-rail[data-where=strip] ul{justify-content:space-between;gap:6px;overflow:visible;padding:0}
+ .sets-rail[data-where=strip] li{flex:1 1 0;justify-content:center;min-width:0}
+ .sets-rail[data-where=strip] li a{display:flex;justify-content:center}
+ .sets-rail[data-where=strip] .lm{--lm-w:46px;--lm-ink:#f0ebe1}
+ .sets-rail[data-where=strip] .lm__name{font-size:9.5px;width:150%;line-height:1.15;min-height:2.3em}
 }
 
 /* A solid struck seal in the corner of a collected effect; the selection glow stays its own. */

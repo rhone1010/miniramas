@@ -15,11 +15,20 @@ function currentSeries() {
   return 'portraits';
 }
 
-/* Nearest to completion first, then earned, then those not yet begun. */
+/* The World being browsed, when there is one (Effects gallery: ?world=, otherwise the Studio's remembered World). */
+function currentWorld() {
+  const w = new URLSearchParams(location.search).get('world');
+  if (w) return w;
+  try { return JSON.parse(sessionStorage.getItem('liten.studioNav.v1') || 'null')?.world || ''; } catch (_) { return ''; }
+}
+
+/* Achievements of the current World first (Timekeeper in Ages Past, Inventor in Toys); then nearest to completion, then earned, then those not yet begun. */
 function relevant(data, series) {
+  const world = currentWorld();
   const list = data.sets.flatMap(set => set.editions.filter(e => (e.edition === series || e.edition === 'cross') && e.status !== 'not_offered').map(e => ({ set, e })));
+  const here = ({ e }) => world && e.effects.some(x => x.world === world) && e.edition !== 'cross' ? 0 : 1;
   const rank = ({ e }) => e.earned ? 1 : e.count > 0 ? 0 : e.status === 'ready' ? 2 : 3;
-  return list.sort((a, b) => rank(a) - rank(b) || b.e.count / b.e.required - a.e.count / a.e.required);
+  return list.sort((a, b) => here(a) - here(b) || rank(a) - rank(b) || b.e.count / b.e.required - a.e.count / a.e.required);
 }
 
 let data = null, module, tip;

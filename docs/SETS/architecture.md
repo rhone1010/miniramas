@@ -74,3 +74,10 @@ The ten approved transparent 320 x 320 WebP medallions replace the previous meda
 ## Typography across the experience (2026-12-08)
 
 `public/type-system.next.css` (final layer on every `*.next.html` page; masthead-only `type-masthead.next.css` on Sets and reward) extends the Sets type system: Cormorant Garamond Semibold for h1/h2 and editorial titles, Inter for navigation, breadcrumbs, rail headings (Effects List, Current Selection), buttons, card labels, descriptions and supporting text. Inter and Cormorant Garamond are self-hosted in `public/fonts/` (OFL) because the Gift Shop and Print Shop pages have a strict content-security policy that blocks Google Fonts. Rules use `!important` with raised specificity because the page styles are id-specific; they change type only, not layout or colour.
+
+## Mobile Sets, Collect Your Reward, analysis animation (2026-12-08)
+
+- `collect.next.js`: one **Collect Your Reward** button for My Sets and the expanded achievement. Incomplete: muted but interactive, names the outstanding effects (Master Curator: remaining distinct Artists Studio effects; Triple Crown: outstanding Series). Complete: illuminated gold, existing reward journey. Redeemed: View Your Reward. Signed out: discovery stays public; the muted button asks for sign-in. Entitlement rules are the server's; with rewards disabled (074 unapplied) a complete Set shows the muted button with "reward creation opens soon".
+- Mobile My Sets: status dropdown, 3 x 2 medallions at 72px, compact header; the intro note shows on the first visit only (`liten.sets.intro`).
+- Contextual strip on phones: four 46px medallions, no panel; achievements of the current World first.
+- `native-gallery.next.js`: the photo-analysis magnifying glass and "Analyzing your photo…" now also appear on the stage (a third down), only while the upload panel reports aria-busy.

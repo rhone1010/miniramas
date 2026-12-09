@@ -4,6 +4,7 @@
 import { medal, seal } from './medal.next.js';
 import { mountDeck } from './deck.next.js';
 import { standing, remaining, rewardLine, escapeText as esc, loadSets } from './words.next.js';
+import { collectButton, wireCollect } from './collect.next.js';
 import './celebrate.next.js';
 
 const TABS = [['portraits', 'Portraits'], ['pets', 'Pets'], ['groups', 'Groups'], ['cross', 'Cross-Series']];
@@ -30,6 +31,9 @@ function paintControls() {
   };
   make($('.sets-tabs'), TABS, 'tab', 'tab');
   make($('.sets-filters'), FILTERS, 'filter', 'toggle');
+  const pick = $('.sets-status');
+  pick.innerHTML = FILTERS.map(([id, text]) => `<option value="${id}"${view.filter === id ? ' selected' : ''}>${text}</option>`).join('');
+  pick.onchange = () => { view.filter = pick.value; paint(); pick.focus(); };
 }
 
 /* Brings the catalog row, the medal and the reward card into step with the selection. */
@@ -43,7 +47,13 @@ function sync({ scroll = true } = {}) {
   });
   const row = catalog.querySelector('.cat-row.is-selected');
   if (row && scroll) row.scrollIntoView({ block: 'nearest' });
-  paintMedals();
+  paintMedals(); paintCollect();
+}
+
+function paintCollect() {
+  const host = $('.sets-collect'), cur = list[index()];
+  host.hidden = !cur;
+  if (cur) host.innerHTML = collectButton(cur.set, cur.edition, data);
 }
 
 function paintMedals() {
@@ -82,6 +92,11 @@ function paint() {
   const earnedAll = data.sets.reduce((n, s) => n + s.editions.filter(e => e.earned).length, 0), total = data.sets.reduce((n, s) => n + s.editions.length, 0);
   count.textContent = data.signedIn && data.progressAvailable ? `${earnedAll} of ${total} earned` : `${total} to earn`;
   note.textContent = !data.signedIn ? 'Explore every achievement and reward. Sign in to keep your progress and create your rewards.' : !data.progressAvailable ? 'Your progress could not be loaded. Please try again.' : !list.length ? 'Nothing matches this filter.' : '';
+  /* The introduction is for the first visit only; a problem message always shows. */
+  if (!data.signedIn && data.progressAvailable !== false && note.textContent) {
+    let seen = false; try { seen = !!localStorage.getItem('liten.sets.intro'); localStorage.setItem('liten.sets.intro', '1'); } catch { /* storage unavailable: show it */ }
+    if (seen) note.textContent = '';
+  }
   note.hidden = !note.textContent;
   paintCatalog(); paintDeck(); sync({ scroll: false });
   catalog.scrollTop = 0;
@@ -94,6 +109,7 @@ function activate(ev) {
   if (el.dataset.set === picked[view.tab]) open(el.dataset.set); else choose(el.dataset.set);
 }
 grid.addEventListener('click', activate);
+wireCollect($('.sets-collect'));
 catalog.addEventListener('click', activate);
 const page = dir => { const at = Math.floor(index() / PAGE) * PAGE + dir * PAGE; if (at < 0 || at >= list.length) return; choose(list[at].set.id); };
 prevBtn.addEventListener('click', () => page(-1));
@@ -105,17 +121,6 @@ const REWARD_TERMS = {
   crafting: 'Your complimentary creation is being crafted.',
   redeemed: 'Your complimentary creation has been made.',
 };
-function rewardAction(set, e) {
-  const r = e.reward;
-  if (!data.signedIn) return '<a class="set-detail__btn" href="/account">Sign in to track progress and create your reward</a>';
-  if (r.state === 'locked') return `<button type="button" class="set-detail__btn" disabled>Complete this Set to create ${esc(r.name)}</button>`;
-  if (r.state === 'available') return data.rewardsEnabled
-    ? `<a class="set-detail__btn is-gold" href="/reward?set=${set.id}&edition=${e.edition}">Create My Reward</a>`
-    : '<button type="button" class="set-detail__btn" disabled>Create My Reward · opening soon</button>';
-  if (r.state === 'crafting') return `<a class="set-detail__btn" href="${collectionFrom(e)}">Being crafted · View My Collection</a>`;
-  return `<a class="set-detail__btn is-gold" href="${collectionFrom(e)}">View My Reward</a>`;
-}
-
 const journey = (e, x) => e.edition === 'cross' ? `/${x.ids[0]}-simplified.next.html` : `/${e.edition}-simplified.next.html${x.world ? `?gallery=1&world=${encodeURIComponent(x.world)}` : ''}`;
 
 function open(setId) {
@@ -135,8 +140,8 @@ function open(setId) {
     <ul class="set-effects">${tiles}</ul>
     <section class="set-detail__gift"><h3>Your Exclusive Reward</h3><p class="set-detail__rname">${esc(r.name)}</p><p>${esc(r.description)}</p><p class="set-detail__terms">${esc(data.signedIn ? REWARD_TERMS[r.state] : REWARD_TERMS.locked)}</p></section>
   </div>
-  <div class="set-detail__action">${rewardAction(set, e)}</div>`;
-  dialog.dataset.set = setId;
+  <div class="set-detail__action">${collectButton(set, e, data)}</div>`;
+  dialog.dataset.set = setId; wireCollect(dialog);
   tip.hidden = true;
   if (!dialog.open) dialog.showModal();
   dialog.querySelector('.set-detail__body').scrollTop = 0;

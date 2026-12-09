@@ -4990,7 +4990,7 @@ function paintUploadState(){
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   if (UPLOAD_STATE === 'loading'){
-    el.innerHTML = '<div class="up-spin" aria-hidden="true"></div><span>Reading your photograph</span>';
+    el.innerHTML = '<div class="up-spin" aria-hidden="true"></div><span>Analyzing your photo…</span>';
   } else {
     el.innerHTML = '<span>' + (UPLOAD_ERROR || 'That did not read') + '</span>' +
                    '<button type="button" class="up-retry">Try another</button>';
