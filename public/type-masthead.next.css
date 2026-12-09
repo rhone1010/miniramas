@@ -1,0 +1,7 @@
+/* LITEN typography, masthead layer. Inter Medium for the top navigation, at the Sets type-system size. Loaded last on every page that carries the masthead. */
+html body:not(#a):not(#b):not(#c):not(#d) .liten-masthead :is(a, button, span, summary):not(.mh-logo, [class*="logo"], [class*="icon"]) {
+  font-family: var(--sets-sans, 'Inter', system-ui, Arial, sans-serif) !important;
+  font-weight: 500 !important;
+  font-size: var(--ty-crumb, 15px) !important;
+  letter-spacing: .005em !important;
+}

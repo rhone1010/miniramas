@@ -70,3 +70,7 @@ Reward redemption and generation. Recording progress at generation time. Accepta
 ## Final medallion integration (2026-12-08)
 
 The ten approved transparent 320 x 320 WebP medallions replace the previous medal art (`public/sets/medals/<id>.webp`, byte-identical to the supplied files; edges checked on ivory and oxblood). The medal component (`medal.next.js`) now draws the name (Inter Medium) and the graduated live pips beneath the medallion, directly on the interface background: no dark panel, no card border. Selection scales to 112% with a soft champagne glow behind the artwork only; pips stay reserved for real progress. Names are hidden where a title already sits beside the medal (catalog rows, detail head, celebration notice). The rail module sits on the ivory rail background with no panel.
+
+## Typography across the experience (2026-12-08)
+
+`public/type-system.next.css` (final layer on every `*.next.html` page; masthead-only `type-masthead.next.css` on Sets and reward) extends the Sets type system: Cormorant Garamond Semibold for h1/h2 and editorial titles, Inter for navigation, breadcrumbs, rail headings (Effects List, Current Selection), buttons, card labels, descriptions and supporting text. Inter and Cormorant Garamond are self-hosted in `public/fonts/` (OFL) because the Gift Shop and Print Shop pages have a strict content-security policy that blocks Google Fonts. Rules use `!important` with raised specificity because the page styles are id-specific; they change type only, not layout or colour.

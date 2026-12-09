@@ -138,3 +138,15 @@ body.sets-body .lc-footer{display:none!important}
 .sets-medals .lm__name{font-size:max(11px,8.4cqw)}
 .set-detail__head .lm{--lm-ink:#f0ebe1}
 .set-detail__head .lm__name{display:none}
+
+/* Shorter desktop windows (1440x810): tighter vertical rhythm so the reward description stays in view. Artwork and type sizes are unchanged. */
+@media (min-width:1024px) and (max-height:900px){
+ .set-detail__head{padding-top:14px;padding-bottom:14px}
+ .set-detail__line{margin-top:6px}
+ .set-detail__progress{margin-top:14px;padding:12px 18px;gap:6px}
+ .set-detail h3{margin:16px 0 10px}
+ .set-detail__gift{margin-top:14px;padding-top:12px}
+ .set-detail__gift h3{margin:0 0 4px}
+ .set-detail__gift p{margin-top:6px;line-height:1.45}
+ .set-detail__action{padding:10px clamp(24px,2.4vw,44px) 12px}
+}

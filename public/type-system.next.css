@@ -1,0 +1,53 @@
+/* LITEN typography system, applied across the whole experience (Studio, breadcrumbs, Effects List, Current Selection, Shape, My Collection, Gift Shop, Print Shop).
+   Cormorant Garamond Semibold for major editorial titles; Inter for everything functional: navigation, breadcrumbs, buttons, labels, descriptions, supporting text.
+   Tokens (--ty-*) come from /sets/type.next.css: 1920px baseline, scaling down with the viewport.
+   This is the final layer: it loads after the page styles and uses !important because the page styles are many and id-specific. Layout, spacing and colour are untouched. */
+@import url('/fonts/fonts.next.css');
+@import url('/sets/type.next.css');
+@import url('/type-masthead.next.css');
+
+/* Functional text: Inter. */
+html body:not(#a):not(#b):not(#c):not(#d), html body:not(#a):not(#b):not(#c):not(#d) :where(button, input, select, textarea, label, small, p, li, a, span, div, td, th, figcaption, strong, em, b, dt, dd, summary, legend, option, h3, h4, h5, h6) {
+  font-family: var(--sets-sans, 'Inter', system-ui, Arial, sans-serif) !important;
+}
+
+/* Editorial titles: Cormorant Garamond Semibold. */
+html body:not(#a):not(#b):not(#c):not(#d) :is(h1, h2, .elastic-nav__title, .sc-rail-head, .sc-sr-title, .aspect-gallery__title, .mc-title, .mycoll__title, .hp-title, [class*="page-title"]),
+html body:not(#a):not(#b):not(#c):not(#d) :is(h1, h2, .elastic-nav__title, .sc-rail-head, .sc-sr-title, .aspect-gallery__title, .mc-title, .mycoll__title, .hp-title, [class*="page-title"]) * {
+  font-family: var(--sets-serif, 'Cormorant Garamond', Georgia, serif) !important;
+  font-weight: 600 !important;
+}
+html body:not(#a):not(#b):not(#c):not(#d) .elastic-nav__title { font-size: var(--ty-title, 42px) !important; }
+
+/* Breadcrumbs. */
+html body:not(#a):not(#b):not(#c):not(#d) .elastic-nav__label, html body:not(#a):not(#b):not(#c):not(#d) .elastic-nav__link { font-weight: 500 !important; font-size: var(--ty-crumb, 15px) !important; letter-spacing: .005em !important; }
+
+/* Rail and section headings: Effects List, Current Selection, Shape and the like. */
+html body:not(#a):not(#b):not(#c):not(#d) .native-effects-list-title, html body:not(#a):not(#b):not(#c):not(#d) .native-selection-card h3, html body:not(#a):not(#b):not(#c):not(#d) .dcur__map h3, html body:not(#a):not(#b):not(#c):not(#d) #discoveryRail h3:not(.lm *) {
+  font-weight: 600 !important; font-size: var(--ty-rail, 16px) !important; line-height: 1.25 !important; letter-spacing: .005em !important;
+}
+html body:not(#a):not(#b):not(#c):not(#d) .native-selected-label, html body:not(#a):not(#b):not(#c):not(#d) .native-effect-empty, html body:not(#a):not(#b):not(#c):not(#d) .native-source-empty, html body:not(#a):not(#b):not(#c):not(#d) .native-source-change { font-weight: 500 !important; font-size: var(--ty-support, 12px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .native-selected-name { font-weight: 500 !important; font-size: var(--ty-crumb, 15px) !important; }
+
+/* Buttons, pills, toggles and card labels: Inter Medium. */
+html body:not(#a):not(#b):not(#c):not(#d) :is(.btn-review, .btn-create, .btn-craft, .native-continue, .sc-camera-button, .pill-btn, .mc-primary, .mc-close, .mc-pill, .agetog-b, .lcf-send, .mycoll-modern-back, .dcur__room, .dcur__room span, [class*="-drop"] strong, [class*="-drop"] strong *, button.secondary, button.primary),
+html body:not(#a):not(#b):not(#c):not(#d) .card__content strong, html body:not(#a):not(#b):not(#c):not(#d) .silo-card__title, html body:not(#a):not(#b):not(#c):not(#d) figcaption {
+  font-weight: 500 !important; font-size: var(--ty-crumb, 15px) !important; letter-spacing: .005em !important; line-height: 1.25;
+}
+html body:not(#a):not(#b):not(#c):not(#d) .card__content strong, html body:not(#a):not(#b):not(#c):not(#d) .silo-card__title { font-size: var(--ty-crumb, 15px) !important; }
+
+/* Descriptions and supporting text. */
+html body:not(#a):not(#b):not(#c):not(#d) :is(.sc-introduction, .aspect-gallery__say, .buy-fine, small, .lbl, .eyebrow) { font-weight: 500 !important; }
+html body:not(#a):not(#b):not(#c):not(#d) :is(.sc-introduction, .aspect-gallery__say) { font-weight: 400 !important; font-size: var(--ty-desc, 16px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) :is(small, .buy-fine, .lbl) { font-size: var(--ty-support, 12px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .eyebrow { font-size: var(--ty-support, 12px) !important; letter-spacing: .16em; text-transform: uppercase; }
+
+/* Plain functional text is upright; the old italic serif links and buttons become Inter. */
+html body:not(#a):not(#b):not(#c):not(#d) :where(button, a, label, small, p, li, span, div, td, th, figcaption, strong, dt, dd, summary, legend) { font-style: normal !important; }
+html body:not(#a):not(#b):not(#c):not(#d) :is(.gift-navigation a, .hp-cta, .gift-recovery button) { font-weight: 500 !important; font-size: var(--ty-crumb, 15px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .gift-entry-intro p:not(.eyebrow) { font-size: var(--ty-desc, 16px) !important; font-weight: 400 !important; }
+html body:not(#a):not(#b):not(#c):not(#d) :is(.lc-footer a, .lc-footer button) { font-weight: 400 !important; font-size: var(--ty-desc, 16px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .lc-footer small { font-weight: 500 !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .studio-panel button { font-weight: 500 !important; font-size: var(--ty-crumb, 15px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .studio-panel p { font-weight: 400 !important; font-size: var(--ty-desc, 16px) !important; }
+html body:not(#a):not(#b):not(#c):not(#d) .semicircle-link :is(text, textPath) { font-family: var(--sets-sans, "Inter", system-ui, Arial, sans-serif) !important; font-weight: 500 !important; }
