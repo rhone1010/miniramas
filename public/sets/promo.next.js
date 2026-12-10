@@ -18,7 +18,7 @@ section.innerHTML = `<div class="sets-promo__intro"><p class="sets-promo__eyebro
 
 function place() {
   /* Phones and tablets show the Series composition instead of the hero: the section follows it, below the first screen. */
-  const series = matchMedia('(max-width:1023px)').matches && document.querySelector('.m-series');
+  const series = matchMedia('(max-width:1023px)').matches && (document.querySelector('.m-intro') || document.querySelector('.m-series'));
   const hero = document.querySelector('.semicircle-hero');
   const anchor = series || hero || document.getElementById('groups-hero');
   if (anchor && anchor.nextElementSibling !== section) anchor.after(section);

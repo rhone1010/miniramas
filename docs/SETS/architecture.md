@@ -81,3 +81,15 @@ The ten approved transparent 320 x 320 WebP medallions replace the previous meda
 - Mobile My Sets: status dropdown, 3 x 2 medallions at 72px, compact header; the intro note shows on the first visit only (`liten.sets.intro`).
 - Contextual strip on phones: four 46px medallions, no panel; achievements of the current World first.
 - `native-gallery.next.js`: the photo-analysis magnifying glass and "Analyzing your photo…" now also appear on the stage (a third down), only while the upload panel reports aria-busy.
+
+## Mobile experience refinement (2026-12-10)
+
+- Front door (below 1024px): `mobile.next.js` shows an introduction at `/homepage-semicircle.next.html`; `?studio=1` is the unchanged Series composition.
+- Breadcrumbs below 1024px: bordered back chevron plus the customer's own choices (`elastic-nav.next.js` `.m-crumbs`). Back uses history when the previous page is ours. Desktop band unchanged.
+- Worlds: mobile cards use `simplified/assets/worlds/mobile-wide/` (re-cut from full originals). No larger original exists for Groups Elemental (`worlds_groups_materials.jpg`).
+- Effects: no source panel; Continue appears on selection (`native-pending` while awaiting a photo); Men/Women on the heading row. Shape carries the photo/effect summary and Change photo.
+- Analysis shows inside the upload window (`photo-ui.next.js` `.sc-analysis`).
+- Sign-in copy is "Your Personal Collection" in `signin-original.next.js` and the inline modal of each Studio page.
+- Boot: `boot.next.js` covers until the final layout is built (desktop: page script; below 1024px: `mobile.next.js`). `mobile.next.css` and the type stylesheets load in `<head>`.
+- Artwork detail: `sets/artwork-medals.next.js` overlays medallions for achievements the artwork counts toward (`effects[].match` from the API includes Portraits woman variants).
+- Achievement below 1024px: `phoneDetail()` in `sets.next.js`.

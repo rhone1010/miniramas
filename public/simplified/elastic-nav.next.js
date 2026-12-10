@@ -86,6 +86,59 @@
     return { nav, list, items: [...list.children] };
   }
 
+  /* Below 1024px the numbered band gives way to where the customer actually is: a bordered back control, then their own choices
+     ("Portraits › Elemental › Effects"). Desktop keeps the band. */
+  const WORLD_NAMES = { 'ages-past': 'Ages Past', elemental: 'Elemental', 'artists-studio': 'Artists Studio', toys: 'Toys' };
+  const SERIES_URL = '/series.next.html';
+  function buildCrumbs() {
+    const bar = document.createElement('div'); bar.className = 'm-crumbs';
+    bar.innerHTML = '<button type="button" class="m-back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol class="m-crumbs__trail"></ol>';
+    parts.nav.prepend(bar);
+    const trail = bar.querySelector('.m-crumbs__trail');
+    const inShape = () => document.body.classList.contains('liten-shape');
+    const leaveShape = () => document.querySelector('#btnBackAspect, #groupsCartBack')?.click();
+    const seriesName = () => state.series ? pretty(state.series) : '';
+    const worldName = () => state.world ? (WORLD_NAMES[state.world] || pretty(state.world)) : '';
+    const effectName = () => (document.querySelector('.native-selected-name')?.textContent || '').replace(/^Choose below$/, '').trim();
+    function items() {
+      if (step === 1) return [['Studio', '/homepage-semicircle.next.html'], ['Choose Series']];
+      if (step === 2) return [[seriesName(), SERIES_URL], ['Choose World']];
+      if (step === 5) return [[seriesName() || 'Studio', target(2) || SERIES_URL], ['My Collection']];
+      if (inShape()) return [[seriesName(), target(2)], [effectName() || worldName() || 'Effect', leaveShape], ['Shape']];
+      return [[seriesName(), target(2)], ...(worldName() ? [[worldName(), target(3) || location.href]] : []), ['Effects']];
+    }
+    let drawn = '';
+    function draw() {
+      const list = items().filter(item => item[0]);
+      const signature = list.map(item => item[0]).join('|');
+      if (signature === drawn) return;
+      drawn = signature;
+      trail.replaceChildren(...list.map(([text, to], i) => {
+        const li = document.createElement('li');
+        const last = i === list.length - 1;
+        const el = document.createElement(last ? 'span' : typeof to === 'function' ? 'button' : 'a');
+        el.textContent = text;
+        if (last) el.setAttribute('aria-current', 'page');
+        else if (typeof to === 'function') { el.type = 'button'; el.onclick = to; }
+        else el.href = to || SERIES_URL;
+        li.append(el);
+        return li;
+      }));
+    }
+    /* Back goes to the screen the customer actually came from (browser history keeps its scroll position and choices).
+       Arriving from outside, or straight from a link, falls back to the step above. */
+    bar.querySelector('.m-back').onclick = () => {
+      if (inShape()) return leaveShape();
+      remember();
+      let internal = false;
+      try { const from = new URL(document.referrer); internal = from.origin === location.origin && !from.pathname.startsWith('/api/'); } catch {}
+      if (internal && history.length > 1) return history.back();
+      location.assign(step === 1 ? '/homepage-semicircle.next.html' : step === 2 ? SERIES_URL : step === 3 ? target(2) || SERIES_URL : target(3) || SERIES_URL);
+    };
+    draw();
+    setInterval(draw, 300);
+  }
+
   let parts = null;
 
   function widths() { return parts.items.map(item => item.getBoundingClientRect().width); }
@@ -131,6 +184,7 @@
   // On narrow screens the strip scrolls; keep the current step in view.
   function revealActive() { const list = parts.list, link = list.querySelector(".is-active a"); if (link && list.scrollWidth > list.clientWidth) list.scrollLeft = Math.max(0, link.parentElement.offsetLeft - (list.clientWidth - link.parentElement.offsetWidth) / 2); }
   function init() {
+    buildCrumbs();
     setActive(step); revealActive(); addEventListener("load", revealActive); addEventListener("resize", revealActive);
     const from = priorNav && priorNav.vw === innerWidth && Array.isArray(priorNav.widths) && priorNav.widths.length === LABELS.length && step < 5 &&
       Date.now() - priorNav.ts < 60000 && priorNav.step !== step ? priorNav : null;

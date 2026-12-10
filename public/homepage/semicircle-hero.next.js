@@ -42,7 +42,7 @@
  function unmount(){rotations.forEach(rotation=>rotation.destroy());rotations=[];hero?.remove();hero=null;document.body.classList.remove('semicircle-desktop');}
  function resize(){desktop.matches?mount():unmount();}
  desktop.addEventListener('change',resize);addEventListener('pagehide',()=>{unmount();});addEventListener('pageshow',resize);mount();
-  const reveal=()=>document.documentElement.classList.remove('simplified-booting');
+  const reveal=()=>{if(desktop.matches)document.documentElement.classList.remove('simplified-booting');};
   const firsts=hero?[...hero.querySelectorAll('.semicircle-art img:first-child,.semicircle-medallion img')]:[];
-  Promise.race([Promise.all(firsts.map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve())),new Promise(r=>setTimeout(r,2500))]).then(()=>requestAnimationFrame(reveal));
+  Promise.race([Promise.all(firsts.map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve())),new Promise(r=>setTimeout(r,2500))]).then(reveal);
 })();

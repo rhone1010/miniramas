@@ -336,5 +336,6 @@
   if (brand) brand.href = '/homepage-semicircle.next.html';
   showWorlds();
   photoUI.start();
-  document.documentElement.classList.remove('simplified-booting');
+  /* On a gallery address the gallery script finishes the layout; below 1024px mobile.next.js does. */
+  if (!new URLSearchParams(location.search).has('gallery') && !matchMedia('(max-width:1023px)').matches) document.documentElement.classList.remove('simplified-booting');
 })();

@@ -5815,6 +5815,7 @@ body.groups-cart #groupsShapeRail{display:flex;flex:1;flex-direction:column;}
 <link rel="stylesheet" href="/groups-recovery.next.css"><link rel="stylesheet" href="/rail-bottom.next.css?v=20261009">
 <link rel="stylesheet" href="/masthead-menus.next.css?v=20261010"><script src="/masthead-menus.next.js?v=20261010" defer></script><link rel="stylesheet" href="/site-masthead.next.css">
 <link rel="stylesheet" href="/discovery-pick.review.next.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="/type-system.next.css">
 </head>
 <body>
 
@@ -6414,29 +6415,19 @@ body.groups-cart #groupsShapeRail{display:flex;flex:1;flex-direction:column;}
   <div class="modal m-card">
     <button class="m-x" id="signinX" aria-label="Close">&times;</button>
     <div id="signinAsk">
-      <div class="m-head"><img class="m-mark" src="/icons/curator-c.svg" alt="">
-        <div class="m-title">Curator&rsquo;s Note</div></div>
-      <div class="m-rule"><span class="m-fleuron">&#10086;</span></div>
-      <div class="m-say">Before I begin &mdash; where shall I send your work?
-          I&rsquo;ll email you a link to sign in. There is no password to remember.
-          <span class="sig">&mdash;&thinsp;C.</span></div>
+      <h2 class="signin-title">Your Personal Collection</h2>
+      <div class="m-say">Sign in to create and keep your artwork in your personal collection. We&rsquo;ll email you a secure sign-in link. No password needed.</div>
       <label class="signin-lbl" for="signinEmail">Email</label>
       <input class="signin-in" id="signinEmail" type="email" autocomplete="email"
              placeholder="you@example.com" spellcheck="false">
       <div class="signin-err" id="signinErr"></div>
       <div class="acts"><div class="btn fill" id="signinSend">Continue with email</div></div>
       <div class="acts"><div class="btn fill" id="signinGoogle" role="button" tabindex="0">Continue with Google</div></div>
-      <div class="m-safe">Nothing is charged until your piece is crafted.</div>
+      <div class="m-safe">Your finished artwork will be available in My Collection.</div>
     </div>
     <div id="signinSent" hidden>
-      <div class="m-head"><img class="m-mark" src="/icons/curator-c.svg" alt="">
-        <div class="m-title">Curator&rsquo;s Note</div></div>
-      <div class="m-rule"><span class="m-fleuron">&#10086;</span></div>
-      <div class="m-say">The link is on its way to <b id="signinAddr"></b>.
-        It can take a few minutes to arrive, and do check your spam folder;
-        some mailboxes are suspicious of new friends.
-          Open it and I&rsquo;ll have everything just as you left it &mdash; the
-          link works on any device.<span class="sig">&mdash;&thinsp;C.</span></div>
+      <h2 class="signin-title">Check your email</h2>
+      <div class="m-say">We&rsquo;ve sent a secure sign-in link to <b id="signinAddr"></b>. It works on any device. Your finished artwork will be available in My Collection.</div>
       <div class="acts"><div class="btn fill" id="signinDone">Close</div></div>
     </div>
   </div>
@@ -14862,6 +14853,5 @@ LCFeedback.mount({ trigger: '#mhScarab', endpoint: '/api/v1/feedback', context: 
 <script src="/groups-recovery-phone.next.js"></script>
 <script src="/creation-navigation.release1.next.js"></script>
 <script src="/site-masthead.next.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="/type-system.next.css">
 </body>
 </html>

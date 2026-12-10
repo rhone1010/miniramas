@@ -494,3 +494,5 @@ body.native-gallery :is(#liten-none,.room.room--curator) button.dcur__room.ui-ca
 @media(prefers-reduced-motion:reduce){.native-analysis-stage__lens{animation:none}}
 .native-analysis-stage{padding:18px 28px 16px;border-radius:14px;background:rgba(26,12,9,.82);border:1px solid rgba(189,150,94,.55);box-shadow:0 12px 34px rgba(0,0,0,.45)}
 .native-analysis-stage__text{white-space:nowrap}
+/* A chosen effect awaiting its photograph carries the same gold selection treatment. */
+body.native-gallery #stageScroll .card.is-pending,body.native-gallery #effectFloor .silo-card.is-pending,body.native-gallery #effectFloor [data-effect-id].is-pending{border:3px solid var(--gold)!important;box-shadow:0 0 0 2px var(--gold),0 0 22px var(--gold-soft),0 6px 14px rgba(52,36,25,.2)!important}

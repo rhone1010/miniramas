@@ -11,6 +11,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
           <div class="sc-photo-or"><span>Or</span></div>
           <button type="button" data-photo="camera" class="sc-camera-button">Take Photo</button>
           <div class="sc-camera" hidden><video autoplay muted playsinline></video><img alt="Camera preview" hidden><div><button type="button" data-photo="capture">Take Photo</button><button type="button" data-photo="retake" hidden>Retake</button><button type="button" data-photo="use" hidden>Use Photo</button></div></div>
+          <div class="sc-analysis" hidden><div class="sc-analysis__frame"><img alt="Your uploaded photo"><svg class="sc-analysis__lens" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="9"/><path d="m20 20 9 9"/></svg></div><p class="sc-analysis__text" role="status" aria-live="polite">Analyzing your photo&hellip;</p></div>
           <p class="sc-upload-status" role="status" aria-live="polite"></p><button type="button" data-photo="retry" hidden>Try again</button>
         </div>
       </section>
@@ -33,6 +34,12 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   const mobileCamera=document.createElement('input'); mobileCamera.type='file';mobileCamera.accept='image/*';mobileCamera.setAttribute('capture','environment');mobileCamera.hidden=true;host.append(mobileCamera);
   let gallery=false, expanded=false, shownPhoto=null, acceptedPhoto=null, replacing=false;
   let stream=null, shot=null, cameraRequest=0, poll=null, returnFocus=null, pending=false, observedBusy=false;
+  /* While a photograph is being analysed the window shows that photograph, the moving magnifying glass and the words, and nothing to press.
+     Shown only while an analysis is really under way (pending), never otherwise. */
+  const analysis=host.querySelector('.sc-analysis'), analysisImage=analysis.querySelector('img');
+  let previewUrl=null;
+  function preview(file){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=file?URL.createObjectURL(file):null;if(previewUrl)analysisImage.src=previewUrl;else analysisImage.removeAttribute('src');}
+  function showAnalysis(){const on=pending&&!isOpen('uploadRoutingModal')&&!isOpen('ageGate');analysis.hidden=!on;analysisImage.hidden=!previewUrl;host.classList.toggle('sc-analysing',on);}
   function stopCamera(){cameraRequest++;stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;camera.hidden=true;shot=null;}
   let closingUpload=null;
   function closeUpload(){
@@ -97,6 +104,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     }
     host.querySelector('.sc-analysis-spinner').hidden=!pending;
     host.querySelectorAll('[data-photo=browse],[data-photo=camera]').forEach(button=>{button.disabled=pending;});
+    showAnalysis();
   }
   /* Eligibility notes (the age gate and the wrong-Series note) belong to the series engine. They are only watched here, so the
      window can hand its controls back once the engine has said no. Nothing here accepts a photograph. */
@@ -106,7 +114,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
   let asked=false, gateSeen=false, pendingSince=0, dispatching=false;
   function release(message,canRetry){
     pending=false;observedBusy=false;pendingSince=0;panel.removeAttribute('aria-busy');status.textContent=message;
-    retry.hidden=!canRetry;if(!canRetry)lastFiles=null;
+    retry.hidden=!canRetry;if(!canRetry)lastFiles=null;showAnalysis();
   }
   function settleNotes(){
     const gate=isOpen('ageGate'), asking=isOpen('uploadRoutingModal');
@@ -129,7 +137,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     if(pending||!files?.length)return;
     const images=Array.from(files).filter(file=>file && file.size>0 && (!file.type||/^image\//.test(file.type)));
     if(!images.length){status.textContent='Choose an image file to continue.';return;}
-    files=images;lastFiles=images;if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();clearInterval(poll);poll=setInterval(update,200);status.textContent='Analyzing your photo2026';
+    files=images;lastFiles=images;preview(images[0]);if(window.LitenUploadTiming){window.LitenUploadTiming.failed=false;window.LitenUploadTiming.started=performance.now();}retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();clearInterval(poll);poll=setInterval(update,200);status.textContent='Analyzing your photo…';
     dispatching=true;try{bridge.uploadFiles(files);}finally{dispatching=false;}update();}
   function browse(){if(pending)return;clearInterval(poll);poll=setInterval(update,200);const input=bridge.uploadInput();if(input){input.value='';input.click();}else bridge.choosePhoto();}
   async function startCamera(){
@@ -171,7 +179,7 @@ window.LitenPhotoUI = function ({root, bridge, onAccepted, onExit, focusGallery}
     if(!event.target.files.length)return;
     /* One analysis at a time: a second file chosen while the first is being read is ignored. */
     if(pending && !dispatching){event.stopImmediatePropagation();event.target.value='';return;}
-    lastFiles=Array.from(event.target.files);retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();status.textContent='Analyzing your photo2026';
+    lastFiles=Array.from(event.target.files);preview(lastFiles[0]);retry.hidden=true;pending=true;observedBusy=false;pendingSince=Date.now();status.textContent='Analyzing your photo…';
     setTimeout(update,0);
   },true);
   drawer.addEventListener('keydown',event=>{if(event.key==='Escape')collapse();});

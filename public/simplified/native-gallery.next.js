@@ -65,6 +65,9 @@
   let selectedCategory=!groups&&bridge.registry.silos.some(item=>item.id===parameters.get('silo'))?parameters.get('silo'):null;
   const originalCards=groups?[]:[...document.querySelectorAll('#stageScroll .card[data-base-id]')];
   const cardSelector=groups?'#effectFloor [data-effect-id]':'#stageScroll .card[data-base-id]';
+  /* A chosen effect still waiting for its photograph is shown as chosen (and Continue appears, unavailable) even if the upload modal is closed.
+     The real selection is only made once analysis has accepted a photograph. */
+  const markWaiting=id=>{document.querySelectorAll(cardSelector).forEach(card=>card.classList.toggle('is-pending',!!id&&(card.dataset.effectId||card.dataset.baseId)===id));document.body.classList.toggle('native-pending',!!id);};
   document.addEventListener('click',event=>{
     const categoryButton=!groups&&event.target.closest('#iconNav [data-target],#discoveryRail [data-curator-room]');
     if(categoryButton){
@@ -79,8 +82,8 @@
     if(!card)return;
     event.preventDefault();event.stopImmediatePropagation();
     const id=card.dataset.effectId||card.dataset.baseId;
-    if(!bridge.photoReady()){pendingEffect=id;photos.openUpload({modal:true});return;}
-    pendingEffect=null;bridge.select(id);place();
+    if(!bridge.photoReady()){pendingEffect=id;markWaiting(id);photos.openUpload({modal:true});return;}
+    pendingEffect=null;markWaiting(null);bridge.select(id);place();
   },true);
   document.addEventListener('keydown',event=>{
     const card=event.target.closest(cardSelector);
@@ -169,7 +172,7 @@
     const firstRoom=rail.querySelector('[data-curator-room]:not([hidden]),[data-silo-id]:not([hidden])');
     if(firstRoom&&!rail.querySelector('.native-effects-list-title')){const h=document.createElement('h3');h.className='native-effects-list-title';h.textContent='Effects List';(firstRoom.parentElement===rail?firstRoom:firstRoom.parentElement).before(h);}
     const selectionHeading=matchMedia('(min-width:1025px)').matches?'Current Selection:':'Current Selection';if(selectionTitle.textContent!==selectionHeading)selectionTitle.textContent=selectionHeading;
-    const selected=bridge.selected().at(-1);selectedImage.hidden=!selected;selectionCard.hidden=!selected&&!small;effectEmpty.hidden=!!selected;document.body.classList.toggle('native-has-selection',!!selected);
+    const selected=bridge.selected().at(-1);selectedImage.hidden=!selected;selectionCard.hidden=!selected&&!small;effectEmpty.hidden=!!selected;document.body.classList.toggle('native-has-selection',!!selected);if(selected&&document.body.classList.contains('native-pending'))markWaiting(null);
     const sourcePhoto=photos.element.querySelector('.sc-inline-thumbnail');
     const sourceSrc=sourcePhoto?.getAttribute('src');sourceImage.hidden=!sourceSrc;
     if(sourceSrc && sourceImage.getAttribute('src')!==sourceSrc)sourceImage.src=sourceSrc;
@@ -202,7 +205,7 @@
     },true);}
     if(mobileForward && !document.body.classList.contains('is-format') && !document.body.classList.contains('groups-shapes')){if(mobileForward.textContent!=='Continue →')mobileForward.textContent='Continue →';mobileForward.disabled=!bridge.photoReady()||!bridge.selected().length;}
     const busy=photos.element.querySelector('.sc-upload-panel').getAttribute('aria-busy')==='true';
-    stageAnalysis(busy);
+    stageAnalysis(busy&&!photos.element.classList.contains('sc-photo-modal'));
     photoPrompt.classList.toggle('is-analyzing',busy);photoPrompt.disabled=busy;
     photoPrompt.classList.toggle('has-photo',bridge.photoReady()&&!busy);
     mount.classList.toggle('native-photo-busy',busy);
@@ -213,5 +216,6 @@
   const targetEffect=parameters.get('effect');if(targetEffect)requestAnimationFrame(()=>document.querySelector('[data-base-id="'+targetEffect+'"], [data-effect-id="'+targetEffect+'"]')?.scrollIntoView({block:'center',behavior:'instant'}));
   addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();});
   dispatchEvent(new Event('liten:gallery'));
+  if(!matchMedia('(max-width:1023px)').matches)
   document.documentElement.classList.remove('simplified-booting');
 })();

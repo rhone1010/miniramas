@@ -11,7 +11,7 @@
   const isSeries = /^\/series(\.next\.html)?$/.test(path);
   const link = document.createElement('link');
   link.rel = 'stylesheet'; link.href = '/simplified/mobile.next.css';
-  document.head.append(link);
+  if (!document.querySelector('link[href="/simplified/mobile.next.css"]')) document.head.append(link);
   if (isHome) document.documentElement.classList.add('m-home');
   if (isSeries) document.documentElement.classList.add('m-series-page');
 
@@ -21,6 +21,35 @@
     { id: 'pets', name: 'Pets', line: 'Companions, reimagined', focus: '50% 55%' },
     { id: 'groups', name: 'Groups', line: 'Everyone together, as art', focus: '50% 38%' }
   ];
+  /* ---- The front door on phones and tablets: what LITEN is, then the way into the Studio. "Explore the Studio" opens the Series
+     composition (?studio=1) exactly as it was. Gifts and Sets follow further down. ---- */
+  const studio = new URLSearchParams(location.search).get('studio') === '1';
+  if (isHome && !studio) document.documentElement.classList.add('m-intro-page');
+  function landing() {
+    const anchor = document.querySelector('.liten-masthead');
+    if (!anchor || document.querySelector('.m-intro')) return;
+    const intro = document.createElement('div');
+    intro.className = 'm-intro';
+    intro.innerHTML =
+      '<section class="m-intro__hero" aria-labelledby="m-intro-title">' +
+      '<p class="m-intro__eyebrow">Your Personal Art Studio</p>' +
+      '<h1 id="m-intro-title">Familiar faces.<br>Extraordinary art.</h1>' +
+      '<div class="m-intro__art">' +
+      '<img src="/homepage/assets/series-mobile/portraits.webp" alt="A portrait made as a mosaic" style="object-position:50% 30%" fetchpriority="high">' +
+      '<img src="/previews/pets/pets_jade.jpg" alt="A cat carved in jade" style="object-position:50% 62%" fetchpriority="high">' +
+      '<img src="/homepage/assets/series-mobile/groups.webp" alt="A group of friends in oil paint" style="object-position:50% 40%" fetchpriority="high">' +
+      '</div>' +
+      '<p class="m-intro__lead">Transform the people, pets and moments you love into extraordinary works of art.</p>' +
+      '<p class="m-intro__count">Over 150 artistic effects. Uniquely yours.</p>' +
+      '<a class="m-intro__go" href="/homepage-semicircle.next.html?studio=1">Explore the Studio <span aria-hidden="true">→</span></a>' +
+      '<p class="m-intro__close">Create something personal. Give something unforgettable.</p>' +
+      '</section>' +
+      '<section class="m-intro__gifts" aria-labelledby="m-intro-gifts">' +
+      '<img src="/gift-wizard/catalog-samples/portraits-matted-scene-mobile.webp" alt="A framed and matted LITEN portrait on a wall" loading="lazy">' +
+      '<div><p class="m-intro__eyebrow">Gifts</p><h2 id="m-intro-gifts">Made to be given.</h2><p>Turn a favorite creation into a print, canvas, mug or card.</p><a href="/gifts.next.html">Explore Gifts</a></div>' +
+      '</section>';
+    anchor.after(intro);
+  }
   const art = id => '/homepage/assets/series-mobile/' + id + '.webp';
   const enter = id => '/' + id + '-simplified.next.html';
 
@@ -103,6 +132,24 @@
       const id = button.dataset.target || button.dataset.siloId;
       return gallery.categoryName(id) || button.getAttribute('title') || button.getAttribute('aria-label') || id;
     };
+    /* Choose a Shape begins with what is being made: the photograph, the chosen effect, and a way to change the photograph
+       (the same upload window as everywhere else). It only mirrors the Studio's own selection. */
+    let card = null;
+    function summary() {
+      const grid = [...document.querySelectorAll('#aspectView .aspect-row, #groupsShapes .aspect-row')].find(row => row.getClientRects().length);
+      if (!grid) return;
+      if (!card) {
+        card = document.createElement('div'); card.className = 'm-shape-summary';
+        card.innerHTML = '<img class="m-shape-summary__photo" alt="Your photo"><span aria-hidden="true">→</span><img class="m-shape-summary__effect" alt=""><div class="m-shape-summary__text"><small>Your selected effect</small><strong></strong></div><button type="button">Change photo</button>';
+        card.querySelector('button').onclick = () => document.querySelector('.native-source-change')?.onclick?.();
+      }
+      if (card.nextElementSibling !== grid) grid.before(card);
+      const copy = (from, to) => { const src = document.querySelector(from)?.getAttribute('src'); to.hidden = !src; if (src && to.getAttribute('src') !== src) to.src = src; };
+      copy('.native-selected-source', card.querySelector('.m-shape-summary__photo'));
+      copy('.native-selected-effect', card.querySelector('.m-shape-summary__effect'));
+      const name = document.querySelector('.native-selected-name')?.textContent || '';
+      const label = card.querySelector('strong'); if (label.textContent !== name) label.textContent = name;
+    }
     function sync() {
       const shape = document.body.classList.contains('is-format') || document.body.classList.contains('groups-shapes');
       const on = small.matches;
@@ -117,9 +164,12 @@
       /* The Curator drawer is retired here: if the older engine opens it, close it so nothing stays hidden behind it. */
       if (document.body.classList.contains('rail-open')) document.body.classList.remove('rail-open');
       if (document.body.classList.contains('ux-groups-curator')) document.body.classList.remove('ux-groups-curator');
-      if (shape) return;
+      if (shape) return summary();
       if (strip.parentElement !== main) main.insertBefore(strip, scroll.parentElement === main ? scroll : null);
-      take(document.querySelector('.native-gender-bar'));
+      /* Men / Women sits at the right of the "Choose Your Effect" heading row, once. */
+      const gender = document.querySelector('.native-gender-bar');
+      if (gender && gender.parentElement !== nav) { if (!homes.has(gender)) homes.set(gender, [gender.parentElement, gender.nextSibling]); nav.append(gender); }
+      nav.classList.toggle('m-has-gender', !!gender && !gender.hidden && gender.childElementCount > 0);
       const rail = document.querySelector(groups ? '#groupsRoomMap' : '#iconNav');
       take(rail);
       rail?.querySelectorAll('button[data-target],button[data-silo-id]').forEach(button => {
@@ -158,8 +208,12 @@
     let ticks = 0;
     const settle = setInterval(() => { measureTop(); worlds(); if (++ticks > 25) clearInterval(settle); }, 200);
     addEventListener('resize', measureTop);
-    if (isHome || isSeries) seriesStage();
-    if (window.LitenGallery) effectsStage(); else addEventListener('liten:gallery', effectsStage, { once: true });
+    if (isHome && !studio) landing();
+    else if (isHome || isSeries) seriesStage();
+    /* The phone layout is uncovered only once it is built (and its images' stylesheet, loaded with the page, is applied). */
+    const reveal = () => { if (!small.matches) return; measureTop(); worlds(); document.documentElement.classList.remove('simplified-booting'); };
+    if (window.LitenGallery) { effectsStage(); reveal(); }
+    else { addEventListener('liten:gallery', () => { effectsStage(); reveal(); }, { once: true }); if (!new URLSearchParams(location.search).has('gallery')) reveal(); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

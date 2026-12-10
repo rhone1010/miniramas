@@ -37,7 +37,7 @@ html body.liten-step-2 #stage-c .sc-worlds[style*="--world-count: 3"] .sc-world-
 html body.liten-step-2 #stage-c .sc-worlds .sc-world-card.m-wide{grid-column:1/-1!important;order:99!important}
 html body.liten-step-2 #stage-c .sc-worlds .sc-world-card:not(.m-wide){grid-column:auto!important}
 html body.liten-step-2 #stage-c .sc-worlds .sc-strip,html body.liten-step-2 #stage-c .sc-worlds .sc-strip picture,html body.liten-step-2 #stage-c .sc-worlds .sc-strip picture>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
-html body.liten-step-2 #stage-c .sc-worlds .sc-strip picture>img{object-fit:cover!important;object-position:50% 25%}
+html body.liten-step-2 #stage-c .sc-worlds .sc-strip picture>img{object-fit:cover!important;object-position:var(--sc-mobile-position,50% 25%)}
 html body.liten-step-2 #stage-c .sc-worlds .sc-strip .sc-world-label{left:8px!important;right:8px!important;bottom:8px!important;gap:6px!important;font-size:clamp(17px,4.8vw,28px)!important;line-height:1.1!important;text-shadow:0 1px 6px rgba(0,0,0,.85)}
 html body.liten-step-2 #stage-c .sc-worlds .sc-world-label>img{width:28px!important;height:28px!important}
 html body.liten-step-2 #stage-c .sc-worlds .sc-enter{display:none!important}
@@ -134,4 +134,75 @@ html body.native-gallery.m-shape .phone-dock:not([hidden]){display:flex!importan
 html body.native-gallery.m-shape .phone-dock :is(.phone-utility,.phone-progress){display:none!important}
 html body.native-gallery.m-shape .phone-dock .phone-forward{flex:1;width:100%!important;max-width:none!important;height:52px!important;min-height:52px!important;margin:0!important;border-radius:6px;font:600 22px/1 'Cormorant Garamond',Cormorant,Georgia,serif!important}
 html body.native-gallery.m-shape #aspectView #btnCraft#btnCraft{display:none!important}
+}
+
+/* ---- Dec: Choose Your Effect, artwork first. No source panel (the photograph is handled in its modal and summarised on Shape),
+        no Continue until an effect is chosen, one Men / Women toggle on the heading row. ---- */
+@media(max-width:1023px){
+ html body.native-gallery.m-effects :is(#discoveryView,#workshop)>.native-selection-controls:not(#liten-a){display:none!important}
+ html body.native-gallery.m-effects:not(.native-has-selection):not(.native-pending){--m-bar:0px}
+ html body.native-gallery.m-effects:not(.native-has-selection):not(.native-pending)>.native-continue.native-continue:not(#liten-a):not(#liten-b){display:none!important}
+ html body.native-gallery.m-effects:not(.native-has-selection):not(.native-pending)::after{display:none}
+ html body.native-gallery.m-effects :is(#stageScroll,#effectFloor) :is(.title-card .agetog,#ageTog){display:none!important}
+ html body.native-gallery.m-effects :is(#stageScroll,#effectFloor) .title-card:not(#liten-a){display:none!important}
+ html body.native-gallery.liten-elastic-nav.m-effects .elastic-nav .elastic-nav__title:not(#liten-a){justify-content:flex-start!important;text-align:left!important;padding:0 16px!important;font-size:25px!important}
+ html body.native-gallery.liten-elastic-nav.m-effects .elastic-nav.m-has-gender .elastic-nav__title:not(#liten-a){padding-right:152px!important;white-space:nowrap}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar:not(#liten-a){position:absolute!important;right:14px!important;left:auto!important;top:auto!important;bottom:6px!important;width:auto!important;height:36px!important;margin:0!important;padding:0!important;display:block!important;z-index:2}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar .agetog:not(#liten-a){display:flex!important;flex-direction:row!important;gap:0!important;width:auto!important;height:36px!important;margin:0!important;padding:2px!important;border:1px solid #BD965E!important;border-radius:8px!important;background:#2C211B!important}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar .agetog-b:not(#liten-a):not(#liten-b){flex:none!important;width:auto!important;min-width:56px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#F0EBE1!important;font:500 13px/1 'Inter',system-ui,sans-serif!important}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar .agetog-b.is-on:not(#liten-a):not(#liten-b){background:#D5B785!important;color:#28211B!important}
+ html body.native-gallery.m-shape .elastic-nav>.native-gender-bar:not(#liten-a){display:none!important}
+}
+@media(max-width:1023px){
+ html body.native-gallery.liten-elastic-nav.m-effects .elastic-nav.m-has-gender .elastic-nav__title:not(#liten-a):not(#liten-b){font-size:clamp(19px,5.7vw,25px)!important;padding-left:14px!important;padding-right:134px!important}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar:not(#liten-a):not(#liten-b){bottom:8px!important;height:32px!important;right:12px!important}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar .agetog:not(#liten-a):not(#liten-b){height:32px!important;min-height:0!important}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar .agetog-b:not(#liten-a):not(#liten-b):not(#liten-c){min-width:50px!important;height:26px!important;min-height:26px!important;max-height:26px!important;padding:0 6px!important;line-height:26px!important;position:relative}
+ html body.native-gallery.m-effects .elastic-nav>.native-gender-bar .agetog-b:not(#liten-a):not(#liten-b):not(#liten-c)::after{content:"";position:absolute;inset:-9px 0}
+}
+
+/* ---- Dec: Choose a Shape. A compact summary above; two columns of 2:3 buttons that do not stretch to fill the screen; more air around them. ---- */
+.m-shape-summary{display:none}
+@media(max-width:1023px){
+ html body.native-gallery.m-shape :is(#aspectView,#groupsShapes):not(#liten-a){padding:12px 22px 16px!important}
+ html body.native-gallery.m-shape .m-shape-summary{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;align-items:center;gap:8px;box-sizing:border-box;flex:none;width:100%;max-width:520px;margin:0 auto 14px;padding:8px 10px;background:#F0EBE1;border:1px solid #BD965E;border-radius:8px;color:#2a201b;text-align:left}
+ html body.native-gallery.m-shape .m-shape-summary img:not(#liten-a):not(#liten-b){width:48px!important;height:48px!important;max-width:48px!important;margin:0!important;object-fit:cover;border-radius:6px;border:1px solid #BCA17A}
+ html body.native-gallery.m-shape .m-shape-summary img[hidden]{display:none!important}
+ html body.native-gallery.m-shape .m-shape-summary>span{color:#8a7767;font:400 14px/1 'Inter',sans-serif}
+ html body.native-gallery.m-shape .m-shape-summary__text{display:flex;flex-direction:column;min-width:0}
+ html body.native-gallery.m-shape .m-shape-summary__text small{font:500 11px/1.3 'Inter',sans-serif;color:#6b5c4c}
+ html body.native-gallery.m-shape .m-shape-summary__text strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 16px/1.25 'Inter',sans-serif;color:#591F28}
+ html body.native-gallery.m-shape .m-shape-summary button:not(#liten-a):not(#liten-b){min-width:0!important;width:auto!important;min-height:44px!important;margin:0!important;padding:0 2px!important;border:0!important;background:none!important;color:#591F28!important;font:600 13px/1.2 'Inter',sans-serif!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+ html body.native-gallery.m-shape :is(#aspectView,#groupsShapes) .aspect-row:not(#liten-a):not(#liten-b){flex:0 0 auto!important;grid-auto-rows:auto!important;align-content:start;gap:14px!important;height:auto!important;min-height:0!important;max-height:none!important;width:min(100%,max(264px,calc((100dvh - var(--m-top,164px) - var(--m-bar) - 124px) * .667)))!important;margin:0 auto!important}
+ html body.native-gallery.m-shape :is(#aspectView,#groupsShapes) .aspect-row .aspect-opt:not(#liten-a):not(#liten-b){height:auto!important;aspect-ratio:2/3!important;align-self:start}
+ html body.native-gallery.m-shape :is(#aspectView,#groupsShapes) .aspect-row:has(.aspect-opt:nth-of-type(5)):not(#liten-a):not(#liten-b){width:100%!important;max-width:420px!important}
+ html body.native-gallery.m-shape :is(#aspectView,#groupsShapes) .aspect-row:has(.aspect-opt:nth-of-type(5)) .aspect-opt:not(#liten-a):not(#liten-b):not(#liten-c){aspect-ratio:4/5!important}
+}
+@media(max-width:1023px){
+ html body.native-gallery.m-shape .m-shape-summary.m-shape-summary{gap:6px;padding:8px}
+ html body.native-gallery.m-shape .m-shape-summary.m-shape-summary img:not(#liten-a):not(#liten-b){width:42px!important;height:42px!important;max-width:42px!important}
+ html body.native-gallery.m-shape .m-shape-summary__text small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body.native-gallery.m-shape .m-shape-summary__text strong{font-size:15px}
+ html body.native-gallery.m-shape .m-shape-summary button:not(#liten-a):not(#liten-b){font-size:12px!important}
+}
+
+/* ---- Dec: mobile front door. Espresso ground, one strong headline, three works, one gold action. ---- */
+.m-intro{display:none}
+@media(max-width:1023px){
+ .m-intro{display:block;background:#28211B;color:#F0EBE1;text-align:center}
+ .m-intro__hero{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:calc(100svh - var(--masthead-h,60px));max-width:560px;margin:0 auto;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+ html body .m-intro .m-intro__eyebrow{margin:0 0 10px;font:600 12px/1.3 'Inter',system-ui,sans-serif!important;letter-spacing:.18em;text-transform:uppercase;color:#D5B785}
+ html body .m-intro h1{margin:0 0 16px;font:700 clamp(34px,10vw,50px)/1.06 'Cormorant Garamond',Georgia,serif!important;color:#F6EBD2}
+ .m-intro__art{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;flex:0 1 auto}
+ .m-intro__art img{display:block;width:100%;height:clamp(150px,27svh,300px);object-fit:cover;border-radius:10px;border:1px solid rgba(189,150,94,.65)}
+ html body .m-intro .m-intro__lead{margin:16px 0 0;max-width:24em;font:400 16px/1.5 'Inter',system-ui,sans-serif!important;color:#F0EBE1}
+ html body .m-intro .m-intro__count{margin:10px 0 0;font:500 14px/1.4 'Inter',system-ui,sans-serif!important;color:#D5B785}
+ html body .m-intro a.m-intro__go{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:54px;margin-top:16px;border-radius:8px;background:#BD965E;color:#28211B;font:600 17px/1 'Inter',system-ui,sans-serif!important;text-decoration:none}
+ html body .m-intro a:focus-visible{outline:3px solid #F6EBD2;outline-offset:2px}
+ html body .m-intro .m-intro__close{margin:14px 0 0;font:500 14px/1.45 'Inter',system-ui,sans-serif!important;color:#F0EBE1}
+ .m-intro__gifts{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;box-sizing:border-box;max-width:560px;margin:0 auto;padding:32px 20px 34px;border-top:1px solid rgba(189,150,94,.45)}
+ .m-intro__gifts img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px}
+ html body .m-intro .m-intro__gifts h2{margin:0 0 8px;font:700 30px/1.1 'Cormorant Garamond',Georgia,serif!important;color:#F6EBD2}
+ html body .m-intro .m-intro__gifts p:not(.m-intro__eyebrow){margin:0 0 16px;font:400 15px/1.5 'Inter',system-ui,sans-serif!important}
+ html body .m-intro .m-intro__gifts a{display:inline-flex;align-items:center;min-height:46px;padding:0 24px;border:1px solid #BD965E;border-radius:8px;color:#F0EBE1;font:500 15px/1 'Inter',system-ui,sans-serif!important;text-decoration:none}
 }

@@ -4,6 +4,7 @@
 import { medal, seal } from './medal.next.js';
 import { remaining, rewardLine, escapeText as esc, loadSets } from './words.next.js';
 import './celebrate.next.js';
+if (/collection/.test(location.pathname)) import('./artwork-medals.next.js');
 
 const SHOWN = 4, FULL = 136, COMPACT = 38;
 const desktop = matchMedia('(min-width:1024px)');
@@ -107,6 +108,8 @@ function effects() {
 function collection() {
   const rail = document.getElementById('discoveryRail');
   if (!visible(rail)) return withdraw();
+  /* Phones and tablets: no separate module under the artwork; its own achievements sit on the artwork frame instead (artwork-medals.next.js). */
+  if (!desktop.matches) return withdraw();
   place(rail, desktop.matches ? 'collection' : 'strip');
   if (!desktop.matches) { mode('full'); return; }
   const others = [...rail.children].filter(el => el !== module && visible(el) && getComputedStyle(el).position !== 'absolute');

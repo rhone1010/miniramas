@@ -1,10 +1,10 @@
 /* My Sets: the achievement catalog (rail), six achievements at a time and the reward fan deck (stage), and the expanded achievement.
    Everything shown comes from GET /api/v1/sets; the page decides nothing about eligibility.
    One selection drives the catalog row, the medal and the reward card together. */
-import { medal, seal } from './medal.next.js';
+import { medal, seal, pipSizes } from './medal.next.js';
 import { mountDeck } from './deck.next.js';
 import { standing, remaining, rewardLine, escapeText as esc, loadSets } from './words.next.js';
-import { collectButton, wireCollect } from './collect.next.js';
+import { collectButton, wireCollect, needed } from './collect.next.js';
 import './celebrate.next.js';
 
 const TABS = [['portraits', 'Portraits'], ['pets', 'Pets'], ['groups', 'Groups'], ['cross', 'Cross-Series']];
@@ -123,6 +123,27 @@ const REWARD_TERMS = {
 };
 const journey = (e, x) => e.edition === 'cross' ? `/${x.ids[0]}-simplified.next.html` : `/${e.edition}-simplified.next.html${x.world ? `?gallery=1&world=${encodeURIComponent(x.world)}` : ''}`;
 
+/* Phone and tablet achievement: where you are, which achievement, how far along, the reward, what is still needed, and the action. */
+const phone = matchMedia('(max-width:1023px)');
+function phoneDetail(set, e, tiles, choose) {
+  const r = e.reward, n = Math.max(1, e.required), lit = e.earned ? n : data.signedIn ? Math.min(e.count, n) : 0;
+  const pips = pipSizes(n).map((d, i) => `<i class="${i < lit ? 'is-on' : ''}" style="width:${(11 + 9 * (n === 1 ? 1 : i / (n - 1))).toFixed(1)}px"></i>`).join('');
+  const progress = e.earned ? 'Earned' : !data.signedIn ? `${n} ${e.edition === 'cross' ? 'Series' : 'effects'} to collect` : `${lit} of ${n} ${e.edition === 'cross' ? 'Series completed' : 'effects collected'}`;
+  const left = e.earned ? 'This Set is complete.' : `You still need ${needed(e)}.`;
+  return `<div class="ach-nav">
+      <button type="button" class="m-back set-detail__close" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <ol><li><button type="button" data-sets-home>My Sets</button></li><li aria-current="page">${esc(e.series)}</li></ol>
+    </div>
+    <div class="set-detail__body">
+      <header class="ach-head"><img src="/sets/medals/${esc(set.id)}.webp" alt="" width="76" height="76">
+        <div><h2 id="set-detail-title">${esc(set.name)}</h2><p class="ach-progress"><span>${esc(e.series)}</span> · ${esc(progress)}</p><div class="ach-pips" aria-hidden="true">${pips}</div></div></header>
+      <section class="ach-reward" aria-labelledby="ach-reward-title"><h3 id="ach-reward-title">Your Exclusive Reward</h3>
+        <img src="${esc(r.art)}" alt="${esc(r.name)}"><p class="ach-reward__name">${esc(r.name)}</p><p class="ach-reward__say">${esc(r.description)}</p></section>
+      <section class="ach-need"><h3>Complete Your Set${choose ? ` <small>any ${n}</small>` : ''}</h3><ul class="set-effects">${tiles}</ul><p class="ach-left">${esc(left)}</p></section>
+    </div>
+    <div class="set-detail__action">${collectButton(set, e, data)}</div>`;
+}
+
 function open(setId) {
   const set = data.sets.find(s => s.id === setId);
   if (!set) return;
@@ -131,7 +152,12 @@ function open(setId) {
   const tiles = e.effects.map(x => `<li class="${x.collected ? 'is-collected' : ''}"><a href="${journey(e, x)}"><span class="set-effect__art">${x.art ? `<img src="${esc(x.art)}" alt="" loading="lazy">` : `<b>${esc(x.concept.replace(/^Any | effect$/g, ''))}</b>`}${x.collected ? seal() : ''}</span><span>${esc(x.label.replace(/^Any | effect$/g, ''))}</span></a></li>`).join('');
   const choose = e.effects.length > e.required;
   const r = e.reward, pct = e.earned ? 100 : Math.round(Math.min(e.count, e.required) / e.required * 100);
-  dialog.innerHTML = `<button type="button" class="set-detail__close" aria-label="Close">×</button>
+  if (phone.matches) {
+    dialog.classList.add('set-detail--m');
+    dialog.innerHTML = phoneDetail(set, e, tiles, choose);
+  } else {
+    dialog.classList.remove('set-detail--m');
+    dialog.innerHTML = `<button type="button" class="set-detail__close" aria-label="Close">×</button>
   <figure class="set-detail__reward"><img src="${esc(r.art)}" alt="${esc(r.name)}"></figure>
   <div class="set-detail__body">
     <header class="set-detail__head">${badge(set, e, 'lg', { tag: false })}<div><p class="set-detail__series">${esc(e.series)} edition</p><h2 id="set-detail-title">${esc(set.name)}</h2><p class="set-detail__line">${esc(set.line)}</p></div></header>
@@ -141,6 +167,7 @@ function open(setId) {
     <section class="set-detail__gift"><h3>Your Exclusive Reward</h3><p class="set-detail__rname">${esc(r.name)}</p><p>${esc(r.description)}</p><p class="set-detail__terms">${esc(data.signedIn ? REWARD_TERMS[r.state] : REWARD_TERMS.locked)}</p></section>
   </div>
   <div class="set-detail__action">${collectButton(set, e, data)}</div>`;
+  }
   dialog.dataset.set = setId; wireCollect(dialog);
   tip.hidden = true;
   if (!dialog.open) dialog.showModal();
@@ -150,7 +177,17 @@ function open(setId) {
 
 /* Closing leaves the Series, filter and selection exactly as they were. */
 dialog.addEventListener('close', () => { history.replaceState(null, '', location.pathname + location.search); document.querySelector(`.sets-medal[data-set="${dialog.dataset.set}"], .cat-row[data-set="${dialog.dataset.set}"]`)?.focus({ preventScroll: true }); });
-dialog.addEventListener('click', ev => { if (ev.target === dialog || ev.target.closest('.set-detail__close')) dialog.close(); });
+/* Back returns to wherever the customer came from: the artwork, the effects gallery or the homepage when they arrived by a link; the My Sets list otherwise. */
+let arrivedByLink = false;
+dialog.addEventListener('click', ev => {
+  if (ev.target.closest('[data-sets-home]')) { arrivedByLink = false; return dialog.close(); }
+  if (ev.target !== dialog && !ev.target.closest('.set-detail__close')) return;
+  if (arrivedByLink && phone.matches && ev.target.closest('.set-detail__close') && history.length > 1) {
+    let internal = false; try { internal = new URL(document.referrer).origin === location.origin; } catch {}
+    if (internal) return history.back();
+  }
+  dialog.close();
+});
 
 function showTip(card) {
   if (!matchMedia('(hover:hover) and (min-width:1024px)').matches) return;
@@ -168,5 +205,5 @@ grid.addEventListener('focusin', ev => { const c = ev.target.closest('[data-set]
 grid.addEventListener('focusout', () => { tip.hidden = true; });
 
 loadSets()
-  .then(d => { data = d; paint(); const m = location.hash.match(/^#set=([a-z-]+)$/); if (m) { if (list.some(x => x.set.id === m[1])) choose(m[1]); open(m[1]); } })
+  .then(d => { data = d; paint(); const m = location.hash.match(/^#set=([a-z-]+)$/); if (m) { if (list.some(x => x.set.id === m[1])) choose(m[1]); arrivedByLink = true; open(m[1]); } })
   .catch(() => { document.querySelector('.sets-loading')?.remove(); note.hidden = false; note.textContent = 'Sets could not be loaded. Please try again.'; });

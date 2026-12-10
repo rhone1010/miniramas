@@ -1,5 +1,6 @@
 // lib/sets/view.ts
 // The public shape of the Sets: the catalog and every reward for anyone (discovery is open), plus progress for a signed-in customer.
+import { womanVariantOf } from '@/lib/v1/portraits/effect-registry'
 import { SETS, type EditionKey } from './catalog'
 import { OFFERED_EFFECTS } from './effects'
 import { computeProgress, type EditionProgress } from './progress'
@@ -22,7 +23,9 @@ export function setsView(progress: EditionProgress[] | null, redemptions: Redemp
           count: progress ? p.count : 0, earned, earnedAt: progress ? p.earnedAt : null,
           effects: e.families.map(f => {
             const offered = f.ids.map(id => OFFERED_EFFECTS[`${e.edition}:${id}`]).find(Boolean)
-            return { key: f.key, ids: f.ids, concept: f.concept, label: f.concept, art: offered?.art ?? null, world: offered?.world ?? null, collected: !!progress && p.collected.includes(f.key) }
+            /* every stored effect id that fills this slot, including the woman variants of a Portraits effect (progress folds them the same way) */
+            const match = e.edition === 'portraits' ? f.ids.flatMap(id => [id, womanVariantOf(id)].filter((x): x is string => !!x)) : f.ids
+            return { key: f.key, ids: f.ids, match, concept: f.concept, label: f.concept, art: offered?.art ?? null, world: offered?.world ?? null, collected: !!progress && p.collected.includes(f.key) }
           }),
           awaiting: 0,
           reward: publicReward(set.id, e.edition, earned, progress ? redemptions : []),

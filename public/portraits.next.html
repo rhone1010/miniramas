@@ -4917,6 +4917,7 @@ body.is-lboxed{ overflow:hidden }
      she says while she is still saying it. data-attention lets her trigger
      pulse when a person is plainly moving around and getting nowhere. -->
 <script src="/concierge.js" defer data-dock data-attention></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="/type-system.next.css">
 </head>
 <body>
 
@@ -5425,12 +5426,8 @@ body.is-lboxed{ overflow:hidden }
   <div class="modal m-card">
     <button class="m-x" id="signinX" aria-label="Close">&times;</button>
     <div id="signinAsk">
-      <div class="m-head"><img class="m-mark" src="/icons/curator-c.svg" alt="">
-        <div class="m-title">Curator&rsquo;s Note</div></div>
-      <div class="m-rule"><span class="m-fleuron">&#10086;</span></div>
-      <div class="m-say">Before I begin &mdash; where shall I send your work?
-          I&rsquo;ll email you a link to sign in. There is no password to remember.
-          <span class="sig">&mdash;&thinsp;C.</span></div>
+      <h2 class="signin-title">Your Personal Collection</h2>
+      <div class="m-say">Sign in to create and keep your artwork in your personal collection. We&rsquo;ll email you a secure sign-in link. No password needed.</div>
       <label class="signin-lbl" for="signinEmail">Email</label>
       <input class="signin-in" id="signinEmail" type="email" autocomplete="email"
              placeholder="you@example.com" spellcheck="false">
@@ -5442,17 +5439,11 @@ body.is-lboxed{ overflow:hidden }
              autocapitalize="characters" spellcheck="false" placeholder="">
       <div class="signin-err" id="signinErr"></div>
       <div class="acts"><div class="btn fill" id="signinSend">Send the link</div></div>
-      <div class="m-safe">Nothing is charged until your piece is crafted.</div>
+      <div class="m-safe">Your finished artwork will be available in My Collection.</div>
     </div>
     <div id="signinSent" hidden>
-      <div class="m-head"><img class="m-mark" src="/icons/curator-c.svg" alt="">
-        <div class="m-title">Curator&rsquo;s Note</div></div>
-      <div class="m-rule"><span class="m-fleuron">&#10086;</span></div>
-      <div class="m-say">The link is on its way to <b id="signinAddr"></b>.
-        It can take a few minutes to arrive, and do check your spam folder;
-        some mailboxes are suspicious of new friends.
-          Open it and I&rsquo;ll have everything just as you left it &mdash; the
-          link works on any device.<span class="sig">&mdash;&thinsp;C.</span></div>
+      <h2 class="signin-title">Check your email</h2>
+      <div class="m-say">We&rsquo;ve sent a secure sign-in link to <b id="signinAddr"></b>. It works on any device. Your finished artwork will be available in My Collection.</div>
       <div class="acts"><div class="btn fill" id="signinDone">Close</div></div>
     </div>
   </div>
@@ -12465,6 +12456,5 @@ document.addEventListener('click', function(e){
 </script>
 
 <script src="/welcome.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="/type-system.next.css">
 </body>
 </html>

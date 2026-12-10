@@ -28,3 +28,4 @@
 .sets-promo h2{font:600 var(--ty-title,42px)/1.1 var(--sets-serif,'Cormorant Garamond',Georgia,serif)}
 .sets-promo__copy{font:400 var(--ty-desc,16px)/1.6 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
 .sets-promo__cta{font:500 var(--ty-crumb,15px)/1 var(--sets-sans,'Inter',system-ui,Arial,sans-serif)}
+.sets-promo__medals a{text-decoration:none}

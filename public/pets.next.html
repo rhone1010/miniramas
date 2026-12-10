@@ -2995,6 +2995,7 @@ body.mc-unlock-review #mycollBackRail{margin-top:auto;padding-top:18px}
   #discoveryView .silo-block[data-pets-rows] .effect-grid{ height:auto; container-type:normal; grid-template-rows:repeat(var(--pets-room-rows),calc((100cqh - var(--card-gap)) / 2)) }
 }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="/type-system.next.css">
 </head>
 <body>
 <!-- discovery-consolidated-draft.html
@@ -9696,26 +9697,18 @@ LCFeedback.mount({
   <div class="modal m-card">
     <button class="m-x" id="signinX" aria-label="Close">&times;</button>
     <div id="signinAsk">
-      <div class="m-head"><img class="m-mark" src="/icons/curator-c.svg" alt="">
-        <div class="m-title">Curator&rsquo;s Note</div></div>
-      <div class="m-rule"><span class="m-fleuron">&#10086;</span></div>
-      <div class="m-say">Before I begin &mdash; where shall I send your work?
-          I&rsquo;ll email you a link to sign in. There is no password to remember.
-          <span class="sig">&mdash;&thinsp;C.</span></div>
+      <h2 class="signin-title">Your Personal Collection</h2>
+      <div class="m-say">Sign in to create and keep your artwork in your personal collection. We&rsquo;ll email you a secure sign-in link. No password needed.</div>
       <label class="signin-lbl" for="signinEmail">Email</label>
       <input class="signin-in" id="signinEmail" type="email" autocomplete="email"
              placeholder="you@example.com" spellcheck="false">
       <div class="signin-err" id="signinErr"></div>
       <div class="acts"><div class="btn fill" id="signinSend">Send the link</div></div>
-      <div class="m-safe">Nothing is charged until your piece is crafted.</div>
+      <div class="m-safe">Your finished artwork will be available in My Collection.</div>
     </div>
     <div id="signinSent" hidden>
-      <div class="m-head"><img class="m-mark" src="/icons/curator-c.svg" alt="">
-        <div class="m-title">Curator&rsquo;s Note</div></div>
-      <div class="m-rule"><span class="m-fleuron">&#10086;</span></div>
-      <div class="m-say">The link is on its way to <b id="signinAddr"></b>.
-          Open it and I&rsquo;ll have everything just as you left it &mdash; the
-          link works on any device.<span class="sig">&mdash;&thinsp;C.</span></div>
+      <h2 class="signin-title">Check your email</h2>
+      <div class="m-say">We&rsquo;ve sent a secure sign-in link to <b id="signinAddr"></b>. It works on any device. Your finished artwork will be available in My Collection.</div>
       <div class="acts"><div class="btn fill" id="signinDone">Close</div></div>
     </div>
   </div>
@@ -9826,6 +9819,5 @@ if (signinDone) signinDone.addEventListener('click', closeSignin);
   });
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="/type-system.next.css">
 </body>
 </html>
