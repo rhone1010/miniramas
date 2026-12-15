@@ -31,6 +31,6 @@ var IMG = function(id){ return '/previews/foyer-flip/' + id + '.jpg'; };
 var REVEAL_POOL = [
   ['flip_05','Plushy'],
   ['flip_03','Quilted'],
-  ['flip_18','Cast Glass'],
+  ['flip_18','Sea Glass'],
   ['flip_10','Impressionism'],
 ];
