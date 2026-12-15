@@ -131,7 +131,7 @@ const PAGES: Record<string, string> = {
      floor wondering where their collection went. See
      scripts/patch-portraits-panel-boot.py. */
   '/account': '/account.next.html',
-  '/collection': '/pets.html',
+  '/collection': '/collection-simplified.next.html',
   '/print': '/print-studio.next.html',
   '/help': '/discovery-consolidated-draft.html',
 };
