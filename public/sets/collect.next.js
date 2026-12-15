@@ -1,4 +1,4 @@
-/* "Collect Your Reward": one button, one set of states, shared by My Sets and the expanded achievement.
+/* "Collect Your Reward": one button, one set of states, shared by Collection Rewards and the expanded achievement.
    Incomplete: muted but interactive; hover, focus, click or tap says exactly what is still needed.
    Complete: illuminated gold, opens the existing complimentary reward journey (Photo, Analysis, Shape, Craft, My Collection).
    Redeemed: "View Your Reward". Signed out: discovery stays public; signing in is asked for when progress or redemption is wanted. Entitlement rules are the server's and are not decided here. */

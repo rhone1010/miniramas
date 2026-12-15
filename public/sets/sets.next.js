@@ -1,9 +1,9 @@
-/* My Sets: the achievement catalog (rail), six achievements at a time and the reward fan deck (stage), and the expanded achievement.
+/* Collection Rewards: the achievement catalog (rail), six achievements at a time and the reward fan deck (stage), and the expanded achievement.
    Everything shown comes from GET /api/v1/sets; the page decides nothing about eligibility.
    One selection drives the catalog row, the medal and the reward card together. */
 import { medal, seal, pipSizes } from './medal.next.js';
 import { mountDeck } from './deck.next.js';
-import { standing, remaining, rewardLine, escapeText as esc, loadSets } from './words.next.js';
+import { standing, remaining, rewardLine, rewardArt, escapeText as esc, loadSets } from './words.next.js';
 import { collectButton, wireCollect, needed } from './collect.next.js';
 import './celebrate.next.js';
 
@@ -47,7 +47,25 @@ function sync({ scroll = true } = {}) {
   });
   const row = catalog.querySelector('.cat-row.is-selected');
   if (row && scroll) row.scrollIntoView({ block: 'nearest' });
-  paintMedals(); paintCollect();
+  paintMedals(); paintCollect(); paintBrief();
+}
+
+/* What the selected medallion asks for, how far along the customer is, and what they receive: visible together without opening anything. */
+function paintBrief() {
+  const host = $('.sets-brief'), cur = list[index()];
+  if (!host) return;
+  host.hidden = !cur;
+  if (!cur) { host.innerHTML = ''; return; }
+  const { set, edition: e } = cur, n = Math.max(1, e.required), lit = e.earned ? n : data.signedIn ? Math.min(e.count, n) : 0, choose = e.effects.length > e.required;
+  const shown = choose ? e.effects.slice(0, 5) : e.effects;
+  const fx = shown.map(x => `<li class="${x.collected ? 'is-collected' : ''}"><a href="${journey(e, x)}">${x.collected ? '<i aria-hidden="true">✓</i>' : '<i aria-hidden="true"></i>'}<span>${esc(x.label.replace(/^Any | effect$/g, ''))}</span>${x.collected ? '<em class="sr-only"> collected</em>' : ''}</a></li>`).join('');
+  host.innerHTML = `<p class="brief__kicker">${esc(e.series)} · ${esc(set.name)}</p>
+    <h2>${esc(set.line)}</h2>
+    <div class="brief__progress"><strong>${esc(e.earned ? 'Earned' : data.signedIn ? `${lit} of ${n} collected` : `${n} to collect`)}</strong><div class="set-detail__track" aria-hidden="true"><i style="width:${Math.round(lit / n * 100)}%"></i></div></div>
+    <h3>${choose ? `Collect any ${n}` : 'Qualifying effects'}</h3>
+    <ul class="brief__fx">${fx}</ul>
+    ${choose ? `<p class="brief__more">Choose any ${n} effects from the Artists Studio.</p>` : ''}
+    <p class="brief__reward"><span>Your free reward</span><strong>${esc(set.reward.name)}</strong></p>`;
 }
 
 function paintCollect() {
@@ -76,7 +94,7 @@ function paintCatalog() {
 }
 
 function paintDeck() {
-  const items = list.map(({ set }) => ({ id: set.id, name: set.reward.name, art: set.reward.art, label: `${set.reward.name}, reward for ${set.name}` }));
+  const items = list.map(({ set, edition }) => ({ id: set.id, name: set.reward.name, art: rewardArt(set, edition.edition), label: `${set.reward.name}, reward for ${set.name}` }));
   const at = index();
   const host = $('.sets-deck');
   if (!deck) deck = mountDeck(host, items, { initial: at, label: 'Exclusive rewards', onOpen: it => open(it.id), onSelect: it => choose(it.id, { fromDeck: true }) });
@@ -132,13 +150,13 @@ function phoneDetail(set, e, tiles, choose) {
   const left = e.earned ? 'This Set is complete.' : `You still need ${needed(e)}.`;
   return `<div class="ach-nav">
       <button type="button" class="m-back set-detail__close" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <ol><li><button type="button" data-sets-home>My Sets</button></li><li aria-current="page">${esc(e.series)}</li></ol>
+      <ol><li><button type="button" data-sets-home>Collection Rewards</button></li><li aria-current="page">${esc(e.series)}</li></ol>
     </div>
     <div class="set-detail__body">
       <header class="ach-head"><img src="/sets/medals/${esc(set.id)}.webp" alt="" width="76" height="76">
         <div><h2 id="set-detail-title">${esc(set.name)}</h2><p class="ach-progress"><span>${esc(e.series)}</span> · ${esc(progress)}</p><div class="ach-pips" aria-hidden="true">${pips}</div></div></header>
       <section class="ach-reward" aria-labelledby="ach-reward-title"><h3 id="ach-reward-title">Your Exclusive Reward</h3>
-        <img src="${esc(r.art)}" alt="${esc(r.name)}"><p class="ach-reward__name">${esc(r.name)}</p><p class="ach-reward__say">${esc(r.description)}</p></section>
+        <img src="${esc(rewardArt(set, e.edition))}" alt="${esc(r.name)}"><p class="ach-reward__name">${esc(r.name)}</p><p class="ach-reward__say">${esc(r.description)}</p></section>
       <section class="ach-need"><h3>Complete Your Set${choose ? ` <small>any ${n}</small>` : ''}</h3><ul class="set-effects">${tiles}</ul><p class="ach-left">${esc(left)}</p></section>
     </div>
     <div class="set-detail__action">${collectButton(set, e, data)}</div>`;
@@ -158,7 +176,7 @@ function open(setId) {
   } else {
     dialog.classList.remove('set-detail--m');
     dialog.innerHTML = `<button type="button" class="set-detail__close" aria-label="Close">×</button>
-  <figure class="set-detail__reward"><img src="${esc(r.art)}" alt="${esc(r.name)}"></figure>
+  <figure class="set-detail__reward"><img src="${esc(rewardArt(set, e.edition))}" alt="${esc(r.name)}"></figure>
   <div class="set-detail__body">
     <header class="set-detail__head">${badge(set, e, 'lg', { tag: false })}<div><p class="set-detail__series">${esc(e.series)} edition</p><h2 id="set-detail-title">${esc(set.name)}</h2><p class="set-detail__line">${esc(set.line)}</p></div></header>
     <div class="set-detail__progress" role="group" aria-label="Progress"><strong>${esc(standing(e, data.signedIn))}</strong><div class="set-detail__track" aria-hidden="true"><i style="width:${data.signedIn ? pct : 0}%"></i></div><span>${esc(remaining(e))}</span></div>
@@ -177,7 +195,7 @@ function open(setId) {
 
 /* Closing leaves the Series, filter and selection exactly as they were. */
 dialog.addEventListener('close', () => { history.replaceState(null, '', location.pathname + location.search); document.querySelector(`.sets-medal[data-set="${dialog.dataset.set}"], .cat-row[data-set="${dialog.dataset.set}"]`)?.focus({ preventScroll: true }); });
-/* Back returns to wherever the customer came from: the artwork, the effects gallery or the homepage when they arrived by a link; the My Sets list otherwise. */
+/* Back returns to wherever the customer came from: the artwork, the effects gallery or the homepage when they arrived by a link; the Collection Rewards list otherwise. */
 let arrivedByLink = false;
 dialog.addEventListener('click', ev => {
   if (ev.target.closest('[data-sets-home]')) { arrivedByLink = false; return dialog.close(); }

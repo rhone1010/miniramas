@@ -1,4 +1,4 @@
-/* The reward fan deck: one reusable component for the homepage and My Sets.
+/* The reward fan deck: one reusable component for the homepage and Collection Rewards.
    Overlapping, gently rotated 2:3 cards; the selected card comes forward. First activation selects, the second opens the achievement.
    Mouse: hover lifts. Touch: swipe browses, tap selects or opens. Keyboard and the arrow buttons work everywhere. */
 

@@ -1,5 +1,5 @@
 /* Homepage promotion of Sets, directly below the hero (below the fold on phones). Discovery is open to everyone: every achievement and reward can be explored
-   signed out. Personal progress and creating a reward need an account, and that is asked for on My Sets, not here. */
+   signed out. Personal progress and creating a reward need an account, and that is asked for on Collection Rewards, not here. */
 import { medal } from './medal.next.js';
 import { mountDeck } from './deck.next.js';
 import { loadSets, escapeText as esc, detailUrl, firstEdition } from './words.next.js';
@@ -9,17 +9,17 @@ const FEATURED = ['mineralogist', 'glassmaker', 'metallurgist', 'master-curator'
 const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = '/sets/promo.next.css'; document.head.append(style);
 const section = document.createElement('section');
 section.className = 'sets-promo'; section.setAttribute('aria-labelledby', 'sets-promo-title');
-section.innerHTML = `<div class="sets-promo__intro"><p class="sets-promo__eyebrow">The Art of Collecting</p>
-<h2 id="sets-promo-title">Create. Collect. Achieve.</h2>
-<p class="sets-promo__copy">Complete artistic collections, earn beautiful achievement medals and discover exclusive complimentary effects.</p>
+section.innerHTML = `<div class="sets-promo__intro"><p class="sets-promo__eyebrow">Collection Rewards</p>
+<h2 id="sets-promo-title">Collect artwork. Unlock exclusive effects for free.</h2>
+<p class="sets-promo__copy">Each medallion is a themed collection of effects. Create artwork in the qualifying effects, fill the medallion, and receive an exclusive effect on us.</p>
 <ul class="sets-promo__medals"></ul>
-<a class="sets-promo__cta" href="/sets">Discover the Sets</a></div>
+<a class="sets-promo__cta" href="/sets">See the Rewards</a></div>
 <div class="sets-promo__deck" aria-label="Exclusive rewards"></div>`;
 
 function place() {
   /* Phones and tablets show the Series composition instead of the hero: the section follows it, below the first screen. */
   const series = matchMedia('(max-width:1023px)').matches && (document.querySelector('.m-intro') || document.querySelector('.m-series'));
-  const hero = document.querySelector('.semicircle-hero');
+  const hero = document.querySelector('.tri-hero');
   const anchor = series || hero || document.getElementById('groups-hero');
   if (anchor && anchor.nextElementSibling !== section) anchor.after(section);
 }

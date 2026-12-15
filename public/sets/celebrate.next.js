@@ -48,6 +48,6 @@ export async function celebrate() {
     show(fresh, /collection/.test(location.pathname));
   } catch (_) { /* never in the way */ }
 }
-/* The card appears where the finished artwork is received (My Collection) and on My Sets. Elsewhere the page only records a first baseline, silently. */
+/* The card appears where the finished artwork is received (My Collection) and on Collection Rewards. Elsewhere the page only records a first baseline, silently. */
 if (/collection|sets/.test(location.pathname)) celebrate();
 else if (!read(BASE)) loadSets().then(d => { if (d.signedIn && d.progressAvailable) remember(earnedList(d)); }).catch(() => {});

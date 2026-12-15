@@ -1,11 +1,13 @@
 /* My Sets rail module and collector seals. */
-.sets-rail{box-sizing:border-box;display:flex;flex-direction:column;gap:2px;height:136px;padding:4px 10px 6px;border:0;border-top:1px solid rgba(89,31,40,.22);border-radius:0;background:none;color:#591f28;z-index:20}
+.sets-rail{box-sizing:border-box;display:flex;flex-direction:column;gap:2px;height:154px;padding:4px 10px 6px;border:0;border-top:1px solid rgba(89,31,40,.22);border-radius:0;background:none;color:#591f28;z-index:20}
 .sets-rail[data-mode=compact]{height:38px;padding:0 10px;justify-content:center}
 .sets-rail[data-mode=compact] ul{display:none}
 .sets-rail[data-mode=hidden]{display:none!important}
 .sets-rail header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:0;background:none;border:0;min-height:0}
 .sets-rail h3{margin:0;font:600 var(--ty-rail,16px)/1.2 var(--sets-sans,'Inter',Arial,sans-serif);letter-spacing:.01em;color:#591f28;text-align:left}
 .sets-rail header a{font:500 14px/24px var(--sets-sans,'Inter',Arial,sans-serif);color:#591f28;text-decoration:underline;text-underline-offset:3px;padding:0 2px}
+.sets-rail__sub{margin:0 0 2px;font:400 12.5px/1.3 var(--sets-sans,'Inter',Arial,sans-serif);color:#6b4a40}
+.sets-rail[data-mode=compact] .sets-rail__sub{display:none}
 .sets-rail ul{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;gap:6px}
 .sets-rail li{display:flex;flex:none}
 .sets-rail li a{display:block;border-radius:6px}
@@ -26,6 +28,7 @@
  .sets-rail[data-where=strip]{flex:none;grid-column:1/-1;width:auto;height:auto;gap:4px;margin:8px 14px 12px;order:99;padding:4px 0 0;border-top:1px solid rgba(241,213,142,.28);color:#f1d58e}
  .sets-rail[data-where=strip] h3,.sets-rail[data-where=strip] header a{color:#f1d58e}
  .sets-rail[data-where=strip] h3{font-size:14px}
+ .sets-rail[data-where=strip] .sets-rail__sub{color:#f0ebe1;font-size:12.5px;opacity:.9}
  .sets-rail[data-where=strip] header a{font-size:13px;line-height:28px;padding:0 6px}
  .sets-rail[data-where=strip] ul{justify-content:space-between;gap:6px;overflow:visible;padding:0}
  .sets-rail[data-where=strip] li{flex:1 1 0;justify-content:center;min-width:0}

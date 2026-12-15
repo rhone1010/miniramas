@@ -1,4 +1,4 @@
-/* How a Set edition's standing is put into words. Shared by My Sets, the contextual modules, the homepage and the celebration. */
+/* How a Set edition's standing is put into words. Shared by Collection Rewards, the contextual modules, the homepage and the celebration. */
 export function standing(e, signedIn) {
   if (e.earned) return 'Earned';
   if (!signedIn) return e.required + (e.edition === 'cross' ? ' Series to complete' : ' effects to collect');
@@ -34,3 +34,7 @@ export function loadSets(force = false) {
 /* Where a reward's achievement opens. */
 export const detailUrl = (setId, edition) => `/sets?from=${edition}#set=${setId}`;
 export const firstEdition = set => (set.editions.find(e => e.earned) || set.editions[0]).edition;
+
+/* Reward preview artwork in the customer's own series. Pets and Groups previews are the same reward effects rendered on a pet and on a group; the portrait preview remains the fallback. */
+const SERIES_ART = { pets: ['precious_opal', 'murano_glass', 'gilded_papercraft', 'damascus_steel', 'living_sculpture', 'aurora', 'timeless_royalty', 'the_automaton', 'the_masterpiece'], groups: ['precious_opal', 'murano_glass', 'gilded_papercraft', 'damascus_steel', 'living_sculpture', 'aurora', 'the_automaton', 'the_masterpiece'] };
+export const rewardArt = (set, edition) => SERIES_ART[edition]?.includes(set.reward.effectId) ? `/sets/rewards/${edition}/${set.reward.effectId}.webp` : set.reward.art;

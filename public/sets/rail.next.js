@@ -1,4 +1,4 @@
-/* My Sets in the contextual rail (Worlds, Effects, My Collection), and collector seals on effect cards already collected.
+/* Collection Rewards in the contextual rail (Worlds, Effects, My Collection), and collector seals on effect cards already collected.
    Presentation only: progress comes from GET /api/v1/sets. The module gives way to every existing control: it shrinks to its heading, then hides.
    Never on Series, Shape or Print Shop. */
 import { medal, seal } from './medal.next.js';
@@ -6,7 +6,7 @@ import { remaining, rewardLine, escapeText as esc, loadSets } from './words.next
 import './celebrate.next.js';
 if (/collection/.test(location.pathname)) import('./artwork-medals.next.js');
 
-const SHOWN = 4, FULL = 136, COMPACT = 38;
+const SHOWN = 4, FULL = 154, COMPACT = 38;
 const desktop = matchMedia('(min-width:1024px)');
 const collectionPage = /collection/.test(location.pathname);
 
@@ -36,8 +36,8 @@ let data = null, module, tip;
 
 function build() {
   const series = currentSeries();
-  module = document.createElement('section'); module.className = 'sets-rail'; module.setAttribute('aria-label', 'My Sets');
-  module.innerHTML = `<header><h3>My Sets</h3><a href="/sets?from=${series}">View All</a></header><ul>${relevant(data, series).slice(0, SHOWN).map(({ set, e }) =>
+  module = document.createElement('section'); module.className = 'sets-rail'; module.setAttribute('aria-label', 'Collection Rewards');
+  module.innerHTML = `<header><h3>Collection Rewards</h3><a href="/sets?from=${series}">View Rewards</a></header><p class="sets-rail__sub">Collect artwork. Unlock exclusive effects for free.</p><ul>${relevant(data, series).slice(0, SHOWN).map(({ set, e }) =>
     `<li><a href="/sets?from=${e.edition}#set=${set.id}" data-set="${set.id}" data-edition="${e.edition}" aria-label="${esc(`${set.name}, ${e.series}: ${e.earned ? 'earned' : `${e.count} of ${e.required}`}`)}">${medal({ id: set.id, name: set.name, count: e.count, required: e.required, earned: e.earned, series: e.series, edition: e.edition, size: 'xs' })}</a></li>`).join('')}</ul>`;
   tip = document.createElement('div'); tip.className = 'sets-rail-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.append(tip);
   const show = link => {

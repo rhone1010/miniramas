@@ -1,7 +1,7 @@
 /* Create My Reward: Upload Photo, existing photo analysis, Choose a Shape, Craft, then My Collection.
    It reuses the Studio's own analysis (/api/v1/{series}/analyze, with its eligibility and age rules) and its own render and delivery pipeline.
    Whether the reward may be created is decided on the server (POST /api/v1/sets/rewards); this page asks and shows the answer. No payment of any kind appears here. */
-import { escapeText as esc, loadSets } from './words.next.js';
+import { escapeText as esc, loadSets, rewardArt } from './words.next.js';
 
 const params = new URLSearchParams(location.search);
 const setId = params.get('set') || '', edition = params.get('edition') || '';
@@ -134,7 +134,7 @@ async function craft() {
 }
 
 function failed(message, toCollection) {
-  say('Your reward', '', note(esc(message), true) + `<div class="rw-row">${toCollection ? `<a class="rw-btn is-gold" href="/collection?from=${state.series}">View My Collection</a>` : '<button type="button" class="rw-btn is-gold" data-act="again">Try again</button>'}<a class="rw-btn is-quiet" href="/sets?from=${edition}#set=${setId}">Back to My Sets</a></div>`);
+  say('Your reward', '', note(esc(message), true) + `<div class="rw-row">${toCollection ? `<a class="rw-btn is-gold" href="/collection?from=${state.series}">View My Collection</a>` : '<button type="button" class="rw-btn is-gold" data-act="again">Try again</button>'}<a class="rw-btn is-quiet" href="/sets?from=${edition}#set=${setId}">Back to Collection Rewards</a></div>`);
   panel.onclick = ev => { if (ev.target.closest('[data-act=again]')) { state.requestId = crypto.randomUUID(); shapeStep(); } };
 }
 
@@ -157,13 +157,13 @@ async function follow(id) {
 /* ---- Start ---- */
 loadSets().then(data => {
   const set = data.sets.find(s => s.id === setId), ed = set && set.editions.find(e => e.edition === edition);
-  if (!set || !ed) return say('Reward not found', 'That achievement does not exist.', '<div class="rw-row"><a class="rw-btn" href="/sets">My Sets</a></div>');
+  if (!set || !ed) return say('Reward not found', 'That achievement does not exist.', '<div class="rw-row"><a class="rw-btn" href="/sets">Collection Rewards</a></div>');
   state.set = set; state.ed = { ...ed, reward: set.reward };
-  rewardBox.innerHTML = `<span class="rw-kicker">Complimentary reward</span><img src="${esc(set.reward.art)}" alt="${esc(set.reward.name)}"><strong>${esc(set.reward.name)}</strong><p>${esc(set.reward.description)} One creation, no charge.</p>`;
+  rewardBox.innerHTML = `<span class="rw-kicker">Complimentary reward</span><img src="${esc(rewardArt(set, edition))}" alt="${esc(set.reward.name)}"><strong>${esc(set.reward.name)}</strong><p>${esc(set.reward.description)} One creation, no charge.</p>`;
   if (!data.signedIn) return say('Sign in to continue', 'Your reward belongs to your account.', '<div class="rw-row"><a class="rw-btn is-gold" href="/account">Sign in</a></div>');
   if (!ed.earned) return say(esc(set.name), 'Complete this achievement to create your reward.', `<div class="rw-row"><a class="rw-btn is-gold" href="/sets?from=${edition}#set=${setId}">See what is left</a></div>`);
   if (ed.reward.state === 'redeemed') return say('Your reward', 'You have already created this reward.', `<div class="rw-row"><a class="rw-btn is-gold" href="/collection?from=${edition === 'cross' ? 'portraits' : edition}">View My Reward</a></div>`);
   if (ed.reward.state === 'crafting') return say('Your reward', 'It is being crafted now.', `<div class="rw-row"><a class="rw-btn is-gold" href="/collection?from=${edition === 'cross' ? 'portraits' : edition}">View My Collection</a></div>`);
-  if (!data.rewardsEnabled) return say('Reward creation opens soon', 'Your achievement is earned and stays earned. Creating the reward is not open yet.', `<div class="rw-row"><a class="rw-btn" href="/sets?from=${edition}#set=${setId}">Back to My Sets</a></div>`);
+  if (!data.rewardsEnabled) return say('Reward creation opens soon', 'Your achievement is earned and stays earned. Creating the reward is not open yet.', `<div class="rw-row"><a class="rw-btn" href="/sets?from=${edition}#set=${setId}">Back to Collection Rewards</a></div>`);
   if (state.series) photoStep(); else chooseSeries();
-}).catch(() => say('Your reward could not be loaded', 'Please try again.', '<div class="rw-row"><a class="rw-btn" href="/sets">My Sets</a></div>'));
+}).catch(() => say('Your reward could not be loaded', 'Please try again.', '<div class="rw-row"><a class="rw-btn" href="/sets">Collection Rewards</a></div>'));

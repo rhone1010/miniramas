@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Sets · LITEN & Co</title>
+<title>Collection Rewards · LITEN & Co</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,14 +20,15 @@
 <header class="liten-masthead"></header>
 <main class="sets-shell">
   <aside class="sets-cat" aria-label="Achievement catalog">
-    <div class="sets-cat__head"><h2>My Sets</h2><p class="sets-count" aria-live="polite"></p></div>
+    <div class="sets-cat__head"><h2>Collection Rewards</h2><p class="sets-count" aria-live="polite"></p></div>
     <div class="sets-cat__group"><p class="sets-cat__label" id="lbl-series">Series</p><div class="sets-tabs" role="tablist" aria-labelledby="lbl-series"></div></div>
     <div class="sets-cat__group"><p class="sets-cat__label" id="lbl-status">Status</p><div class="sets-filters" role="group" aria-labelledby="lbl-status"></div><select class="sets-status" aria-label="Status"></select></div>
     <ul class="sets-catalog" aria-label="Achievements"></ul>
   </aside>
   <section class="sets-stage fb-stage" aria-label="Rewards">
-    <p class="sets-loading fb-comp" role="status">Loading your Sets…</p>
-    <h1>Discover Your Rewards</h1>
+    <p class="sets-loading fb-comp" role="status">Loading your rewards…</p>
+    <header class="sets-hero"><p class="sets-hero__eyebrow">Collection Rewards</p><h1>Collect artwork. Unlock exclusive effects for free.</h1>
+    <ol class="sets-how"><li><b aria-hidden="true">1</b>Create artwork in the effects a medallion asks for</li><li><b aria-hidden="true">2</b>Each one fills the medallion</li><li><b aria-hidden="true">3</b>Complete it and receive an exclusive effect, free</li></ol></header>
     <p class="sets-note" role="status" hidden></p>
     <div class="sets-medals">
       <button type="button" class="sets-pg sets-pg--prev" aria-label="Previous achievements"><span aria-hidden="true">‹</span></button>
@@ -35,7 +36,7 @@
       <button type="button" class="sets-pg sets-pg--next" aria-label="More achievements"><span aria-hidden="true">›</span></button>
       <span class="sets-pageinfo" aria-live="polite"></span>
     </div>
-    <div class="sets-deck-wrap"><div class="sets-deck"></div></div>
+    <div class="sets-work"><section class="sets-brief" aria-live="polite" aria-label="Selected collection"></section><div class="sets-deck-wrap"><div class="sets-deck"></div></div></div>
     <div class="sets-collect" hidden></div>
   </section>
 </main>
