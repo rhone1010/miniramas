@@ -1,3 +1,4 @@
+/* Shared interaction feedback (pressed, loading, focus, Craft acknowledgement). */(function(){if(window.__litenInteractionLoader)return;window.__litenInteractionLoader=1;var s=document.createElement('script');s.src='/simplified/interaction.next.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 /* One navigation hierarchy for Homepage, Gifts and Gift Wizard. Destinations and
    menu treatment come from the existing Print Shop masthead; no commerce actions. */
 (function(){

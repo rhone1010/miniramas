@@ -1,0 +1,26 @@
+/* Shared interaction feedback: pressed states, loading states, progress messages, keyboard focus, reduced motion.
+   Presentation only. Selectors sit in :where() so any page's own rule always wins; nothing here changes an engine. */
+:where(button,[role=button],a[href],summary,label[for],select,[data-set],[data-effect],[data-base-id],[data-effect-id],.card,.sc-strip,.sc-effect):active:not(:disabled):not([aria-disabled=true]):not([aria-busy=true]){scale:.975;transition:scale 70ms ease-out}
+:where(button,[role=button],a[href],summary,select,[data-set],[data-effect],[data-base-id],.card,.sc-strip,.sc-effect){-webkit-tap-highlight-color:rgba(241,213,142,.28)}
+:where(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #f1d58e;outline-offset:2px;box-shadow:0 0 0 5px #2a201b}
+:where(button,[role=button],a[href])[aria-busy=true]{cursor:progress}
+:where(button,[role=button]):disabled{cursor:not-allowed}
+
+/* Busy: the label is replaced (not edited) by data-busy-label, with a spinner, so an engine that saves and restores its own label is unaffected. */
+.fx-busy{position:relative;pointer-events:none;font-size:0!important;letter-spacing:0!important}
+.fx-busy::before{content:"";display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;font-size:16px;animation:fx-spin .8s linear infinite}
+.fx-busy::after{content:attr(data-busy-label);font-size:16px;font-weight:600;letter-spacing:.01em}
+@keyframes fx-spin{to{transform:rotate(360deg)}}
+@keyframes fx-pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* One polite status line for progress and outcomes, above any fixed bottom control. */
+.fx-status{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:3000;transform:translateX(-50%);max-width:min(92vw,460px);padding:11px 18px;border-radius:999px;background:rgba(36,16,10,.94);color:#f6e8bf;border:1px solid #bd965e;box-shadow:0 8px 24px rgba(0,0,0,.4);font:500 14px/1.35 'Inter',Arial,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.fx-status.is-on{opacity:1}
+.fx-status[data-kind=error]{border-color:#e0836f;color:#ffd9cf}
+.fx-status[data-kind=ok]{border-color:#9fcf9a}
+@media(min-width:1024px){.fx-status{bottom:28px}}
+@media(prefers-reduced-motion:reduce){
+  :where(button,[role=button],a[href],summary,label[for],select,[data-set],[data-effect],[data-base-id],[data-effect-id],.card,.sc-strip,.sc-effect):active{scale:none!important}
+  .fx-busy::before{animation:fx-pulse 1.2s ease-in-out infinite;border-right-color:currentColor}
+  .fx-status{transition:none}
+}

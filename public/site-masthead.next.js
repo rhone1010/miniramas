@@ -1,3 +1,4 @@
+/* Shared interaction feedback (pressed, loading, focus, Craft acknowledgement). */(function(){if(window.__litenInteractionLoader)return;window.__litenInteractionLoader=1;var s=document.createElement('script');s.src='/simplified/interaction.next.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 /* Mount the approved shared masthead; retain legacy nodes and handlers for page controls. */
 (function(){
 'use strict';

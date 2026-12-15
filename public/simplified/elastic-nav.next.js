@@ -1,3 +1,4 @@
+/* Shared interaction feedback (pressed, loading, focus, Craft acknowledgement). */(function(){if(window.__litenInteractionLoader)return;window.__litenInteractionLoader=1;var s=document.createElement('script');s.src='/simplified/interaction.next.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 /* Elastic Studio Navigation (Directive v2): Home / 1 Series / 2 World / 3 Effects,
    plus 4 Shape on the shape stage and 5 Collection when My Collection is reached by creating artwork.
    One navigation/selection state lives in sessionStorage. The band animates measured flex-basis from the
