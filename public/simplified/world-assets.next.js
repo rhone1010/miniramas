@@ -150,7 +150,7 @@ window.LitenWorldAssets = Object.freeze({
       label: 'Groups',
       worlds: {
         elemental: { effectId: 'driftwood_resin', mobile: { src: '/simplified/assets/worlds/mobile/worlds_groups_materials.jpg', position: 'center' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_groups_elemental.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_elemental_icon.png', position: 'center', provisional: false } },
-        'artists-studio': { effectId: 'art_deco', mobile: { src: '/simplified/assets/worlds/mobile-wide/worlds_groups_artists.jpg', position: '50% 50%' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_groups_artists_studio.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_artists_gallery_icon.png', position: 'center', provisional: false } },
+        'artists-studio': { effectId: 'art_deco', mobile: { src: '/simplified/assets/worlds/mobile-wide/worlds_groups_artists.jpg', position: '50% 50%' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_groups_artists_studio.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_artists_gallery_icon.png', position: '50% 16%', provisional: false } },
         toys: { effectId: 'designer_vinyl', mobile: { src: '/simplified/assets/worlds/mobile-wide/worlds_groups_toys.jpg', position: '50% 45%' }, desktop: { src: '/simplified/assets/worlds/desktop/desktop_worlds_groups_toys.jpg', icon: '/simplified/assets/worlds/desktop/desktop_worlds_toys_icon.png', position: 'center', provisional: false } }
       },
       assignments: {
