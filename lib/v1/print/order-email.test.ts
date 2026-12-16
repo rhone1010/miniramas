@@ -35,6 +35,20 @@ it('renders accepted, shipping and cancellation only from matching persisted sta
  state.order.shipping_carrier='Carrier';state.order.tracking_number='Tracking';const mail=printEmailContent(state.order,'shipped','https://example.test',[{title:'Balloon'}])
  expect(mail.text).toContain('Carrier');expect(mail.text).toContain('Tracking');expect(mail.text).not.toContain('GLOBAL-FAP');expect(mail.text).not.toContain('Prodigi')
 })
+it('renders tracking URL as a hyperlink in HTML and plain text in text body',()=>{
+ state.order.status='shipped';state.order.shipping_carrier='UPS Ground';state.order.tracking_number='1Z999AA10123456784';state.order.tracking_url='https://ups.com/track/1Z999AA10123456784'
+ const mail=printEmailContent(state.order,'shipped','https://example.test',[{title:'Balloon'}])
+ expect(mail.html).toContain('<a href="https://ups.com/track/1Z999AA10123456784">Track: 1Z999AA10123456784</a>')
+ expect(mail.html).toContain('UPS Ground')
+ expect(mail.text).toContain('UPS Ground')
+ expect(mail.text).toContain('1Z999AA10123456784')
+ expect(mail.text).toContain('https://ups.com/track/1Z999AA10123456784')
+ // tracking number without a URL falls back to plain text (no anchor, no "Track:" prefix)
+ state.order.tracking_url=null
+ const mail2=printEmailContent(state.order,'shipped','https://example.test',[{title:'Balloon'}])
+ expect(mail2.html).toContain('1Z999AA10123456784')
+ expect(mail2.html).not.toContain('Track:')
+})
 it('records one notification for each verified refund identifier',async()=>{
  const refund={id:'refund-1',amount:1000};await notifyPrintOrder('session',refund);await notifyPrintOrder('session',refund)
  expect(state.calls).toHaveLength(1);expect(state.calls[0].text).toContain('Refunded: $10.00');expect(state.calls[0].text).toContain('original payment method')

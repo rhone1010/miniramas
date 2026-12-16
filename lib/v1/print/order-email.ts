@@ -34,7 +34,11 @@ export function printEmailContent(o:PrintOrderRow,kind:Kind,origin:string,art:Ar
  const a=o.shipping_address,destination=[a.name,a.line1,a.line2,[a.city,a.state,a.postcode].filter(Boolean).join(', '),a.countryCode].filter(Boolean).join('\n')
  const totals=`Subtotal: ${money(o.retail_subtotal_cents)}\nShipping: ${money(o.retail_shipping_cents)}\nTax: ${money(Math.max(0,o.retail_total_cents-o.retail_subtotal_cents-o.retail_shipping_cents))}\nTotal paid: ${money(o.retail_total_cents)}`
  const tracking=kind==='shipped'?[o.shipping_carrier,o.tracking_number,o.tracking_url].filter(Boolean).join('\n'):''
- return {subject:`${titles[kind]} · Order ${number}`,text:`${titles[kind]}\nOrder ${number}\n\n${message}\n\n${items.map(i=>i.line).join('\n')}\n\n${totals}\n\nShipping to\n${destination}\n\n${tracking}\nView Order: ${view}\nConcierge / Support: ${help}`,html:`<h1>${esc(titles[kind])}</h1><p>Order ${esc(number)}</p><p>${esc(message)}</p>${items.map(i=>`<div>${i.url?`<img src="${esc(i.url)}" alt="${esc(i.title)}" width="120">`:''}<p>${esc(i.line)}</p></div>`).join('')}<p>${esc(totals).replace(/\n/g,'<br>')}</p><p>Shipping to<br>${esc(destination).replace(/\n/g,'<br>')}</p><p>${esc(tracking).replace(/\n/g,'<br>')}</p><p><a href="${esc(view)}">View Order</a> · <a href="${esc(help)}">Concierge / Support</a></p>`}
+ const trackingHtml=kind==='shipped'&&(o.tracking_number||o.shipping_carrier)
+  ?'<p>'+(o.shipping_carrier?esc(o.shipping_carrier)+'<br>':'')
+   +(o.tracking_number?o.tracking_url?`<a href="${esc(o.tracking_url)}">Track: ${esc(o.tracking_number)}</a>`:esc(o.tracking_number):'')
+   +'</p>':''
+ return {subject:`${titles[kind]} · Order ${number}`,text:`${titles[kind]}\nOrder ${number}\n\n${message}\n\n${items.map(i=>i.line).join('\n')}\n\n${totals}\n\nShipping to\n${destination}\n\n${tracking}\nView Order: ${view}\nConcierge / Support: ${help}`,html:`<h1>${esc(titles[kind])}</h1><p>Order ${esc(number)}</p><p>${esc(message)}</p>${items.map(i=>`<div>${i.url?`<img src="${esc(i.url)}" alt="${esc(i.title)}" width="120">`:''}<p>${esc(i.line)}</p></div>`).join('')}<p>${esc(totals).replace(/\n/g,'<br>')}</p><p>Shipping to<br>${esc(destination).replace(/\n/g,'<br>')}</p>${trackingHtml}<p><a href="${esc(view)}">View Order</a> · <a href="${esc(help)}">Concierge / Support</a></p>`}
 }
 
 export async function deliverPrintEmail(o:Pick<PrintOrderRow,'id'>,kind:Kind,eventKey:string,to:string,content:{subject:string;text:string;html:string}){
