@@ -99,7 +99,10 @@ export async function prepareAndPlacePrint(order:PrintOrderRow,squareTest:boolea
           stateOrCounty:   order.shipping_address.state,
         },
       },
-      items: prodigiItems,
+      items:       prodigiItems,
+      callbackUrl: process.env.PRODIGI_CALLBACK_SECRET
+        ? `https://litenco.com/api/v1/print/callback?secret=${process.env.PRODIGI_CALLBACK_SECRET}`
+        : undefined,
     })
 
     return prodigiRes.order.id

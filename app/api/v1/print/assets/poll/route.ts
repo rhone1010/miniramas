@@ -13,6 +13,7 @@ import { productionDeps, assetRuntime } from '@/lib/v1/print/upscale/runtime'
 import { runJob } from '@/lib/v1/print/upscale/process'
 import { completePrintOrder } from '@/lib/v1/print/complete'
 import { pipelineState } from '@/lib/v1/print/upscale/pipeline'
+import { reconcileOutstandingOrders } from '@/lib/v1/print/prodigi-sync'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -59,7 +60,17 @@ async function tick(req: Request) {
     catch (e) { console.error('[print-assets] complete threw', o.id, e) }
   }
 
-  const summary = { jobs: ran, placed, ms: Date.now() - startedAt }
+  // Reconcile placed/in_production orders whose callbacks may have been missed.
+  let reconciled: { synced: number; unchanged: number; errors: number } | undefined
+  if (Date.now() - startedAt < HARD_BUDGET_MS - 20_000) {
+    try {
+      reconciled = await reconcileOutstandingOrders({ limit: 10 })
+    } catch (e) {
+      console.error('[print-assets] reconcile threw', e)
+    }
+  }
+
+  const summary = { jobs: ran, placed, reconciled, ms: Date.now() - startedAt }
   console.log('[print-assets]', JSON.stringify(summary))
   return NextResponse.json(summary)
 }

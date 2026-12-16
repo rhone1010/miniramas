@@ -11080,7 +11080,9 @@ window.EFFECT_PREVIEWS = {
       '.ps-rc-btn.ghost{ background:transparent; color:var(--oxblood,#7d4242) }',
       '.ps-rc-btn:hover{ filter:brightness(1.07) }',
       '.ps-rc-note{ font-family:var(--sans,system-ui,sans-serif); font-size:14px;',
-      '  line-height:1.5; color:#8d3b3b; margin:18px 0 0; max-width:42em }'
+      '  line-height:1.5; color:#8d3b3b; margin:18px 0 0; max-width:42em }',
+      '.ps-rc-track{ margin-top:clamp(24px,2.5vw,40px) }',
+      '.ps-rc-track a{ color:var(--oxblood,#7d4242) }'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -11105,6 +11107,11 @@ window.EFFECT_PREVIEWS = {
   }
 
   function psReceiptSay(o){
+    if (o.status === 'shipped') return ['Your order has shipped.', 'Your print is on its way.'];
+    if (o.status === 'in_production') {
+      return ['Your order is being made.',
+              'It is at the print lab now. We will email you when it ships.'];
+    }
     if (o.status === 'placed') {
       return ['Your order is with the lab.',
               'It is being made now. We will email you when it ships.'];
@@ -11183,6 +11190,7 @@ window.EFFECT_PREVIEWS = {
         '</div>' +
         (o.status === 'error' && o.errorMessage
           ? '<p class="ps-rc-note">' + psEsc(o.errorMessage) + '</p>' : '') +
+        (o.trackingNumber?(function(){var carrier=o.shippingCarrier?psEsc(o.shippingCarrier)+' \u00b7 ':'';var num=o.trackingUrl?'<a href="'+psEsc(o.trackingUrl)+'" target="_blank" rel="noopener">'+psEsc(o.trackingNumber)+'</a>':psEsc(o.trackingNumber);return '<div class="ps-rc-track"><p class="ps-rc-h3">Tracking</p><p class="ps-rc-addr">'+carrier+num+'</p></div>';})():'') +
         '<div class="ps-rc-acts">' +
           '<button class="ps-rc-btn" type="button" data-rc="close">' +
             'Back to the studio</button>' +

@@ -14,7 +14,7 @@ export async function GET() {
   async function soft<T>(read: () => Promise<T>): Promise<T | null> {
     try { return await read() } catch { return null }
   }
-  const [balance, ledger, purchases, packs, giftOrders] = await Promise.all([
+  const [balance, ledger, purchases, packs, giftOrders, printOrders] = await Promise.all([
     soft(() => collectionUnlockBalance(user.id)),
     soft(async () => {
       const rows: { consumed_at: string; locked_variant: string | null }[] = []
@@ -85,6 +85,25 @@ export async function GET() {
       return (data ?? []).map(r => ({ id: r.id, amount_cents: r.retail_total_cents, created_at: r.paid_at,
         status: 'paid', purchase_status: r.status, label: 'Your gifts · ' + r.status.replace(/_/g, ' ') }))
     }),
+    soft(async () => {
+      const { data, error } = await supabaseAdmin.from('print_orders')
+        .select('id,stripe_session_id,prodigi_merchant_ref,status,paid_at,shipped_at,retail_total_cents,tracking_number,tracking_url,shipping_carrier')
+        .eq('owner_key', user.id).not('paid_at', 'is', null)
+        .order('paid_at', { ascending: false }).limit(20)
+      if (error) throw error
+      return (data ?? []).map(r => ({
+        id:             r.id,
+        sessionId:      r.stripe_session_id,
+        ref:            r.prodigi_merchant_ref ?? null,
+        status:         r.status,
+        paidAt:         r.paid_at,
+        shippedAt:      r.shipped_at ?? null,
+        totalCents:     r.retail_total_cents,
+        trackingNumber: r.tracking_number ?? null,
+        trackingUrl:    r.tracking_url ?? null,
+        shippingCarrier: r.shipping_carrier ?? null,
+      }))
+    }),
   ])
   const purchaseHistory = purchases === null && packs === null && giftOrders === null ? null
     : [...(purchases ?? []), ...(packs ?? []), ...(giftOrders ?? [])]
@@ -92,6 +111,7 @@ export async function GET() {
   return NextResponse.json({
     user: { id: user.id, email: user.email ?? null, since: (user as any).created_at ?? null },
     unlocks: balance === null ? null : { reusable: balance }, ledger, purchases: purchaseHistory,
+    printOrders,
   }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 

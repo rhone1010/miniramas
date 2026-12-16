@@ -73,10 +73,10 @@ export async function GET(req: Request) {
     const { data: order, error } = await sb
       .from('print_orders')
       .select(
-        statusOnly ? 'id,status,paid_at,placed_at,shipped_at' : 'id, status, prodigi_order_id, error_message, customer_email, ' +
+        statusOnly ? 'id,status,paid_at,placed_at,shipped_at,tracking_number,tracking_url,shipping_carrier' : 'id, status, prodigi_order_id, error_message, customer_email, ' +
         'shipping_address, shipping_method, items, ' +
         'retail_subtotal_cents, retail_shipping_cents, retail_total_cents, ' +
-        'tracking_number, tracking_url, created_at, paid_at, placed_at, shipped_at',
+        'tracking_number, tracking_url, shipping_carrier, created_at, paid_at, placed_at, shipped_at',
       )
       .eq('stripe_session_id', sessionId)
       .eq('owner_key', ownerKey)
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
     }
     if (!order) return NextResponse.json({ ok: false, reason: 'not_found' })
 
-    if (statusOnly) return NextResponse.json({ok:true,order:{status:order.status,paidAt:order.paid_at,placedAt:order.placed_at,shippedAt:order.shipped_at}}, {headers:{'Cache-Control':'private, no-store'}})
+    if (statusOnly) return NextResponse.json({ok:true,order:{status:order.status,paidAt:order.paid_at,placedAt:order.placed_at,shippedAt:order.shipped_at,trackingNumber:order.tracking_number??null,trackingUrl:order.tracking_url??null,shippingCarrier:order.shipping_carrier??null}}, {headers:{'Cache-Control':'private, no-store'}})
 
     // Fresh signed URLs for whatever is being made.
     const items = Array.isArray(order.items) ? order.items : []
@@ -138,8 +138,9 @@ export async function GET(req: Request) {
         shippingCents: order.retail_shipping_cents,
         totalCents:    order.retail_total_cents,
         taxCents: Math.max(0,order.retail_total_cents-order.retail_subtotal_cents-order.retail_shipping_cents),
-        trackingNumber: order.tracking_number,
-        trackingUrl:   order.tracking_url,
+        trackingNumber:  order.tracking_number,
+        trackingUrl:     order.tracking_url,
+        shippingCarrier: order.shipping_carrier,
         placedAt:      order.placed_at,
         paidAt:        order.paid_at,
         shippedAt:     order.shipped_at,

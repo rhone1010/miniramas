@@ -11476,7 +11476,9 @@ window.EFFECT_PREVIEWS = {
       '.ps-rc-btn.ghost{ background:transparent; color:var(--oxblood,#7d4242) }',
       '.ps-rc-btn:hover{ filter:brightness(1.07) }',
       '.ps-rc-note{ font-family:var(--sans,system-ui,sans-serif); font-size:14px;',
-      '  line-height:1.5; color:#8d3b3b; margin:18px 0 0; max-width:42em }'
+      '  line-height:1.5; color:#8d3b3b; margin:18px 0 0; max-width:42em }',
+      '.ps-rc-track{ margin-top:clamp(24px,2.5vw,40px) }',
+      '.ps-rc-track a{ color:var(--oxblood,#7d4242) }'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -11504,6 +11506,10 @@ window.EFFECT_PREVIEWS = {
   function psReceiptSay(o){
     if (o.status === 'created') return ['Confirming your payment.', 'Your order status will update here.'];
     if (o.status === 'shipped') return ['Your order has shipped.', 'Your print is on its way.'];
+    if (o.status === 'in_production') {
+      return ['Your order is being made.',
+              'It is at the print lab now. We will email you when it ships.'];
+    }
     if (o.status === 'placed') {
       return ['Your order is with the lab.',
               'It is being made now. We will email you when it ships.'];
@@ -11529,7 +11535,7 @@ window.EFFECT_PREVIEWS = {
   var psReceiptOrder=null, psReceiptTimer=null, psReceiptBusy=false, psReceiptPolls=0;
   function psReceiptSchedule(){
     clearTimeout(psReceiptTimer);
-    if(psReceiptOrder && ['created','paid'].indexOf(psReceiptOrder.status)>=0 && psReceiptPolls<24)
+    if(psReceiptOrder && ['created','paid','placed','in_production'].indexOf(psReceiptOrder.status)>=0 && psReceiptPolls<24)
       psReceiptTimer=setTimeout(psReceiptRefresh,5000);
   }
   function psReceiptRefresh(){
@@ -11545,7 +11551,8 @@ window.EFFECT_PREVIEWS = {
         var el=psReceiptEl,say=psReceiptSay(psReceiptOrder);if(!el)return;
         el.querySelector('h2').textContent=say[0];el.querySelector('.ps-rc-say').textContent=say[1];
         el.querySelector('.sum span').textContent=psReceiptOrder.paidAt?'Total paid':'Total';
-        el.querySelectorAll('.print-status li').forEach(function(li,i){var o=psReceiptOrder;var reached=i===0?!!o.paidAt||['paid','placed','shipped'].indexOf(o.status)>=0:i<3?['placed','shipped'].indexOf(o.status)>=0:o.status==='shipped';li.classList.toggle('reached',reached);});
+        el.querySelectorAll('.print-status li').forEach(function(li,i){var o=psReceiptOrder;var reached=i===0?!!o.paidAt||['paid','placed','in_production','shipped'].indexOf(o.status)>=0:i<3?['placed','in_production','shipped'].indexOf(o.status)>=0:o.status==='shipped';li.classList.toggle('reached',reached);});
+        var track=el.querySelector('.ps-rc-track');if(track){var o=psReceiptOrder;if(o.trackingNumber){var carrier=o.shippingCarrier?psEsc(o.shippingCarrier)+' \u00b7 ':'';var num=o.trackingUrl?'<a href="'+psEsc(o.trackingUrl)+'" target="_blank" rel="noopener">'+psEsc(o.trackingNumber)+'</a>':psEsc(o.trackingNumber);track.innerHTML='<p class="ps-rc-h3">Tracking</p><p class="ps-rc-addr">'+carrier+num+'</p>';track.style.display='';} else{track.style.display='none';}}
       }).catch(function(){}).finally(function(){psReceiptBusy=false;psReceiptSchedule();});
   }
   window.addEventListener('pagehide',function(){clearTimeout(psReceiptTimer);psReceiptPolls=24;});
@@ -11603,7 +11610,8 @@ window.EFFECT_PREVIEWS = {
             '</div>' +
           '</div>' +
         '</div>' +
-        '<ol class="print-status">'+['Paid','Preparing artwork','At print lab','Shipped'].map(function(label,i){var reached=i===0?!!o.paidAt||['paid','placed','shipped'].indexOf(o.status)>=0:i<3?['placed','shipped'].indexOf(o.status)>=0:o.status==='shipped';return '<li'+(reached?' class="reached"':'')+'>'+label+'</li>';}).join('')+'</ol>' +
+        '<ol class="print-status">'+['Paid','Preparing artwork','At print lab','Shipped'].map(function(label,i){var reached=i===0?!!o.paidAt||['paid','placed','in_production','shipped'].indexOf(o.status)>=0:i<3?['placed','in_production','shipped'].indexOf(o.status)>=0:o.status==='shipped';return '<li'+(reached?' class="reached"':'')+'>'+label+'</li>';}).join('')+'</ol>' +
+        (o.trackingNumber?(function(){var carrier=o.shippingCarrier?psEsc(o.shippingCarrier)+' \u00b7 ':'';var num=o.trackingUrl?'<a href="'+psEsc(o.trackingUrl)+'" target="_blank" rel="noopener">'+psEsc(o.trackingNumber)+'</a>':psEsc(o.trackingNumber);return '<div class="ps-rc-track"><p class="ps-rc-h3">Tracking</p><p class="ps-rc-addr">'+carrier+num+'</p></div>';})():'<div class="ps-rc-track" style="display:none"></div>') +
         '<div class="ps-rc-acts">' +
           '<button class="ps-rc-btn ghost" type="button" data-rc="view">View Order</button>' +
           '<button class="ps-rc-btn" type="button" data-rc="close">' +

@@ -10472,6 +10472,37 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
     '</div>';
   }
 
+  function acCardPrints(){
+    var orders = ACCT ? ACCT.printOrders : null;
+    if (orders !== null && !orders.length) return '';
+    var STATUS = {
+      awaiting_artwork:'Processing', paid:'Processing', withheld:'Pending review',
+      placed:'Placed', in_production:'In production',
+      shipped:'Shipped', cancelled:'Cancelled', error:'Error'
+    };
+    return '<div class="ac-card ac-prints">' +
+      '<h3>Print orders</h3>' +
+      acRows(orders, function(o){
+        var label = STATUS[o.status] || o.status.replace(/_/g, ' ');
+        var tracking = '';
+        if (o.trackingNumber) {
+          var carrier = o.shippingCarrier ? esc(o.shippingCarrier) + ' \u00b7 ' : '';
+          var num = o.trackingUrl
+            ? '<a href="' + esc(o.trackingUrl) + '" target="_blank" rel="noopener">' + esc(o.trackingNumber) + '</a>'
+            : esc(o.trackingNumber);
+          tracking = '<span class="s">' + carrier + num + '</span>';
+        }
+        return '<div class="ac-item"><span class="ic"></span>' +
+          '<span class="body"><span class="t">' + esc(label) + '</span>' +
+            '<span class="s">' + esc(o.paidAt ? acDate(o.paidAt) : '') + '</span>' +
+            tracking +
+          '</span>' +
+          '<span class="v">' + esc(acMoney(o.totalCents)) + '</span>' +
+        '</div>';
+      }, 'No print orders yet.') +
+    '</div>';
+  }
+
   function renderAccount(){
     var main = document.getElementById('acMain');
     var who  = document.getElementById('acWho');
@@ -10484,6 +10515,7 @@ document.getElementById('mhSignOut').addEventListener('click', function(e){ e.pr
         acCardCredits() +
         acCardYou() +
         '<div class="ac-pair">' + acCardActivity() + acCardPurchases() + '</div>' +
+        acCardPrints() +
       '</div>';
   }
 
