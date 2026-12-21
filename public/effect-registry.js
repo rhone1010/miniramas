@@ -1,12 +1,12 @@
 /* GENERATED FILE — DO NOT EDIT.
    Source: lib/v1/portraits/effect-registry.ts  (CENG-owned)
    Regenerate: node scripts/emit-effect-registry.js
-   Emitted: 2026-12-21T01:07:49.295Z
+   Emitted: 2026-12-21T01:56:25.008Z
 
    Labels are plain unicode. Key on .id, never on .label.
    Offer only effects where body === 'live' — the gate refuses the rest. */
 window.EFFECT_REGISTRY = {
-  "generatedAt": "2026-12-21T01:07:49.295Z",
+  "generatedAt": "2026-12-21T01:56:25.008Z",
   "silos": [
     {
       "id": "toys",
@@ -121,7 +121,7 @@ window.EFFECT_REGISTRY = {
       "category": "toys",
       "mode": "material",
       "monolithic": false,
-      "body": "authored",
+      "body": "live",
       "refs": 0,
       "likenessFloor": "strict"
     },

@@ -174,7 +174,9 @@ Show the complete figure prominently within its miniature world.
 
 Beautiful directional product lighting, dramatic low camera perspective and shallow depth of field reveal the molded geometry, satin surfaces and exquisite manufacturing quality.
 
-Playful, artistic and unmistakably collectible. No lettering or packaging.`,
+Playful, artistic and unmistakably collectible. No lettering or packaging.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: `Avoid Funko-style extreme proportions, giant square heads, bobbleheads, plush materials, realistic human skin, realistic hair, dolls, action-figure joints, superhero bodies, cheap plastic, generic cartoon faces, text, logos or packaging.`,
   },
   // mini_figure: NEW 2026-12-20, Toys silo. Independent of designer_vinyl (which stays the compact art toy). Review transcription, not a verified runtime payload. Registered body:'authored' (not offerable) until Rich authorizes.
@@ -375,7 +377,9 @@ No held objects, eyewear or watches. Worn necklaces, earrings and piercings are 
   // folded_book: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   folded_book: {
     id:    'folded_book',
-    body:  `Transform the entire figure — face included — into a fine-art sculpture assembled from folded and layered book pages, Every surface is paper: the face, hair, neck, shoulders, chest, garment, and arms are all built from curled paper ribbons, folded pages, and layered printed sheets. The paper layers across the face follow the person's real facial structure — overlapping pages shape the planes of the forehead, brow, nose, cheeks, and lips so the likeness stays clearly recognizable, while the surface reads unmistakably as layered paper rather than skin. Hair is formed from paper ribbons that follow the source subject's actual hairstyle exactly — same length, direction, volume, and character; the paper interprets the real hair and never invents wild curls, paper spirals, or fantasy hair shapes. Broad sweeping ribbons define the major forms; individual printed pages stay visible throughout. Elegant paper architecture. No letters legible, no plaque. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: an old library reading room — shelves and low lamps, heavily out of focus. The sculpture rests on a wooden lectern, only a suggestion of it visible; the figure, not the room, dominates the photograph. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+    body:  `Transform the entire figure — face included — into a fine-art sculpture assembled from folded and layered book pages, Every surface is paper: the face, hair, neck, shoulders, chest, garment, and arms are all built from curled paper ribbons, folded pages, and layered printed sheets. The paper layers across the face follow the person's real facial structure — overlapping pages shape the planes of the forehead, brow, nose, cheeks, and lips so the likeness stays clearly recognizable, while the surface reads unmistakably as layered paper rather than skin. Hair is formed from paper ribbons that follow the source subject's actual hairstyle exactly — same length, direction, volume, and character; the paper interprets the real hair and never invents wild curls, paper spirals, or fantasy hair shapes. Broad sweeping ribbons define the major forms; individual printed pages stay visible throughout. Elegant paper architecture. No letters legible, no plaque. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: an old library reading room — shelves and low lamps, heavily out of focus. The sculpture rests on a wooden lectern, only a suggestion of it visible; the figure, not the room, dominates the photograph. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: `Avoid a photo-realistic or smooth lifelike face — the face is built from layered paper like the rest of the figure, not left as skin. Avoid carved relief, engraved surfaces, stacked page-edge carving, paper-cut or woodcut techniques, and topographic page slicing. Avoid chaotic paper strips that destroy the likeness, and avoid generic wild paper curls or spirals replacing the real hairstyle.`,
   },
   // folded_book: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -383,7 +387,9 @@ No held objects, eyewear or watches. Worn necklaces, earrings and piercings are 
   // bronze: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   bronze: {
     id:    'bronze',
-    body:  `make the subject into a realistic patinated bronze sculpture — classic warm bronze with deep verdigris settling into the recesses and bright polish on the raised features: brow, cheekbones, nose bridge and jaw. Face, hair and garment all rendered in the same patinated bronze, dignified and tasteful, never costume-like. Hard directional key light from the upper left with deep shadow across the right and strong falloff. Professional magazine-cover photography. No letters, no plaque. The entire sculpture is bronze — no other materials, no real skin, hair or nails. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: a civic plaza at dusk, warm low light, heavily out of focus. The sculpture stands on a weathered granite pedestal.`,
+    body:  `make the subject into a realistic patinated bronze sculpture — classic warm bronze with deep verdigris settling into the recesses and bright polish on the raised features: brow, cheekbones, nose bridge and jaw. Face, hair and garment all rendered in the same patinated bronze, dignified and tasteful, never costume-like. Hard directional key light from the upper left with deep shadow across the right and strong falloff. Professional magazine-cover photography. No letters, no plaque. The entire sculpture is bronze — no other materials, no real skin, hair or nails. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: a civic plaza at dusk, warm low light, heavily out of focus. The sculpture stands on a weathered granite pedestal.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // bronze: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -424,7 +430,9 @@ Surround the figures with a magnificent underwater reef, its distant formations 
 
 Dramatic cathedral-like shafts of sunlight descend through the water, illuminating selected coral formations against deeper blue shadows. Cool foreground illumination reveals the extraordinary textures.
 
-Close underwater camera perspective, gentle foreshortening and richly dimensional marine craftsmanship.`,
+Close underwater camera perspective, gentle foreshortening and richly dimensional marine craftsmanship.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // coral: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -484,7 +492,9 @@ No lettering, logos, real skin or hair. Preserve or increase original clothing c
   // petal_sculpture: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   petal_sculpture: {
     id:    'petal_sculpture',
-    body:  `The subject is sculpted entirely from thousands of densely layered flower petals, creating a seamless floral sculpture with no visible skin. The likeness emerges through flowing planes of overlapping petals rather than individual flowers, while only occasional blossoms appear to reveal the material. Rich gradients of crimson, scarlet, coral, tangerine, peach, magenta, fuchsia, violet, lavender, and deep burgundy flow naturally across the sculpture like a living oil painting. Hair transforms into sweeping masses of layered petals that preserve the original hairstyle, blending seamlessly into the figure. Dramatic spring sunlight with warm rim light. Avoid bouquets, floral crowns, flower garlands, makeup effects, visible skin, individual flowers covering the face, decorative arrangements, or flowers attached to a person. The petals themselves are the sculptural material. Blurred green foliage behind, warm sunlight from the left. Frame her closely from the upper chest to the top of the head, facing us naturally with both eyes clearly visible. Her head occupies roughly 30% of the image height. A hint of the dark wood plinth may remain below the portrait, but she fills the image. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+    body:  `The subject is sculpted entirely from thousands of densely layered flower petals, creating a seamless floral sculpture with no visible skin. The likeness emerges through flowing planes of overlapping petals rather than individual flowers, while only occasional blossoms appear to reveal the material. Rich gradients of crimson, scarlet, coral, tangerine, peach, magenta, fuchsia, violet, lavender, and deep burgundy flow naturally across the sculpture like a living oil painting. Hair transforms into sweeping masses of layered petals that preserve the original hairstyle, blending seamlessly into the figure. Dramatic spring sunlight with warm rim light. Avoid bouquets, floral crowns, flower garlands, makeup effects, visible skin, individual flowers covering the face, decorative arrangements, or flowers attached to a person. The petals themselves are the sculptural material. Blurred green foliage behind, warm sunlight from the left. Frame her closely from the upper chest to the top of the head, facing us naturally with both eyes clearly visible. Her head occupies roughly 30% of the image height. A hint of the dark wood plinth may remain below the portrait, but she fills the image. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // petal_sculpture: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -584,7 +594,9 @@ Present the artwork on an antique grand piano in a richly appointed music room a
 
 Strong golden grazing light casts distinct miniature shadows between the paper fragments. Dramatic close camera perspective reveals the layered construction, visible paper edges and poetic character of the sculpture.
 
-zoom out as need to accomodate showing subject from stomach to top of head.`,
+zoom out as need to accomodate showing subject from stomach to top of head.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // sheet_music: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -815,7 +827,9 @@ Hair is overlapping pressed-metal strips about the width and thickness of gum wr
 
 The feeling is charming vintage tin toy brought to life, not cyborg, android or humanoid machinery. Retro-futurist 1950s city softly out of focus. No text or signage. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
 
-The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
+The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // retro_robot: supersedes 07-29 authored version
@@ -930,7 +944,9 @@ Give the entire photograph a softly aged, time-worn color character: faded wine 
 
 Romantic and intimate rather than theatrical or glamorous, like an old Elizabethan oil portrait somehow captured through a camera, imperfect, atmospheric and quietly luxurious.
 
-No held objects. Worn jewelry is fine.`,
+No held objects. Worn jewelry is fine.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // elizabethan: Painted register, deliberately unlike the woman. Shortest costume body in the catalog. Closes a §8 gap.
@@ -938,7 +954,9 @@ No held objects. Worn jewelry is fine.`,
   // elizabethan_woman: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   elizabethan_woman: {
     id:    'elizabethan_woman',
-    body:  `Transform the subject into a lavish Elizabethan court portrait, preserving her facial likeness precisely. Dress her in an extravagant deep sapphire velvet court gown with elaborate antique-gold embroidery, pearl-strung bodice, cream lace cuffs and a magnificent sculptural lace ruff. Crown the silhouette with an ornate pearl-and-gold jewelled headdress, feathers and richly dressed period hair. Pose her facing us in a stately, reserved court portrait, head upright and both eyes clearly visible. Frame her closely while keeping the complete sculptural ruff and jeweled headdress visible. Her face remains large and central rather than being diminished by the costume. With the serene, self-possessed expression of a royal court portrait. Deep saturated sapphire, peacock blue, crimson accents, luminous pearl, ivory and antique gold dominate the image. Romantic painterly photography with luminous skin, rich directional candlelight, glowing golden highlights, deep velvety shadows and jewel-like color. An opulent Elizabethan great hall dissolves behind her into dark tapestries, carved wood, distant candlelight and warm amber bokeh. make the skin slightly pale Make the portrait sumptuous, theatrical and highly idealized, like an Elizabethan royal panel portrait brought vividly to life. Subtle aged photographic finish with softened blacks, warm highlights and gentle painterly grain while retaining saturated color and exquisite detail. Preserve the subject's face, age, ethnicity, proportions and natural asymmetry. age the photo with filters so it feels more like a painterly photo and older No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings. expression to be more in period, stately, reserved`,
+    body:  `Transform the subject into a lavish Elizabethan court portrait, preserving her facial likeness precisely. Dress her in an extravagant deep sapphire velvet court gown with elaborate antique-gold embroidery, pearl-strung bodice, cream lace cuffs and a magnificent sculptural lace ruff. Crown the silhouette with an ornate pearl-and-gold jewelled headdress, feathers and richly dressed period hair. Pose her facing us in a stately, reserved court portrait, head upright and both eyes clearly visible. Frame her closely while keeping the complete sculptural ruff and jeweled headdress visible. Her face remains large and central rather than being diminished by the costume. With the serene, self-possessed expression of a royal court portrait. Deep saturated sapphire, peacock blue, crimson accents, luminous pearl, ivory and antique gold dominate the image. Romantic painterly photography with luminous skin, rich directional candlelight, glowing golden highlights, deep velvety shadows and jewel-like color. An opulent Elizabethan great hall dissolves behind her into dark tapestries, carved wood, distant candlelight and warm amber bokeh. make the skin slightly pale Make the portrait sumptuous, theatrical and highly idealized, like an Elizabethan royal panel portrait brought vividly to life. Subtle aged photographic finish with softened blacks, warm highlights and gentle painterly grain while retaining saturated color and exquisite detail. Preserve the subject's face, age, ethnicity, proportions and natural asymmetry. age the photo with filters so it feels more like a painterly photo and older No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings. expression to be more in period, stately, reserved
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // elizabethan_woman: First captured body for this id. Closes a §8 gap.
@@ -1120,7 +1138,9 @@ Luxurious cinematic portrait photography with luminous warm skin, rich direction
 
 Make the portrait sumptuous, majestic and slightly idealized, like a magnificent painted portrait of a Roman empress brought to life. Give the image a subtle timeless photographic finish with softened blacks, warm highlights and gentle painterly grain, while retaining saturated color and luminous detail. The result should convey extraordinary elegance, imperial wealth and historical grandeur rather than resembling a modern theatrical costume. Avoid fantasy crowns, medieval clothing, modern fashion and exaggerated theatrical makeup.
 
-Preserve the subject's face, age, proportions and natural asymmetry. Refine temporary skin imperfections without changing identity. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+Preserve the subject's face, age, proportions and natural asymmetry. Refine temporary skin imperfections without changing identity. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
 
@@ -1135,7 +1155,9 @@ Epic cinematic historical portrait photography with luminous natural skin, drama
 
 Make the portrait heroic, majestic and slightly idealized, like a legendary Roman commander captured in an extraordinarily beautiful historical epic. Give the image a subtle aged photographic finish with softened blacks, warm highlights and gentle painterly grain, while retaining saturated color and luminous detail. The result should convey military authority, classical grandeur and imperial prestige rather than resembling a fantasy gladiator or modern theatrical costume. Avoid gladiator helmets, fantasy armor, excessive weaponry, battle wounds and modern styling.
 
-Preserve the subject's face, age, proportions and natural asymmetry. Refine temporary skin imperfections without changing identity. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+Preserve the subject's face, age, proportions and natural asymmetry. Refine temporary skin imperfections without changing identity. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
 

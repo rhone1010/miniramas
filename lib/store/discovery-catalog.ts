@@ -59,7 +59,7 @@ const SILO_ORDER: SiloId[] = [
 const CANONICAL_BY_SILO: Record<SiloId, Array<string | null>> = {
   toys: [
     'marionettes_portrait', 'nesting_dolls_portrait', 'tin_windup_portrait',
-    'retro_robot', 'action_figure', 'designer_vinyl', 'plushy',
+    'retro_robot', 'action_figure', 'designer_vinyl', 'mini_figure', 'plushy',
   ],
   another_age: [
     'elizabethan', 'renaissance', 'deco_twenties', 'victorian',

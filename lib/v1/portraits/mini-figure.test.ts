@@ -9,16 +9,16 @@ import { getPortraitsCatalogMap } from '../../store/discovery-catalog'
 import { liveEffectIds } from '../gift/effects'
 
 describe('mini_figure', () => {
-  it('is its own Toys effect, separate from designer_vinyl, and held back (authored, not offerable)', () => {
-    expect(byId('mini_figure')).toMatchObject({ label: 'Mini Figure', category: 'toys', body: 'authored' })
-    expect(isOfferable(byId('mini_figure')!)).toBe(false)
+  it('is its own live Toys effect, separate from designer_vinyl', () => {
+    expect(byId('mini_figure')).toMatchObject({ label: 'Mini Figure', category: 'toys', body: 'live' })
+    expect(isOfferable(byId('mini_figure')!)).toBe(true)
     expect(byId('designer_vinyl')).toMatchObject({ label: 'Vinyl Figure', body: 'live' })
     expect(EFFECTS.filter(e => e.id === 'mini_figure')).toHaveLength(1)
     expect(PRESET_LABELS.mini_figure).toBe('Mini Figure'); expect(STYLE_MATERIALS.realistic).toContain('mini_figure')
   })
-  it('is not exposed in Discovery or the Gift Wizard', () => {
-    expect(getPortraitsCatalogMap().some(e => e.effectId === 'mini_figure')).toBe(false)
-    expect(liveEffectIds('portraits')).not.toContain('mini_figure')
+  it('is in Discovery (Toys, after Vinyl Figure) and the Gift Wizard', () => {
+    expect(getPortraitsCatalogMap().some(e => e.effectId === 'mini_figure')).toBe(true)
+    expect(liveEffectIds('portraits')).toContain('mini_figure')
   })
   it('assembles the approved body verbatim, with no avoid, no resolution or pixel directives, and its own text', () => {
     expect(hasBody('mini_figure')).toBe(true)
@@ -43,8 +43,13 @@ describe('mini_figure', () => {
 
 describe('December review bodies', () => {
   const manifest = fs.existsSync('docs/GOVERNANCE/LITEN-Portraits-December-approved-manifest.json') ? JSON.parse(fs.readFileSync('docs/GOVERNANCE/LITEN-Portraits-December-approved-manifest.json', 'utf8')) : null
+  const SG = 'No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.'
+  const WITH_SG = ['bronze','coral','elizabethan','elizabethan_woman','roman_general','roman_empress','sheet_music','petal_sculpture','retro_robot','designer_vinyl','folded_book']
   it.skipIf(!manifest)('every reviewed body is installed verbatim', () => {
-    for (const e of manifest.effects) { expect(getBody(e.effect_id).body.replace(/\r\n/g, '\n')).toBe(e.body.replace(/\r\n/g, '\n')); if (e.avoid) expect(getBody(e.effect_id).avoid).toBe(e.avoid) }
+    for (const e of manifest.effects) { const want = e.body.replace(/\r\n/g, '\n') + (WITH_SG.includes(e.effect_id) ? '\n\n' + SG : ''); expect(getBody(e.effect_id).body.replace(/\r\n/g, '\n')).toBe(want); if (e.avoid) expect(getBody(e.effect_id).avoid).toBe(e.avoid) }
+  })
+  it('every reviewed body carries the clothing safeguard, the 11 that lacked it by appended sentence only', () => {
+    for (const id of WITH_SG) expect(getBody(id).body.endsWith(SG), id).toBe(true)
   })
   it('no reviewed body carries resolution or pixel-depth directives', () => {
     for (const id of ['balloon_face', 'bronze', 'coral', 'crystallized', 'ebony', 'neon', 'plushy', 'quilted', 'sea_glass', 'starfield', 'watercolour', 'mini_figure']) expect(buildEffectPrompt(id)).not.toMatch(/\b(8K|4K|highest possible resolution|pixel depth)\b/i)

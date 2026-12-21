@@ -64,6 +64,7 @@ export const OFFERED_EFFECTS: Record<string, OfferedEffect> = {
   'portraits:retro_robot': { label: "Atomic Age Robot", art: "/previews/effects/retro_robot/man.jpg", world: 'toys' },
   'portraits:action_figure': { label: "Action Figure", art: "/previews/effects/action_figure/man.jpg", world: 'toys' },
   'portraits:designer_vinyl': { label: "Vinyl Figure", art: "/previews/effects/designer_vinyl/man.jpg", world: 'toys' },
+  'portraits:mini_figure': { label: "Mini Figure", art: "/previews/effects/mini_figure/man.jpg", world: 'toys' },
   'portraits:plushy': { label: "Plushy", art: "/previews/effects/plushy/man.jpg", world: 'toys' },
   'portraits:balloon_face': { label: "Balloon", art: "/previews/effects/balloon_face/man.jpg", world: 'toys' },
   'portraits:paper_puppets_portrait': { label: "Paper Puppets", art: "/previews/effects/paper_puppets_portrait/man.jpg", world: 'toys' },
