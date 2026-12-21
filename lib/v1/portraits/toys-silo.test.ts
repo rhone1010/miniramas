@@ -92,7 +92,9 @@ describe('what the browser and the server read', () => {
       expect(m.effects[id], id).toMatchObject({ man: 'man.jpg', woman: 'woman.jpg', all: ['man.jpg', 'woman.jpg', 'man@2x.jpg', 'woman@2x.jpg'] })
       for (const who of ['man', 'woman']) {
         const a = await sharp(`public/previews/effects/${id}/${who}.jpg`).metadata(), b = await sharp(`public/previews/effects/${id}/${who}@2x.jpg`).metadata()
-        expect([a.format, a.width, a.height]).toEqual(['jpeg', 322, 400]); expect([b.format, b.width, b.height]).toEqual(['jpeg', 725, 900])
+        // Marionettes woman was replaced 2026-12-20 by a square 1024 master (Rich), so her tiles are the standard 400/900 squares; every other Toys plate keeps the original 322x400 / 725x900.
+        const sq = id === 'marionettes_portrait' && who === 'woman'
+        expect([a.format, a.width, a.height]).toEqual(['jpeg', ...(sq ? [400, 400] : [322, 400])]); expect([b.format, b.width, b.height]).toEqual(['jpeg', ...(sq ? [900, 900] : [725, 900])])
       }
     }
   })

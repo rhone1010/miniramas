@@ -44,7 +44,7 @@
         "M",
         "F"
       ],
-      "instruction": "Change preview subjects only; retain existing approved effect prompt and model."
+      "instruction": "Superseded 2026-12-20: Clockwork now has an approved prompt (NB3) and selected M/F previews; see effects[]."
     },
     {
       "effect_ids": [
@@ -605,6 +605,27 @@
       "prompt_provenance": "review transcript recovery; not independently verified against Replicate submitted payload",
       "character_count": 1424,
       "routing_status": "review route; verify against saved test metadata where available"
+    },
+    {
+      "effect_id": "clockwork",
+      "label": "Clockwork",
+      "model": "NB3",
+      "approval": "approved",
+      "body": "Transform the subjects into extraordinary handcrafted clockwork automata, built by a master Swiss watchmaker.\n\nInterpret their distinctive facial features through beautifully shaped brass and blued-steel components. Curved metal plates define the cheeks, brows and jaw, with finely articulated mechanical eyes, engraved facial details and sculpted metal hair.\n\nSmall openings reveal intricate gears, jewelled bearings, delicate springs and miniature mechanical movements. Clothing becomes beautifully engraved articulated metalwork, with subtle verdigris and authentic patina.\n\nPlace the automata inside an intimate old European watchmaker's workshop, filled with tiny drawers, brass instruments and half-finished clocks. Tall divided-light windows reveal a softly blurred cobbled street.\n\nWarm amber workshop light contrasts with cool daylight. Dramatic close perspective emphasizes the extraordinary mechanical craftsmanship.\n\nNo real hair. hair should be sculpted metal.\n\nNo nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.",
+      "avoid": null,
+      "notes": "Verbatim from Rich 2026-12-20; supersedes the earlier existing prompt for both genders. NB3 recorded as approved model; production routing not implemented (separate task).",
+      "historical_source": "lib/v1/portraits/portraits-bodies.ts",
+      "asset_variants": [
+        "M",
+        "F"
+      ],
+      "asset_base_candidates": [
+        "clockwork"
+      ],
+      "model_evidence": "explicit final user statement",
+      "prompt_provenance": "user supplied verbatim",
+      "character_count": 1095,
+      "routing_status": "approved model NB3; live route still NB2.1 until NB3 routing task"
     }
   ],
   "holds": [

@@ -767,16 +767,22 @@ No real skin, hair, nudity or reduced clothing coverage.`,
 
   // ── FANTASY & FUTURE ────────────────────────────────────────────
 
+  // clockwork: December 20 review (Rich, verbatim; NB3 approved). Review transcription, not a verified runtime payload.
   clockwork: {
     id:    'clockwork',
-    body:  `Rebuild the subject as a **clockwork automaton of shaped brass and steel, precisely fitted to THIS person's face.
-The face is thin shaped brass plate following the subject's real facial planes, with hairline-fine panel joints. Human-sized eyes. Tiny gears, jewelled bearings and springs visible only through select openings at the temple, throat and shoulders.
-NO real hair, skin, lips. Hair should always be  thick wires flowing in exactly the same organic pattern of the subects hair. no stubble.
-Garment becomes engraved plate. Warm brass, blued steel and restrained verdigris. Frame stomach to top of head, facing us directly with both eyes clearly visible. Photographic, a real handcrafted object in real light.
-Maintain likeness as much as possible. keep micro facial gestures and represent imperfections and imbalances in symmetry
-likeness is essential. use real irises but metal whites of eyes. Do not accentuate eyes with diffrerent metals.
-Set in a warm, cluttered old Swiss watchmaker's workshop overlooking a narrow cobbled European street. Antique tools, tiny drawers, clocks and brass instruments heavily blurred behind. Warm workshop light mixed with cool window daylight.
-No held objects, eyewear or watches. Worn jewellery is fine.`,
+    body:  `Transform the subjects into extraordinary handcrafted clockwork automata, built by a master Swiss watchmaker.
+
+Interpret their distinctive facial features through beautifully shaped brass and blued-steel components. Curved metal plates define the cheeks, brows and jaw, with finely articulated mechanical eyes, engraved facial details and sculpted metal hair.
+
+Small openings reveal intricate gears, jewelled bearings, delicate springs and miniature mechanical movements. Clothing becomes beautifully engraved articulated metalwork, with subtle verdigris and authentic patina.
+
+Place the automata inside an intimate old European watchmaker's workshop, filled with tiny drawers, brass instruments and half-finished clocks. Tall divided-light windows reveal a softly blurred cobbled street.
+
+Warm amber workshop light contrasts with cool daylight. Dramatic close perspective emphasizes the extraordinary mechanical craftsmanship.
+
+No real hair. hair should be sculpted metal.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // clockwork: NEW.
