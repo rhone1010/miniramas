@@ -44,7 +44,7 @@ describe('mini_figure', () => {
 describe('December review bodies', () => {
   const manifest = fs.existsSync('docs/GOVERNANCE/LITEN-Portraits-December-approved-manifest.json') ? JSON.parse(fs.readFileSync('docs/GOVERNANCE/LITEN-Portraits-December-approved-manifest.json', 'utf8')) : null
   const SG = 'No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.'
-  const WITH_SG = ['bronze','coral','elizabethan','elizabethan_woman','roman_general','roman_empress','sheet_music','petal_sculpture','retro_robot','designer_vinyl','folded_book']
+  const WITH_SG = ['bronze','coral','elizabethan','elizabethan_woman','roman_general','roman_empress','sheet_music','petal_sculpture','retro_robot','designer_vinyl','folded_book','crystallized']
   it.skipIf(!manifest)('every reviewed body is installed verbatim', () => {
     for (const e of manifest.effects) { const want = e.body.replace(/\r\n/g, '\n') + (WITH_SG.includes(e.effect_id) ? '\n\n' + SG : ''); expect(getBody(e.effect_id).body.replace(/\r\n/g, '\n')).toBe(want); if (e.avoid) expect(getBody(e.effect_id).avoid).toBe(e.avoid) }
   })

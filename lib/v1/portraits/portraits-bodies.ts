@@ -877,7 +877,9 @@ Display on exquisite ivory linen surrounded by fine porcelain with elaborate rai
 
 Dramatic close camera perspective with pronounced foreshortening. The goblet dominates the composition. Strong directional lighting reveals the sculpted likeness, luminous frosted surfaces, brilliant refractions and delicate prismatic highlights.
 
-Exquisite collectible crystal artistry. No real skin, hair, exposed anatomy or lettering.`,
+Exquisite collectible crystal artistry. No real skin, hair, exposed anatomy or lettering.
+
+No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
     avoid: null,
   },
   // crystallized: NEW. Replaces the rejected `salt_crystal`.
