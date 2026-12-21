@@ -60,10 +60,11 @@ describe('prompts', () => {
   it('the generate route accepts them: each has a label, and the realistic style list includes them', () => {
     for (const id of NEW) { expect(PRESET_LABELS[id as keyof typeof PRESET_LABELS]).toBe(LABELS[id]); expect(STYLE_MATERIALS.realistic).toContain(id as any) }
   })
-  it('the generators still call NB2.1 (the Toys work must not revert the migration)', () => {
-    for (const f of ['lib/v1/portraits/portraits-generator.ts', 'lib/v1/groups/groups-generator.ts']) {
-      const t = fs.readFileSync(f, 'utf8'); expect(t, f).toContain('google/nano-banana-2.1/predictions'); expect(t, f).not.toMatch(/google\/nano-banana-2\/predictions/)
+  it('the generators send through the central model routing, whose NB2.1 endpoint is nano-banana-2.1 (the old nano-banana-2 stays retired)', () => {
+    for (const f of ['lib/v1/portraits/portraits-generator.ts', 'lib/v1/groups/groups-generator.ts', 'lib/v1/pets/pets-generator.ts']) {
+      const t = fs.readFileSync(f, 'utf8'); expect(t, f).toContain('shared/model-routing'); expect(t, f).not.toMatch(/google\/nano-banana-2\/predictions/)
     }
+    const r = fs.readFileSync('lib/v1/shared/model-routing.ts', 'utf8'); expect(r).toContain("slug: 'google/nano-banana-2.1'"); expect(r).not.toMatch(/google\/nano-banana-2['/]/)
   })
 })
 

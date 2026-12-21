@@ -33,7 +33,7 @@ describe('catalog and prompts', () => {
     expect(new Set(GROUPS_EFFECT_IDS).size).toBe(GROUPS_EFFECT_IDS.length)
     for (const id of ['retro_robot', 'driftwood_resin', 'neon']) { const e = GROUPS_EFFECTS[id as keyof typeof GROUPS_EFFECTS]; expect(e, id).toBeTruthy(); expect(e.body.length).toBeGreaterThan(300) }
   })
-  it('generation is still NB2.1', () => { expect(fs.readFileSync('lib/v1/groups/groups-generator.ts', 'utf8')).toContain('google/nano-banana-2.1/predictions') })
+  it('generation goes through the central model routing, never the retired nano-banana-2', () => { const t = fs.readFileSync('lib/v1/groups/groups-generator.ts', 'utf8'); expect(t).toContain('shared/model-routing'); expect(t).not.toMatch(/google\/nano-banana-2\/predictions/) })
 })
 
 describe('the emitted browser registry', () => {

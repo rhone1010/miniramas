@@ -78,13 +78,11 @@ import {
 import { outpaintMargin } from '../shared/outpaint'
 import { applyFavoriteAdaptation } from '../shared/favorite-adaptation'
 import { MAIN_ASPECT } from '../shared/render-aspect'
+import { buildReplicateRequest, modelLabel } from '../shared/model-routing'
 
 const SYNC_WAIT_SECONDS = 60
 const POLL_MAX_ATTEMPTS = 30
 const POLL_DELAY_MS     = 2000
-
-const REPLICATE_URL =
-  'https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions'
 
 export interface GenerateGroupsInput {
   request:           GroupsGenerateRequest
@@ -273,6 +271,7 @@ export async function generateGroupsRender(
         aspectRatio:       req.mug_panorama ? MUG_PANORAMA_REQUEST.aspect : req.format,
         ...(req.mug_panorama ? { resolution: MUG_PANORAMA_REQUEST.resolution } : {}),
         replicateApiToken: input.replicateApiToken,
+        effectId:          req.effect_id,
       })
     } catch (e: any) {
       const msg = e?.message || 'NB2 generate failed'
@@ -642,13 +641,15 @@ function readJpegDimensions(
 
 // ─── NB2 CALL ───────────────────────────────────────────────────
 
-async function callNB2(input: {
+export async function callNB2(input: {
   prompt:            string
   sourceImagesB64:   string[]
   aspectRatio:       string
   /** NB2.1's resolution tier ('1K'); absent = the model's default, exactly as before. */
   resolution?:       string
   replicateApiToken: string
+  /** The effect being generated: its approved model (lib/v1/shared/model-routing.ts) is used. */
+  effectId:          string
 }): Promise<string> {
 
   // ── THE ASPECT IS SENT, AS OF 2026-08-20 ─────────────────────────────
@@ -661,17 +662,13 @@ async function callNB2(input: {
   // From lib/v1/shared/render-aspect.ts, so the day it becomes a customer
   // choice this line does not change: MAIN_ASPECT stops being a constant
   // and starts being a default.
-  const body: any = {
-    input: {
-      prompt:        input.prompt,
-      image_input:   input.sourceImagesB64.map(b => `data:image/jpeg;base64,${b}`),
-      aspect_ratio:  input.aspectRatio,
-      ...(input.resolution ? { resolution: input.resolution } : {}),
-      output_format: 'jpg',
-    },
-  }
+  const request = buildReplicateRequest('groups', input.effectId, {
+    prompt: input.prompt, imageInput: input.sourceImagesB64.map(b => `data:image/jpeg;base64,${b}`),
+    aspectRatio: input.aspectRatio, resolution: input.resolution,
+  })
+  const body = request.body
 
-  const res = await fetch(REPLICATE_URL, {
+  const res = await fetch(request.url, {
     method:  'POST',
     headers: {
       'Authorization': `Token ${input.replicateApiToken}`,
@@ -709,7 +706,7 @@ async function callNB2(input: {
     }
   }
 
-  throw new Error(`NB2 timed out — status=${prediction.status}`)
+  throw new Error(`${modelLabel(request.model)} timed out — status=${prediction.status}`)
 }
 
 function pickOutputUrl(output: any): string {

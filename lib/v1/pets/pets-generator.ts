@@ -26,6 +26,7 @@ import { MUG_PANORAMA_REQUEST, mugPanoramaPrompt } from '../shared/mug-panorama'
 import { buildPetsPrompt } from './pets-prompt'
 import { PETS_35 } from './pets-catalog-35'
 import { MAIN_ASPECT } from '../shared/render-aspect'
+import { buildReplicateRequest, modelLabel } from '../shared/model-routing'
 import {
   buildPetExperimentalPrompt,
   isPetExperimentalEffect,
@@ -65,9 +66,6 @@ import {
 const SYNC_WAIT_SECONDS = 60
 const POLL_MAX_ATTEMPTS = 30
 const POLL_DELAY_MS     = 2000
-
-const REPLICATE_URL =
-  'https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions'
 
 // ─── PRIMARY ENTRY POINT ─────────────────────────────────────────
 
@@ -270,6 +268,7 @@ export async function generatePetsRender(
         aspectRatio:         req.mug_panorama ? MUG_PANORAMA_REQUEST.aspect : aspectRatio,
         ...(req.mug_panorama ? { resolution: MUG_PANORAMA_REQUEST.resolution } : {}),
         replicateApiToken:   input.replicateApiToken,
+        effectId:            isExperimental ? String(experimentalEffect) : String(presetId),
       })
     } catch (e: any) {
       const msg = e?.message || 'NB2 generate failed'
@@ -532,7 +531,7 @@ function buildFatalResult(args: {
 
 // ─── NB2 CALL ───────────────────────────────────────────────────
 
-async function callNB2(input: {
+export async function callNB2(input: {
   prompt:              string
   sourceImageB64:      string
   additionalImagesB64: string[]
@@ -541,6 +540,8 @@ async function callNB2(input: {
   /** NB2.1's resolution tier ('1K'); absent = the model's default, exactly as before. */
   resolution?:         string
   replicateApiToken:   string
+  /** The effect being generated: its approved model (lib/v1/shared/model-routing.ts) is used. */
+  effectId:            string
 }): Promise<string> {
 
   const sourceUris = [
@@ -553,23 +554,17 @@ async function callNB2(input: {
     ? [...sourceUris, `data:image/jpeg;base64,${input.styleReferenceB64}`]
     : sourceUris
 
+  const request = buildReplicateRequest('pets', input.effectId, { prompt: input.prompt, imageInput, aspectRatio: input.aspectRatio, resolution: input.resolution })
+
   console.log(
-    `[pets/generate] NB2 aspect=${input.aspectRatio} ` +
+    `[pets/generate] ${modelLabel(request.model)} aspect=${input.aspectRatio} ` +
     `sources=${sourceUris.length}${input.styleReferenceB64 ? ' +1 style_ref' : ''} ` +
     `prompt_chars=${input.prompt.length}`,
   )
 
-  const body = {
-    input: {
-      prompt:        input.prompt,
-      image_input:   imageInput,
-      aspect_ratio:  input.aspectRatio,
-      ...(input.resolution ? { resolution: input.resolution } : {}),
-      output_format: 'jpg',
-    },
-  }
+  const body = request.body
 
-  const res = await fetch(REPLICATE_URL, {
+  const res = await fetch(request.url, {
     method:  'POST',
     headers: {
       'Authorization': `Token ${input.replicateApiToken}`,
@@ -607,7 +602,7 @@ async function callNB2(input: {
     }
   }
 
-  throw new Error(`NB2 timed out — status=${prediction.status}`)
+  throw new Error(`${modelLabel(request.model)} timed out — status=${prediction.status}`)
 }
 
 function pickOutputUrl(output: any): string {

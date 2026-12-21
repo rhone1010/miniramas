@@ -31,6 +31,7 @@
 import { MUG_PANORAMA_REQUEST, mugPanoramaPrompt } from '../shared/mug-panorama'
 import { buildPortraitsPrompt } from './portraits-prompt'
 import { hasBody, buildEffectPrompt } from './portraits-bodies'
+import { buildReplicateRequest, buildRequestForModel, modelLabel } from '../shared/model-routing'
 import { POSE_PHRASE, DEFAULT_POSE, isPoseId, STYLE_REF_CLAUSE } from './portraits-shared'
 import { applyFavoriteAdaptation } from '../shared/favorite-adaptation'
 import { loadStyleRefs, MAX_STYLE_REFS } from './style-refs'
@@ -73,9 +74,6 @@ import {
 const SYNC_WAIT_SECONDS = 60
 const POLL_MAX_ATTEMPTS = 30
 const POLL_DELAY_MS     = 2000
-
-const REPLICATE_URL =
-  'https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions'
 
 // ─── PRIMARY ENTRY POINT ─────────────────────────────────────────
 
@@ -287,6 +285,7 @@ export async function generatePortraitsRender(
         aspectRatio:         req.mug_panorama ? MUG_PANORAMA_REQUEST.aspect : aspectRatio,
         ...(req.mug_panorama ? { resolution: MUG_PANORAMA_REQUEST.resolution } : {}),
         replicateApiToken:   input.replicateApiToken,
+        effectId:            presetId,
       })
     } catch (e: any) {
       const msg = e?.message || `${pipeline.generator} generate failed`
@@ -488,6 +487,8 @@ export async function callNB2(input: {
   /** NB2.1's resolution tier ('1K'); absent = the model's default, exactly as before. */
   resolution?:         string
   replicateApiToken:   string
+  /** The effect being generated: its approved model (lib/v1/shared/model-routing.ts) is used. Absent = NB2.1, as for the Foyer callers. */
+  effectId?:           string
 }): Promise<string> {
 
   const sourceUris = [
@@ -503,23 +504,19 @@ export async function callNB2(input: {
 
   const imageInput = [...sourceUris, ...styleUris]
 
+  const args = { prompt: input.prompt, imageInput, aspectRatio: input.aspectRatio, resolution: input.resolution }
+  const request = input.effectId ? buildReplicateRequest('portraits', input.effectId, args) : buildRequestForModel('NB2.1', 'portraits', args)
+  const label = modelLabel(request.model)
+
   console.log(
-    `[portraits/generate] NB2 aspect=${input.aspectRatio} ` +
+    `[portraits/generate] ${label} aspect=${input.aspectRatio} ` +
     `sources=${sourceUris.length}${styleUris.length ? ` +${styleUris.length} style_ref` : ''} ` +
     `prompt_chars=${input.prompt.length}`,
   )
 
-  const body = {
-    input: {
-      prompt:        input.prompt,
-      image_input:   imageInput,
-      aspect_ratio:  input.aspectRatio,
-      ...(input.resolution ? { resolution: input.resolution } : {}),
-      output_format: 'jpg',
-    },
-  }
+  const body = request.body
 
-  const res = await fetch(REPLICATE_URL, {
+  const res = await fetch(request.url, {
     method:  'POST',
     headers: {
       'Authorization': `Token ${input.replicateApiToken}`,
@@ -557,7 +554,7 @@ export async function callNB2(input: {
     }
   }
 
-  throw new Error(`NB2 timed out — status=${prediction.status}`)
+  throw new Error(`${label} timed out — status=${prediction.status}`)
 }
 
 function pickOutputUrl(output: any): string {
