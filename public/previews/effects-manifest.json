@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T23:17:02.547Z",
+  "generatedAt": "2026-12-21T01:07:49.403Z",
   "base": "/previews/effects/",
   "siloBase": "/previews/silos/",
   "poseBase": "/previews/pose/",
@@ -346,6 +346,17 @@
       ]
     },
     "mercury": {
+      "man": "man.jpg",
+      "woman": "woman.jpg",
+      "neutral": null,
+      "all": [
+        "man.jpg",
+        "woman.jpg",
+        "man@2x.jpg",
+        "woman@2x.jpg"
+      ]
+    },
+    "mini_figure": {
       "man": "man.jpg",
       "woman": "woman.jpg",
       "neutral": null,

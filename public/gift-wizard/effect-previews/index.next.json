@@ -57,6 +57,15 @@
           "woman.jpg"
         ]
       },
+      "mini_figure": {
+        "man": "man.jpg",
+        "woman": "woman.jpg",
+        "neutral": null,
+        "all": [
+          "man.jpg",
+          "woman.jpg"
+        ]
+      },
       "plushy": {
         "man": "man.jpg",
         "woman": "woman.jpg",

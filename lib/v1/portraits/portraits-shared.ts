@@ -119,6 +119,7 @@ export type PortraitsPresetId =
   | 'elizabethan_woman'
   | 'action_figure'
   | 'designer_vinyl'
+  | 'mini_figure'
   | 'mosaic_portrait'
   | 'marionettes_portrait'
   | 'nesting_dolls_portrait'
@@ -206,6 +207,7 @@ export const PRESET_LABELS: Record<PortraitsPresetId, string> = {
   /* added 2026-09-15 with the registry (effect-registry.ts): labels as it has them */
   action_figure:        'Action Figure',
   designer_vinyl:       'Vinyl Figure',
+  mini_figure:          'Mini Figure',
   mosaic_portrait:      'Mosaic',
   /* Toys silo, 2026-10-16 */
   marionettes_portrait:   'Marionettes',
@@ -250,7 +252,7 @@ export const STYLE_MATERIALS: Record<PortraitsStyleId, PortraitsPresetId[]> = {
     'deco_twenties', 'victorian', 'samurai', 'wild_west',
     'persian_court', 'victorian_woman', 'renaissance_woman', 'persian_court_woman',
     'wild_west_woman', 'deco_twenties_woman', 'samurai_woman', 'elizabethan_woman',
-    'action_figure', 'designer_vinyl', 'mosaic_portrait',
+    'action_figure', 'designer_vinyl', 'mini_figure', 'mosaic_portrait',
     'marionettes_portrait', 'nesting_dolls_portrait', 'paper_puppets_portrait', 'tin_windup_portrait',
     'fabulous_fifties_man', 'fabulous_fifties_woman', 'disco_king', 'disco_queen',
     'union_soldier', 'southern_belle', 'egyptian_pharaoh', 'egyptian_queen',

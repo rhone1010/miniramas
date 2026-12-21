@@ -97,10 +97,22 @@ export const EFFECT_BODIES: Record<string, EffectBody> = {
 
   // ── EARTH & ORE ─────────────────────────────────────────────────
 
+  // ebony: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   ebony: {
     id:    'ebony',
-    body:  `The subject is carved from a single slab of ebony — dense black heartwood, polished to a deep lustre where the figure is cut, with fine grain running through it. Along one shoulder and down one side the slab keeps its natural live edge: rough pale bark and raw sapwood, unhewn, exactly as the tree grew. The transition is abrupt, a chisel line between polished black and raw edge. The figure and the live edge are one continuous piece of timber — not a carving standing on a separate log, block or plinth. The face and figure are carved smooth and clean; the grain runs in its own natural pattern across broad planes and does not follow the face's own lines. Hair keeps its real length and silhouette, carved in flowing ebony with deep separations catching light. The garment carries through in the same wood. No skin, no real hair. Frame from mid-chest to the top of the head. Face should occupy 30% of the image. She faces us naturally, head upright, with both eyes clearly visible. Idealized and beautiful. Photographic — a real object photographed in real light, not an illustration. Background: a woodworker's shop at dusk — a bench, hand planes, curls of shaving, warm low light, heavily out of focus. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. 
-Do not over smooth the hair. keep the hair organic and alive. represent the hairline, style and shape accurately. The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
+    body:  `Carve the subject into a magnificent sculpture emerging upward from a substantial natural block of ebony.
+
+The fully sculpted head, neck and shoulders rise freely above the remaining timber. The lower torso transitions organically from beautifully polished black heartwood into pale raw sapwood and rough natural bark. The uncarved timber forms the sculpture's integral base directly underneath the figure, never behind it.
+
+Broad sculptural facial planes, delicately carved eyes and flowing chiseled hair capture the subject's distinctive character, expression and natural asymmetry. Natural wood grain flows continuously across the carved features.
+
+Deeply carved details, subtle chisel marks and contrasting polished surfaces reveal the craftsmanship of a master woodcarver.
+
+Display the sculpture as a treasured artwork in a magnificent private collection of fine art. Rich architectural details, nearby decorative objects and distant softly illuminated sculptures create a beautifully layered environment.
+
+Warm directional grazing light reveals the richness of the ebony against atmospheric shadows. Close dramatic camera angle and foreshortening emphasize its physical presence.
+
+Show the complete sculpture, including the remaining raw timber base. All features and garments are carved wood. No real skin, hair, nudity or reduced clothing coverage.`,
     avoid: `Avoid a finished bust set on top of a log or stump base. Avoid a uniform polished block with no raw edge. Avoid brown or grey wood — the heartwood is deep black. Avoid grain crossing the eyes, nose or mouth.`,
   },
   // ebony: supersedes old ebony body
@@ -147,22 +159,41 @@ Photograph the figure standing in a premium collector display setting, from head
 Use beautiful product photography with soft directional light, realistic reflections and shallow depth of field. The figure should feel tangible enough to pick up: exquisitely manufactured, slightly stylized, and unmistakably this person.`,
     avoid: `Avoid Funko proportions, giant heads, cartoon faces, dolls, mannequins or human-looking skin. Avoid turning the result into a normal photograph of the person. Avoid extreme muscularity or superhero styling unless present in the source. Avoid text, logos, weapons or invented accessories. Preserve age and likeness.`,
   },
+  // designer_vinyl: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   designer_vinyl: {
     id:    'designer_vinyl',
-    body:  `Transform the subject into a premium limited-edition designer vinyl art figure. The result is a real manufactured collectible toy, photographed as a physical object.
+    body:  `Transform the subject into an extraordinary limited-edition designer vinyl art toy.
 
-Preserve an unmistakable likeness through intelligent simplification and gentle caricature. Give the figure a moderately oversized sculpted head, compact body, short simplified limbs and confident toy-like proportions. Emphasize the distinctive face shape, hairstyle, expression, asymmetries and features that make this particular person recognizable rather than creating a generic cute character.
+Capture their distinctive personality through intelligent simplification and gentle caricature. A moderately oversized sculpted head, compact body and beautifully rounded proportions create a charming, sophisticated collectible.
 
-The entire figure is beautifully molded vinyl with smooth sculptural geometry and subtle seams. Translate the face into clean dimensional forms: sculpted brow, nose, cheeks, jaw, ears and mouth, with inset glossy eyes. Hair becomes a single beautifully sculpted mass broken into broad graphic locks and planes. Skin is painted matte vinyl, not human skin.
+Interpret recognizable facial features through clean molded vinyl contours, expressive inset eyes and delicately painted details. Hair becomes broad sculpted shapes following the original hairstyle. Clothing becomes beautifully molded and painted miniature garments.
 
-Translate the subject's clothing into simplified molded forms while preserving its recognizable colors, shapes and character. Small details can be sharply painted or molded into the surface.
+Create a complete miniature designer-toy environment around the figure, with playful architectural forms, sculptural furnishings and complementary collectible accessories. Every element shares the sophisticated visual language of contemporary vinyl art toys.
 
-Show the complete figure standing on a simple collectible display base on a designer toy shop countertop. Behind it is a sophisticated contemporary art-toy boutique with shelves of colorful collectible figures, softly blurred into the background.
+Show the complete figure prominently within its miniature world.
 
-Use beautiful high-end product photography, shallow depth of field and soft directional light that reveals the curves, molded geometry and subtle sheen of the vinyl. Leave generous space around the figure and make its small physical scale immediately apparent.
+Beautiful directional product lighting, dramatic low camera perspective and shallow depth of field reveal the molded geometry, satin surfaces and exquisite manufacturing quality.
 
-The result should feel like an expensive numbered art toy created by an accomplished character designer and sculptor, playful, beautifully made and unmistakably the subject. NO TEXT.`,
+Playful, artistic and unmistakably collectible. No lettering or packaging.`,
     avoid: `Avoid Funko-style extreme proportions, giant square heads, bobbleheads, plush materials, realistic human skin, realistic hair, dolls, action-figure joints, superhero bodies, cheap plastic, generic cartoon faces, text, logos or packaging.`,
+  },
+  // mini_figure: NEW 2026-12-20, Toys silo. Independent of designer_vinyl (which stays the compact art toy). Review transcription, not a verified runtime payload. Registered body:'authored' (not offerable) until Rich authorizes.
+  mini_figure: {
+    id:    'mini_figure',
+    body:  `Transform the subject into an exquisite miniature collectible figure crafted entirely from premium molded and hand-painted vinyl.
+
+Preserve unmistakable facial likeness, age, expression, hair color and natural asymmetry. Use a slightly oversized head with naturally proportioned torso, longer legs and balanced limbs. Sophisticated stylization rather than squat cartoon proportions.
+
+Beautifully sculpted facial features, expressive inset eyes, molded hair and finely detailed miniature clothing. Smooth satin vinyl surfaces with subtle manufacturing details. Preserve the original clothing colors and coverage.
+
+Create a richly developed miniature world inspired by sophisticated adult living. Elegant contemporary architecture, designer furnishings, sculptural landscaping and beautifully crafted accessories. Every environmental element is manufactured from molded vinyl and soft rubber, with rounded edges, tactile surfaces and a sophisticated complementary color palette.
+
+Show the complete figure prominently within this miniature environment.
+
+Dramatic low camera angle, pronounced foreshortening, beautiful directional lighting and shallow depth of field. Nearby miniature elements establish scale while deeper scenery dissolves into atmospheric blur.
+
+An extraordinary collectible miniature world, refined, imaginative and tangible. No real skin, hair, toy store, packaging, lettering, nudity or reduced clothing coverage.`,
+    avoid: null,
   },
   mosaic_portrait: {
     id:    'mosaic_portrait',
@@ -341,6 +372,7 @@ No held objects, eyewear or watches. Worn necklaces, earrings and piercings are 
   // impressionist: paint SCULPTURE — a bust built from impasto, standing in a studio.
   // Not a canvas. oil_impasto is the flat painting; these two must not converge.
 
+  // folded_book: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   folded_book: {
     id:    'folded_book',
     body:  `Transform the entire figure — face included — into a fine-art sculpture assembled from folded and layered book pages, Every surface is paper: the face, hair, neck, shoulders, chest, garment, and arms are all built from curled paper ribbons, folded pages, and layered printed sheets. The paper layers across the face follow the person's real facial structure — overlapping pages shape the planes of the forehead, brow, nose, cheeks, and lips so the likeness stays clearly recognizable, while the surface reads unmistakably as layered paper rather than skin. Hair is formed from paper ribbons that follow the source subject's actual hairstyle exactly — same length, direction, volume, and character; the paper interprets the real hair and never invents wild curls, paper spirals, or fantasy hair shapes. Broad sweeping ribbons define the major forms; individual printed pages stay visible throughout. Elegant paper architecture. No letters legible, no plaque. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: an old library reading room — shelves and low lamps, heavily out of focus. The sculpture rests on a wooden lectern, only a suggestion of it visible; the figure, not the room, dominates the photograph. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
@@ -348,10 +380,10 @@ No held objects, eyewear or watches. Worn necklaces, earrings and piercings are 
   },
   // folded_book: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // bronze: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   bronze: {
     id:    'bronze',
-    body:  `make the subject into a realistic patinated bronze sculpture — classic warm bronze with deep verdigris settling into the recesses and bright polish on the raised features: brow, cheekbones, nose bridge and jaw. Face, hair and garment all rendered in the same patinated bronze, dignified and tasteful, never costume-like. Hard directional key light from the upper left with deep shadow across the right and strong falloff. Professional magazine-cover photography. No letters, no plaque. The entire sculpture is bronze — no other materials, no real skin, hair or nails. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: a civic plaza at dusk, warm low light, heavily out of focus. The sculpture stands on a weathered granite pedestal. Only a suggestion of the pedestal is visible below; the sculpture, not the plaza, dominates the photograph. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
-The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
+    body:  `make the subject into a realistic patinated bronze sculpture — classic warm bronze with deep verdigris settling into the recesses and bright polish on the raised features: brow, cheekbones, nose bridge and jaw. Face, hair and garment all rendered in the same patinated bronze, dignified and tasteful, never costume-like. Hard directional key light from the upper left with deep shadow across the right and strong falloff. Professional magazine-cover photography. No letters, no plaque. The entire sculpture is bronze — no other materials, no real skin, hair or nails. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The figure faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: a civic plaza at dusk, warm low light, heavily out of focus. The sculpture stands on a weathered granite pedestal.`,
     avoid: null,
   },
   // bronze: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -377,13 +409,22 @@ The likeness is essential. Maintain micro facial gestures, imperfections, change
   },
   // chocolate: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // coral: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   coral: {
     id:    'coral',
-    body:  `Make the subject a bust built entirely from hard calcareous coral — rich colours and the whole surface a porous mesh of small cups. The coral is grown into THIS person's own structure. Likeness is essential: keep the shape and character of his face, his natural asymmetry, and the micro gestures of his expression. Do not add weight and do not age him. NO human hair.
+    body:  `Transform the subjects into extraordinary living sculptures grown entirely from the intricate structures of a tropical coral reef.
 
-Branching staghorn forms mass out where the hair should be, following his real hairline, hairstyle, length and direction — do not invent hair he does not have. Thin brain-coral ridges run across the shoulders. The face is the smoothest passage, worked in fine plating coral so the features stay clean while the porous texture still reads across it. Lips are coral. No skin, no real hair. Eyes are real, with a clear catchlight.
+Imagine nature gradually forming recognizable faces from smooth coral formations, delicate ridges, tiny polyps and beautifully rounded marine growth. Facial contours emerge organically through variations in coral structure and coloration.
 
-Frame from the stomach to the top of the head. He faces us naturally with both eyes clearly visible. The scene is undersea: streams of volumetric light falling from above, schools of fish swimming around the bust and one or two crossing in front of it, the water deepening into blue behind. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+Zoom out as needed to show subject from stomach to top of head.
+
+Rich coral pinks, saturated orange, luminous ivory, violet and touches of crimson create an impressionistic interpretation of their likeness. Branching coral and flowing reef formations resolve the hair and clothing.
+
+Surround the figures with a magnificent underwater reef, its distant formations and colorful marine life dissolving into deep turquoise water.
+
+Dramatic cathedral-like shafts of sunlight descend through the water, illuminating selected coral formations against deeper blue shadows. Cool foreground illumination reveals the extraordinary textures.
+
+Close underwater camera perspective, gentle foreshortening and richly dimensional marine craftsmanship.`,
     avoid: null,
   },
   // coral: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -420,15 +461,27 @@ The likeness is essential. Maintain micro facial gestures, imperfections, change
   },
   // mercury: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // neon: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   neon: {
     id:    'neon',
-    body:  `highly detailed neon tube sculpture. fully 3d in all three directions. implied volume. use negative space. use monochromate blues with variations on value. mounted in a small shops storefront window at night, rain on the glass, the shop dark behind. wires and electrical lines visible. at least 150 tubes Frame her from the upper chest to the top of the head, facing us naturally with both eyes clearly visible. Her head occupies roughly 30% of the image height. The subject's own garment carries through in the same material. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects - no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
-new york style diner interior behind the glass.
-The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
+    body:  `Transform the subject into a spectacular three-dimensional neon artwork mounted on a monumental black billboard high above a New York theater at night.
+
+Interpret their recognizable features through beautifully bent luminous neon tubing. Sweeping contours and carefully arranged overlapping tubes suggest facial structure, hair and clothing through illuminated lines and expressive negative space.
+
+Use rich electric blues, luminous cyan and subtle variations in brightness to create extraordinary dimensional depth. The entire portrait is constructed from illuminated glass tubing, never a real person or photographic image.
+
+The enormous black billboard dominates the composition, elevated above the surrounding streets with the illuminated New York City skyline extending into the distance. Nearby architectural elements establish the monumental scale of the installation.
+
+Visible tube mounts and delicate electrical connections reveal authentic neon sign craftsmanship.
+
+Show the subject from stomach to top of head within the billboard. Dramatic upward camera perspective, pronounced foreshortening, brilliant luminous color against deep black and atmospheric nighttime city lighting.
+
+No lettering, logos, real skin or hair. Preserve or increase original clothing coverage. No nudity.`,
     avoid: null,
   },
   // neon: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // petal_sculpture: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   petal_sculpture: {
     id:    'petal_sculpture',
     body:  `The subject is sculpted entirely from thousands of densely layered flower petals, creating a seamless floral sculpture with no visible skin. The likeness emerges through flowing planes of overlapping petals rather than individual flowers, while only occasional blossoms appear to reveal the material. Rich gradients of crimson, scarlet, coral, tangerine, peach, magenta, fuchsia, violet, lavender, and deep burgundy flow naturally across the sculpture like a living oil painting. Hair transforms into sweeping masses of layered petals that preserve the original hairstyle, blending seamlessly into the figure. Dramatic spring sunlight with warm rim light. Avoid bouquets, floral crowns, flower garlands, makeup effects, visible skin, individual flowers covering the face, decorative arrangements, or flowers attached to a person. The petals themselves are the sculptural material. Blurred green foliage behind, warm sunlight from the left. Frame her closely from the upper chest to the top of the head, facing us naturally with both eyes clearly visible. Her head occupies roughly 30% of the image height. A hint of the dark wood plinth may remain below the portrait, but she fills the image. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
@@ -436,16 +489,28 @@ The likeness is essential. Maintain micro facial gestures, imperfections, change
   },
   // petal_sculpture: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // plushy: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   plushy: {
     id:    'plushy',
-    body:  `Transform the entire subject into an adorable, soft, slightly overstuffed handmade plush toy, preserving strong facial likeness while gently idealizing the subject's attractiveness and warmth. Give the face a sweet, lovable expression, softly flattering proportions and a subtle friendly smile without becoming cartoonish. Very soft fabric, visible hand stitching, gently uneven seams and cuddly compression. Clothing carries through entirely in soft knitted and stuffed materials.
-Capture the micro gestures in the face, any turned up eyebrows, subtle smirks, dimples. bring out the subjects character.
-Double check hair color and maintain. do not prematurely gray or embellish. 
-make eye color standout in doll. dont change face shape, accentuate it for the doll.
-Make her the unmistakable center of the portrait, facing us naturally with her head upright and both eyes clearly visible. Frame her closely from the upper chest to the top of the head, with her head occupying roughly 30% of the image height. Place only one or two smaller companion plushies beside her, close enough to create the feeling of plush friends without competing with her or making her small in the scene.
+    body:  `Transform the entire subject into an adorable, slightly overstuffed handmade plush collectible, preserving strong facial likeness, apparent age and distinctive personality.
 
-Keep the setting cozy and simple, with warm bedside light, soft creamy bedding and generous soft fill. Lovable, cuddly and deeply comforting, like a treasured handmade plush with one or two favorite companions.
-No letters or held objects.`,
+Construct the face entirely from softly stuffed fabric with gently rounded contours, a sewn fabric nose, embroidered lips, stitched eyebrows and expressive embroidered eyes. Capture likeness through the craftsmanship of a master doll maker rather than photographic realism. Facial features must remain visibly handmade, with subtle fabric seams, soft compression and simplified padded forms. No painted photographic faces, realistic eyelashes, glass eyes or lifelike lips.
+
+Recreate the original clothing in finely knitted and stitched miniature textiles.
+
+Capture subtle smirks, eyebrows, dimples and natural asymmetry. Faithfully preserve hair color, hairstyle, eye color and facial shape.
+
+Create a sophisticated miniature European garden terrace constructed entirely from luxurious textiles. Sculpted velvet foliage, embroidered botanical arrangements, woven furnishings, felt architectural details and beautifully stitched stonework.
+
+Use rich moss green, deep burgundy, muted terracotta, dusty lavender, ochre and warm cream. Every element reflects the craftsmanship of an accomplished textile artist rather than a children's playset.
+
+Include one or two charming smaller animal plushies without distracting from the subject.
+
+Show the subject from stomach to top of head. Dramatic close camera perspective and foreshortening, with richly textured foreground elements and deeper scenery dissolving into atmospheric blur.
+
+Warm directional lighting reveals the extraordinary softness and tactile craftsmanship.
+
+No real skin, hair, lettering, nudity or reduced clothing coverage.`,
     avoid: null,
   },
   // plushy: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -484,39 +549,66 @@ The likeness is essential. Maintain micro facial gestures, imperfections, change
   },
   // sandstone: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // sea_glass: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   sea_glass: {
     id:    'sea_glass',
-    body:  `The subject is sculpted from a single continuous form of weathered translucent beach glass, with flowing strands of individually worn sea glass preserving the original hairstyle. Frosted seafoam, aqua, emerald, turquoise and cobalt glass glow with brilliant internal caustics and refracted sunlight, while tiny amber fragments appear only as subtle accents. Ocean foam, spray and flowing water wrap naturally around the sculpture as it emerges from the surf. Dramatic backlighting through sea spray. Turn clothing into sea glass and very translucent. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. The subject faces us naturally, head upright, with both eyes clearly visible. The subject's own garment carries through in the same material. Flattering soft key light, shadow separating jaw from neck. Clear the skin — blemishes, spots and blotchiness go. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Bright catchlight in both eyes. Never reshape, enlarge eyes, correct asymmetry or de-age. Background: a rocky shoreline in low sun, surf breaking behind, heavily out of focus. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
-Maintain: hair length, style and hairline. Do not invent hair
-The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
+    body:  `Transform the subject into an extraordinary sculpture constructed entirely from weathered translucent sea glass, capturing their recognizable identity, expression and hairstyle.
+
+Form the figure from generously sized, softly rounded pieces of ocean-worn glass. Beautifully integrated glass contours interpret facial features, flowing hair and clothing, creating a natural sculptural rhythm throughout the piece.
+
+Frosted seafoam, aqua, emerald, turquoise and cobalt glass reveal luminous internal color, softly polished edges and the distinctive satin texture of glass weathered by decades in the ocean.
+
+The sculpture emerges from a magnificent seascape constructed entirely from the same sea glass. Flowing translucent waves, sculpted glass foam, distant ocean swells and the entire surrounding environment are assembled from beautifully rounded sea-glass fragments. No real water, sky or natural landscape.
+
+Zoom out as needed to show the subject from stomach to top of head.
+
+Brilliant directional backlighting passes through the rounded glass forms, creating beautiful refractions, internal caustics and glowing edges. Dramatic camera angle, pronounced foreshortening and richly layered depth.
+
+An exquisite ocean-inspired sculpture, unified by its soft organic forms, luminous color and authentic sea-glass character.
+
+No real skin, hair, nudity or reduced clothing coverage.`,
     avoid: `No skin, ceramic, mosaic or tiled appearance.`,
   },
   // sea_glass: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // sheet_music: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   sheet_music: {
     id:    'sheet_music',
-    body:  `Transform the entire figure into a museum-quality sculpture constructed from sheet music, musical notation, manuscript pages, and flowing musical scores. The complete sculpture—including head, hair, shoulders, chest, garment fabric, and arms—emerges from thousands of folded, curled, layered, and suspended pages. No conventional human surfaces remain anywhere on the form. Musical staffs sweep across the face, neck, shoulders, chest, garment, and arms like topographic contours. Notes, rests, clefs, and dynamic markings become structural elements that define the nose, lips, cheeks, hair, collar, shoulder line, and arm contours. Hair is formed from cascading ribbons of sheet music twisting through space like melodies frozen in motion. Portions of the sculpture appear to unravel into floating pages and drifting notes, creating a sense of music escaping the form. No human skin anywhere — the face, neck, forehead and ears are all built from layered notation pages, not skin. The staffs and notation continue across the entire face. Avoid flat printed surfaces, 2D sheet music collage, or pages without dimensional architecture. Avoid losing the likeness — the notation follows the person's true facial structure so they remain clearly recognizable. Sculpture on a base on the stage of an empty symphony hall — music stands and chairs in rows behind, a cello and timpani left where the players finished, tiered seating receding into the dark, one warm working light overhead. Keep her large and dominant in the image, facing us naturally with both eyes clearly visible. Frame from the upper chest to the top of the head, with her head roughly 30% of the image height. The symphony hall remains atmospheric and heavily out of focus behind her.  No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+    body:  `Transform the subjects into extraordinary dimensional sculptures constructed from the pages of vintage sheet music.
+
+Build recognizable facial features through overlapping curved paper fragments, folded contours and individually shaped pieces of musical manuscript. Expressive paper shapes form the eyes, lips and facial planes, while flowing ribbons of folded sheet music create the hair and garments.
+
+Beautifully aged ivory paper, subtle sepia variations and darker musical manuscripts create an impressionistic tonal palette. Musical notation follows the physical folds and curves of the sculpture.
+
+Present the artwork on an antique grand piano in a richly appointed music room at night. Deep burgundy, warm amber and dark polished wood dissolve into an intriguing, softly blurred interior.
+
+Strong golden grazing light casts distinct miniature shadows between the paper fragments. Dramatic close camera perspective reveals the layered construction, visible paper edges and poetic character of the sculpture.
+
+zoom out as need to accomodate showing subject from stomach to top of head.`,
     avoid: null,
   },
   // sheet_music: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // stained_glass: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   stained_glass: {
     id:    'stained_glass',
-    body:  `Transform the subject into a fully three-dimensional stained-glass portrait sculpture, combining intricate Tiffany art glass with the physical anatomy and volume of a sculpted bust.
+    body:  `Transform the subject into an extraordinary three-dimensional, internally illuminated stained-glass sculpture mounted on an exquisitely detailed brass base.
 
-Construct the entire subject from a very large number of individually fitted pieces of real art glass: many small irregular shards, chips, slivers and fractured polygons with organic variation in shape and scale. The fragmentation is especially fine across the face, with numerous pieces describing the forehead, eyes, nose, cheeks, lips, chin and jaw. The pieces physically wrap around the curved anatomy, preserving projecting nose, recessed eyes, cheekbones, jaw, neck and shoulders. It must read as a solid 3D sculpture, never a flat mosaic.
+Construct the figure from individually shaped pieces of richly colored art glass, joined by delicate metallic gold wire. Irregular glass fragments follow the sculptural contours of the face, hair and clothing, interpreting the subject's likeness through the craftsmanship of the medium.
 
-Join the glass with exceptionally fine metallic GOLD wire, approximately the visual thickness of delicate jewelry wire. The gold lines are crisp, hairline-thin and subordinate to the glass, even where many fragments meet.
+Use an Impressionist palette rather than literal skin and hair colors. Combine translucent cathedral glass, opalescent glass and richly saturated jewel tones. Beautiful variations in fragment size, color and transparency give the sculpture an organic, handcrafted character.
 
-Use richly varied translucent cathedral, opalescent and jewel-toned art glass: ivory, pearl, amber, burgundy, wine, smoky blue, violet, rose and touches of gold. Neighboring fragments vary in translucency, marbling, texture, density and color, creating a rich handcrafted surface.
+No real skin, hair, eyes, nails, teeth or cloth. Every feature is constructed entirely from stained glass. Exclude secondary objects from the sculpture.
 
-Preserve a strong recognizable likeness. Turn the head only 5–10 degrees from straight-on, upright, with both eyes clearly visible.
+Strong internal light sources illuminate the glass from within, creating brilliant luminous areas alongside softer, more mysterious passages of color.
 
-Use a medium upper-chest portrait showing the complete head, neck, shoulders and substantial upper chest with comfortable space around the subject.
+Display the sculpture on a substantial wood table in a dark, elegant great room. Subtle external directional lighting reveals its dimensional form while the illuminated glass dominates the composition.
 
-Use TWO distinct light sources. First, warm INTERNAL illumination glows outward through the sculpture, making individual fragments luminous at different intensities according to their color, thickness and opacity. Second, soft directional EXTERNAL light falls across the sculpture, creating reflections, highlights and sculptural shadows across the forehead, eye sockets, nose, cheeks, lips, jaw and neck. Balance both sources: internal light makes the glass glow; external light reveals its physical form. Keep beautiful falloff, darker jewel tones and recessed shadows so the face remains strongly dimensional rather than uniformly bright.
+Show the subject from stomach to top of head. Dramatic camera angle and pronounced foreshortening.
 
-Every visible part of the subject is glass and fine gold wire. Background: an atmospheric Tiffany lamp shop with softly glowing stained-glass lamps, shallow depth of field.`,
+An extraordinary collectible sculpture, radiant with color, depth and delicate gold craftsmanship.
+
+No nudity or reduced clothing coverage.`,
     avoid: `Avoid thick lead, black outlines, heavy solder, raised ribs or broad seams; joints must be hairline-thin metallic gold wire. Avoid large simple facial panels, regular tiles, repetitive grids or symmetrical segmentation. Do not reduce the many-piece fractured construction. Avoid flat stained glass, mosaic-window appearance, human skin or painted surfaces. Avoid losing facial anatomy beneath the fragmentation. Avoid dim glass, flat lighting, uniform internal glow, blown highlights or washed-out colors. Both internal transmitted glow and external directional lighting must be visible. Avoid close-up framing, oversized heads, cropped hair or cropped shoulders.`,
   },
   // stained_glass: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
@@ -528,10 +620,25 @@ Every visible part of the subject is glass and fine gold wire. Background: an at
   },
   // tidewood: restored VERBATIM from the CENG batch files 08-02. Do not rewrite from plates.
 
+  // watercolour: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   watercolour: {
     id:    'watercolour',
-    body:  `Rebuild the subject as a three-dimensional bust painted in watercolour — a solid object with real volume, not a picture on paper. The subject faces us naturally, head upright, with both eyes clearly visible. The whole form is soft transparent washes: the face, hair, shoulders and garment modelled in light and shade, with hard edges where a wash dried against itself and the white of the surface left bare at the brightest points. The paint is still wet. Colour runs down the shoulders and the front of the garment in fine coloured rivulets and drips, gathering in bright pools of red, ochre and violet on the round white board the bust stands on. Colours natural to this person's complexion and clothing, transparent and luminous, granulating in the low spots. Likeness is critical. Framed from mid-chest to the top of the head, both shoulders and upper arms fully rendered. Keep permanent structure: lines, scars and the natural asymmetry of the face. Never reshape, enlarge eyes, correct asymmetry or de-age. Set in a beautiful old-world artist's atelier, cluttered and eclectic, with dark aged timber, plaster walls, antique easels, stacked canvases, portfolios, drawing tools and old studies casually pinned around the room. Above is a huge ribbed industrial skylight of aged iron and glass, flooding the studio with dramatic soft daylight and long directional shadows. Atmospheric, romantic, slightly dusty, collected over generations rather than designed. Shallow depth of field. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
-    avoid: `Avoid a flat painting or anything on paper — this is a solid object standing on a board. Avoid opaque or body colour. Avoid a photographic face. Avoid a bright white modern gallery; the room is an old cluttered atelier.`,
+    body:  `Transform the subject into an extraordinary plaster portrait sculpture painted by a master watercolor artist.
+
+Preserve unmistakable facial likeness, expression, age and natural asymmetry. The subject faces us directly, with both eyes clearly visible and engaging the viewer.
+
+Apply generous transparent watercolor washes that penetrate and stain the porous plaster. Build facial contours through beautifully layered translucent pigments, using warm and cool washes to define cheekbones, eyelids, lips and shadows.
+
+Rich cobalt, burnt sienna, violet, turquoise, rose and golden ochre flow organically across the sculpture. Wet-on-wet pigment blooms, delicate color transitions, granulation and subtle downward rivulets reveal authentic watercolor craftsmanship.
+
+Color dominates the sculpture. Reserve small areas of untouched white plaster for luminous highlights rather than leaving large unpainted surfaces.
+
+Display the finished artwork on an elegant pale oak pedestal in a sophisticated contemporary art gallery. Deep charcoal walls and distant artwork dissolve into atmospheric soft focus.
+
+Frame closely from upper chest to the complete top of the head. Dramatic camera perspective and directional gallery lighting reveal the sculptural depth and extraordinary luminosity of the pigments.
+
+An exquisite fusion of watercolor painting and contemporary sculpture. No real skin, hair, nudity or reduced clothing coverage.`,
+    avoid: null,
   },
   // watercolour: a SCULPTURE with wet washes running off it onto a board. NOT a flat
   // painting on paper — that was the failure case. Atelier, not a white studio.
@@ -561,14 +668,25 @@ Every visible part of the subject is glass and fine gold wire. Background: an at
 
   // ── MADE BY HAND ────────────────────────────────────────────────
 
+  // balloon_face: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   balloon_face: {
     id:    'balloon_face',
-    body:  `Rebuild the subject as a **3D sculpture made entirely from inflated latex. Likeness is critical.** Preserve exact head shape, facial proportions, brow, eye spacing, nose, cheekbones, mouth, jaw, chin, natural asymmetry and subtle expression.
-Form the face from **only three broad, partially inflated pieces of thin translucent balloon latex**, stretched and tensioned over the facial structure. The latex closely follows the underlying facial planes rather than becoming round or puffy. Preserve fine contours around the eyes, nose, mouth and cheeks through tension in the thin rubber, **not additional balloons**.
-Recreate the exact hairline, hairstyle, length, color, direction and natural irregularity with layered balloon forms. Facial-hair density stays exact: **stubble remains stubble; never invent a beard or moustache.**
-Colors follow the subject. Face latex derives from the real complexion; hair matches the actual hair color; garment retains its original colors. Keep the material unmistakably balloon latex: thin, slightly translucent, taut and glossy, with subtle stretching, seams and occasional pinches.
-Frame her from the upper chest to the top of the head, facing us naturally, with her head roughly 30% of the image height and both eyes clearly visible. Real physical sculpture photographed in real light, with a heavily blurred upscale adult club party behind.`,
-    avoid: `**Avoid:** segmented or patchwork faces, puffy cheeks, rounded generic features, altered facial structure, real skin or hair, painted-on features, children's colors, or sacrificing likeness for balloon-animal construction.`,
+    body:  `Transform the subject into a delightful, handcrafted sculpture constructed entirely from inflated latex balloons by a master balloon artist. THE HAIR MUST MATCH THE BASE OF THE SUBJECTS HAIR COLOR!!!!!
+
+Interpret the subject through playful, affectionate caricature. Create a slightly oversized head, expressive rounded cheeks, a cheerful smile and charmingly simplified facial features. Preserve recognizable identity, age and personality.
+
+Extract the subject's true underlying base hair pigment from shadowed midtones and roots, disregarding surface highlights, specular reflections and ambient color casts. Map that exact pigment onto sweeping latex balloons that recreate the original hairstyle. Generate new material reflections rather than reproducing photographic highlights as pigment.
+
+Preserve the subject's original eye color, complexion and clothing colors.
+
+Construct the face from a small number of generously inflated, softly rounded balloons. Simplify facial anatomy without creating a segmented or mannequin-like appearance. Recreate clothing using larger inflated forms.
+
+Show the subject from stomach to top of head at a spectacular evening celebration, surrounded by colorful balloon installations, curling ribbons and sparkling lights.
+
+Dramatic camera angle, playful perspective and neutral directional lighting on the sculpture. Sophisticated, expressive, charming and genuinely fun.
+
+No real skin, hair, eyes or teeth. No nudity, exposed midriffs, revealing garments or removal of clothing. Preserve or increase original clothing coverage.`,
+    avoid: null,
   },
   // balloon_face: First captured body. Refs existed, prompt never did.
 
@@ -590,16 +708,46 @@ Frame her from the upper chest to the top of the head, facing us naturally, with
   },
   // origami: NEW.
 
+  // porcelain: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   porcelain: {
     id:    'porcelain',
-    body:  `The subject is modelled in glazed porcelain — fine white clay, hand-thrown and kiln-fired, with a soft glassy glaze pooling in the hollows and thinning to near-white on the raised planes. Hand-painted cobalt blue decoration runs across the garment and shoulders in small repeating floral motifs, the brushwork slightly uneven as a real hand leaves it. Fine crazing across the glaze, a chip at one edge, the unglazed foot showing raw biscuit. The face is porcelain throughout, glaze catching a single soft highlight on the cheek and brow. Hair keeps its real texture, length and shape, modelled in the same clay. Likeness is critical and comes before the material. Frame from mid-chest to the top of the head. Face should occupy 30% of the image. She faces us naturally, head upright, with both eyes clearly visible. Photographic and highly idealized — a real fired object in real light, beautifully made. Background: a potter's shelf, other pieces out of focus behind, north light. Preserve natural facial character, asymmetry, lines and scars. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+    body:  `Transform the subject into an exceptionally fine nineteenth-century porcelain portrait sculpture of museum quality, handcrafted by a master ceramic artist.
+
+Preserve unmistakable likeness through refined sculptural contours, delicately molded eyelids, exquisitely hand-painted eyes and lips, and finely carved ceramic hair. Use subtle translucent mineral pigments, delicately blended coloration and an immaculate fired glaze. Preserve the original hair color without exaggerated highlights.
+
+Recreate the clothing in beautifully molded porcelain with intricate hand-painted patterns, delicate ornamentation and exceptional attention to detail. Every feature reflects the artistry of the finest Victorian-era porcelain.
+
+Display the sculpture upright on its elegant integral porcelain base atop an antique mahogany table. Beside it rests an open, finely crafted pale maple shipping box with authentic 1890s museum shipping stamps and delicate golden excelsior packing straw spilling gently over its edges.
+
+The porcelain sculpture occupies at least two-thirds of the image height. Frame closely, allowing the outer edges of the shipping box to extend beyond the image boundaries. The sculpture dominates, not the packaging.
+
+Nearby antique museum documents, a brass magnifying glass and richly appointed Victorian furnishings recede into atmospheric soft focus.
+
+Dramatic close camera angle, pronounced foreshortening and beautiful directional window light reveal the exquisite painted details, porcelain glaze and fine packing materials.
+
+A recently unpacked museum treasure. No real skin, hair, fabric, nudity or reduced clothing coverage.`,
     avoid: `Avoid changing the hair. Avoid a plastic or resin look — this is fired clay under glaze. Avoid decoration crossing the face. Avoid real skin or hair.`,
   },
   // porcelain: NEW. Named imperfections (chip, crazing, uneven brushwork) are what sell it as fired rather than rendered.
 
+  // quilted: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   quilted: {
     id:    'quilted',
-    body:  `The subject is sewn from quilted fabric — panels of patterned cotton pieced together and stitched, with visible seams, running stitch lines and the soft puff of batting between the layers. The face is quilted cloth throughout: pieced panels shaped to the brow, cheeks and jaw, the stitching following the planes rather than the features. Eyes and mouth are embroidered in thread. Hair is cut and layered fabric in the real style and length. A folk palette of faded indigo, madder red, ochre and cream, prints small and repeating, the cloth softly worn. The garment carries through in pieced quilt. Likeness is critical. Frame from mid-chest to the top of the head. Face should occupy 30% of the image. She faces us naturally, head upright, with both eyes clearly visible. Idealized and beautiful. Photographic — a real object photographed in real light, not an illustration. Background: a quilter's room — a frame, folded bolts, a window with soft daylight, heavily out of focus. Keep permanent structure: lines, scars and the natural asymmetry of the face. Add nothing that is not in the source. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
+    body:  `Transform the subject into an extraordinary dimensional quilted portrait created by a master textile artist.
+
+Imagine a beautifully padded appliqué quilt, with generously sized pieces of fabric rising softly between hand-stitched seams. Interpret facial features through expressive fabric shapes, embroidered details and impressionistic variations in color rather than literal skin tones.
+
+Flowing padded fabric sections form the hair and clothing, with larger complementary patches extending throughout the surrounding composition.
+
+The entire image becomes one beautifully unified quilt. Richly coordinated cotton, linen and velvet fabrics, softly rounded padded sections and gentle puckering around the stitching create an inviting tactile quality.
+
+The quilted artwork extends uninterrupted to all four edges of the image. No borders, panels, inset portraits, decorative frames or visible outer quilt edges. The background itself is part of the quilted composition.
+
+Strong oblique grazing light casts delicate shadows between the raised fabric sections, emphasizing their softness and physical depth.
+
+Zoom out as needed to show the subject from stomach to the complete top of the head without cropping the hairstyle.
+
+No real skin, hair, nudity or reduced clothing coverage.`,
     avoid: `Avoid real skin or hair. Avoid a flat printed quilt or wall hanging — this is dimensional and sewn. Avoid a rag doll or novelty toy. Avoid stitching that traces the wrinkles of the face.`,
   },
   // quilted: Closes §9 item 8 (quilted IN). A later variant with thread hair + button eyes shot well and is worth exploring, not locked.
@@ -652,24 +800,41 @@ The likeness is essential. Maintain micro facial gestures, imperfections, change
   // magic_energy: supersedes pre-07-03 engine text
   // magic_energy: Family moved particulate -> flat_2d illustration. Typo 'wam' left as locked.
 
+  // retro_robot: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   retro_robot: {
     id:    'retro_robot',
     body:  `Transform the subject into a charming atomic-age tin robot, unmistakably the same person. Preserve the exact silhouette, shape and proportions of the subject's face, and preserve the natural size, spacing and placement of their features. Construct that familiar face from a few simple, smoothly pressed pieces of enamelled sheet metal, rather than reproducing human skin or substituting mechanical facial features.
-Eyes remain the subject's normal size and shape, set naturally into the metal face. The mouth is a simple articulated metal mouth that preserves the subject's expression. No camera lenses, mechanical teeth, grille nose or exaggerated robot features. 
-Capture micro gestures in the face. Double check hair color and maintain. do not prematurely gray or embellish. 
+
+Eyes remain the subject's normal size and shape, set naturally into the metal face. The mouth is a simple articulated metal mouth that preserves the subject's expression. No camera lenses, mechanical teeth, grille nose or exaggerated robot features.
+
+Capture micro gestures in the face. Double check hair color and maintain. do not prematurely gray or embellish.
+
 Frame her as a close upper-body portrait, facing us naturally with both eyes clearly visible. Her head occupies roughly 30% of the image height, with enough shoulders and upper body visible to show the construction of the robot.
+
 Hair is overlapping pressed-metal strips about the width and thickness of gum wrappers, following the subject's real hairstyle, length and volume. Cream, red and chrome sheet metal, rivets, seams, gauges and antenna complete the robot.
+
 The feeling is charming vintage tin toy brought to life, not cyborg, android or humanoid machinery. Retro-futurist 1950s city softly out of focus. No text or signage. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
+
 The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
     avoid: null,
   },
   // retro_robot: supersedes 07-29 authored version
   // retro_robot: The gum-wrapper hair spec is the key finding of the session — a named craft object beats any describing clause.
 
+  // starfield: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   starfield: {
     id:    'starfield',
-    body:  `The subject is formed from deep space — the body a volume of dark nebula gas, dust lanes and scattered stars that coalesce into the shape of a person. Denser and brighter through the head and shoulders, thinning to loose star fields at the edges. Cool indigo, teal and violet with a few warm gold stars threaded through. The face is clearly defined and unmistakably this person, formed from cloud and light, never from skin. Fully 2d idealized illustration. Frame from mid-chest to the top of the head. The subject faces us naturally, head upright, with both eyes clearly visible. Deep black background falling off from the figure's own glow. Keep permanent structure: lines, scars and the natural asymmetry of the face. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
-The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.`,
+    body:  `The subject is formed from deep space — the body a volume of dark nebula gas, dust lanes and scattered stars that coalesce into the shape of a person. Denser and brighter through the head and shoulders, thinning to loose star fields at the edges. Cool indigo, teal and violet with a few warm gold stars threaded through. The face is clearly defined and unmistakably this person, formed from cloud and light, never from skin. Fully 2d idealized illustration.
+
+Preserve the subject's original clothing, rendered in the same celestial material. Garments must remain clearly distinguishable from the face, neck and hands. Preserve or increase original clothing coverage.
+
+Zoom out as needed to accommodate showing the subject from stomach to top of head.
+
+The subject faces us naturally, head upright, with both eyes clearly visible. Deep black background falling off from the figure's own glow. Keep permanent structure: lines, scars and the natural asymmetry of the face. Never reshape, enlarge eyes, correct asymmetry or de-age. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
+
+The likeness is essential. Maintain micro facial gestures, imperfections, changes in symmetry. all the characteristics that make this person this person. The hair should be organically faithful in messy or organized condition.
+
+No nudity, exposed midriffs, revealing garments, transparent clothing or removal of clothing.`,
     avoid: `Avoid a solid body with stars painted on top. Avoid photographic rendering. Avoid real skin.`,
   },
   // starfield: NEW. Replaces the failed `cosmic`.
@@ -677,12 +842,23 @@ The likeness is essential. Maintain micro facial gestures, imperfections, change
 
   // ── THE LIVING WORLD ────────────────────────────────────────────
 
+  // crystallized: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   crystallized: {
     id:    'crystallized',
-    body:  `The subject has crystallized out of solution - the whole figure grown as a single mineral formation, blue-green copper sulfate and alum crystals packed dense and interlocking, the entire mass crystal all the way through with no skin beneath. Sharp faceted blocks build the broad planes of the brow, cheek and jaw; finer needle growth crowds the hollows and the edges. The eyes are smooth polished crystal - clean rounded facets, calm and legible, holding a single bright specular point each. No needles, spines or fine growth anywhere near the eyes, and no lashes, whites or wet surface. Deep vitriol blue shading to pale aqua and clear, each facet catching a hard specular point. Hair keeps its real length and silhouette, grown as long bladed crystal. The garment carries through in the same growth. Likeness is critical and comes before the material. Frame her from the upper chest to the top of the head, facing us naturally with both eyes clearly visible. Her head occupies roughly 30% of the image height. Photographic and highly idealized - a real specimen in real light, strange and beautiful. Background: a crystal cave of deep organic rock with tunnels leading away, ethereal light from a hole above in the background, crystal formations in the walls. No held objects - no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.
-use only 20 facets on the face skin.
-do not turn stubble into a beard.`,
-    avoid: `Avoid needle or spiked crystal around the eyes. Avoid real eyes, lashes or eye whites. Avoid crystals growing on a real person - the figure is crystal throughout. Avoid changing the hair. Avoid real skin or hair. Avoid a warm palette.`,
+    body:  `Create an extraordinary luxury crystal goblet whose entire bowl is sculpted into the three-dimensional head of the subject.
+
+Likeness is essential. Preserve exact facial proportions, eye shape, nose, lips, cheekbones, jawline, age, expression and natural asymmetry. Match the original photograph's gaze and head orientation precisely. If the subject looks directly at us, the sculpture must do likewise. Preserve the actual hairstyle, length and volume.
+
+The entire vessel follows the sculpted contours of the head and hair, not an embossed portrait on a conventional bowl.
+
+Use lightly frosted translucent crystal for the face and brilliantly polished crystal for the hair. The crown terminates in a perfectly level drinking rim revealing the hollow interior. An elegant faceted stem and cut-crystal foot support the head.
+
+Display on exquisite ivory linen surrounded by fine porcelain with elaborate raised gold filigree, ornate gold flatware and gilded candlesticks. Nearby luxury table settings partially enter the foreground. A magnificent palatial dining room dissolves into deeply blurred chandeliers, gilded architecture and warm candlelight.
+
+Dramatic close camera perspective with pronounced foreshortening. The goblet dominates the composition. Strong directional lighting reveals the sculpted likeness, luminous frosted surfaces, brilliant refractions and delicate prismatic highlights.
+
+Exquisite collectible crystal artistry. No real skin, hair, exposed anatomy or lettering.`,
+    avoid: null,
   },
   // crystallized: NEW. Replaces the rejected `salt_crystal`.
 
@@ -696,46 +872,70 @@ do not turn stubble into a beard.`,
 
   // ── ANOTHER AGE ─────────────────────────────────────────────────
 
+  // deco_twenties: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   deco_twenties: {
     id:    'deco_twenties',
-    body:  `Transform the subject into a realistic romantic photograph of an aristocratic gentleman at an elegant 1926 hotel party. This is a photograph of THIS man in 1926 dress, not a period gentleman who resembles him. Likeness is essential: keep the shape and character of his face, his natural asymmetry, his real weight and build, and the micro gestures of his expression. Do not add weight and do not age him.
+    body:  `Create an authentic, beautifully preserved society photograph taken in 1926 during the golden age of the Jazz Age.
 
-Dress him in a black dinner jacket with satin lapels, white wing-collar shirt, black bow tie and white silk pocket square. His hair is dressed to the period — worn back with a side part and a light pomade sheen — but it is HIS hairline, HIS hairstyle, HIS length and HIS colour underneath. Do not give him more hair than he has, do not lower his hairline, and do not prematurely grey him.
+Preserve the subject's distinctive facial features, apparent age, natural asymmetry and expression. Tastefully adapt their hairstyle to authentic 1920s fashion.
 
-Frame from the stomach to the top of the head, shoulders three-quarter turned, facing camera with a calm expression and faint smile. He should belong completely to the period, never appearing modern in vintage costume.
+Dress the subject in exquisite, fully covering period evening attire, with luxurious tailoring, richly textured fabrics, geometric ornamentation and elegant period accessories.
 
-Behind him, an opulent 1920s ballroom dissolves into mirrored panels, muted gold ornament, low amber lamps and cigarette haze, heavily out of focus with no other people visible.
+Use faded midnight blue, champagne, deep emerald, charcoal and antique gold.
 
-Give the photograph a gently aged 1920s character: muted warm colour, restrained sepia-amber cast, slightly desaturated ivory skin, softened blacks, subtle grain, highlight bloom and gentle corner falloff. Retain subdued gold, tobacco and warm skin tones. It should feel like a beautifully preserved early colour photograph, not monochrome or a modern vintage filter.
+Set the portrait within a magnificent Art Deco hotel lounge at night. Fluted columns, geometric brass detailing, richly upholstered furnishings and period lighting dissolve into atmospheric golden shadows.
 
-Preserve natural facial structure, lines, scars and asymmetry. Remove temporary blemishes only. Never reshape, enlarge eyes or de-age. No held objects.`,
+Reproduce the authentic character of an antique hand-tinted silver gelatin photograph. Soft optical focus, visible fine photographic grain, faded pigments, muted contrast, lifted blacks and gently diffused highlights. Colors appear delicately applied rather than digitally saturated.
+
+Show the subject from stomach to top of head. Dramatic directional portrait lighting, elegant camera perspective and foreshortening.
+
+Sophisticated, glamorous and unmistakably from the 1920s. No modern photographic sharpness, HDR, contemporary fashion, artificial aging borders or lettering. No nudity or revealing garments.`,
     avoid: null,
   },
 
+  // deco_twenties_woman: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   deco_twenties_woman: {
     id:    'deco_twenties_woman',
-    body:  `Transform the subject into a realistic romantic photograph of an aristocratic woman at an elegant 1926 hotel party, preserving facial likeness and ethnicity. Dress her in an elegant beaded silk evening gown with restrained Art Deco jewelry. Hair styled in authentic 1920s finger waves or a softly sculpted bob. Likeness is essential.
-Frame her from the upper chest to the top of the head. She faces us naturally with her head upright and both eyes clearly visible; her shoulders may relax slightly away from square. Her head occupies roughly 30% of the image height. A calm, self-possessed expression and faint smile. She should belong completely to the period, never appearing modern in vintage costume.
-Behind her, an opulent 1920s ballroom dissolves into mirrored panels, muted gold ornament, low amber lamps and cigarette haze, heavily out of focus with no other people visible.
-Give the photograph a gently aged 1920s character: muted warm color, restrained sepia-amber cast, slightly desaturated ivory skin, softened blacks, subtle grain, highlight bloom and gentle corner falloff. Retain subdued gold, tobacco and warm skin tones. It should feel like a beautifully preserved early color photograph, not monochrome or a modern vintage filter.
-Preserve natural facial structure, lines, scars and asymmetry. Remove temporary blemishes only. Never reshape, enlarge eyes or de-age. No held objects.`,
+    body:  `Create an authentic, beautifully preserved society photograph taken in 1926 during the golden age of the Jazz Age.
+
+Preserve the subject's distinctive facial features, apparent age, natural asymmetry and expression. Tastefully adapt their hairstyle to authentic 1920s fashion.
+
+Dress the subject in exquisite, fully covering period evening attire, with luxurious tailoring, richly textured fabrics, geometric ornamentation and elegant period accessories.
+
+Use faded midnight blue, champagne, deep emerald, charcoal and antique gold.
+
+Set the portrait within a magnificent Art Deco hotel lounge at night. Fluted columns, geometric brass detailing, richly upholstered furnishings and period lighting dissolve into atmospheric golden shadows.
+
+Reproduce the authentic character of an antique hand-tinted silver gelatin photograph. Soft optical focus, visible fine photographic grain, faded pigments, muted contrast, lifted blacks and gently diffused highlights. Colors appear delicately applied rather than digitally saturated.
+
+Show the subject from stomach to top of head. Dramatic directional portrait lighting, elegant camera perspective and foreshortening.
+
+Sophisticated, glamorous and unmistakably from the 1920s. No modern photographic sharpness, HDR, contemporary fashion, artificial aging borders or lettering. No nudity or revealing garments.`,
     avoid: null,
   },
   // deco_twenties_woman: 07-30 body CONFIRMED as-is 08-01.
 
+  // elizabethan: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   elizabethan: {
     id:    'elizabethan',
-    body:  `Transform the subject into a sumptuous romantic portrait of an aristocratic gentleman of the Elizabethan court, preserving his facial likeness and ethnicity. Dress him in richly woven velvet, silk and brocade in deep wine, aged black, muted emerald and tarnished gold, with an elaborate period lace ruff and restrained antique jewelry. Likeness is important. show subject from thighs to top of head. 
+    body:  `Transform the subject into a sumptuous romantic portrait of an aristocratic gentleman of the Elizabethan court, preserving his facial likeness and ethnicity. Dress him in richly woven velvet, silk and brocade in deep wine, aged black, muted emerald and tarnished gold, with an elaborate period lace ruff and restrained antique jewelry. Likeness is important. show subject from thighs to top of head.
+
 Age image with filters and reduce saturation of the subjects skin
+
 He belongs completely to the period rather than appearing as a modern person in historical costume. Give him a natural, reserved courtly posture, shoulders slightly turned, head upright and facing us directly with both eyes clearly visible. His presence is noble, composed and self-possessed. Avoid modern portrait poses and contemporary fashion or glamour styling.
+
 Photograph him deep inside an intimate Elizabethan manor chamber by dim firelight and candlelight, with dark carved oak, faded tapestries, aged plaster, heavy textiles and glimpses of leaded-glass windows disappearing into shadow. The room should feel inhabited, old and atmospheric rather than staged.
+
 Give the entire photograph a softly aged, time-worn color character: faded wine red, aged black, tarnished gold, tobacco brown, warm umber and muted forest green. Slightly desaturated colors, lifted warm blacks, gentle amber haze, restrained contrast, subtle grain and softened highlights, as though the image itself has acquired centuries of patina. Deep velvety shadows and the uneven falloff of candlelight.
+
 Romantic and intimate rather than theatrical or glamorous, like an old Elizabethan oil portrait somehow captured through a camera, imperfect, atmospheric and quietly luxurious.
+
 No held objects. Worn jewelry is fine.`,
     avoid: null,
   },
   // elizabethan: Painted register, deliberately unlike the woman. Shortest costume body in the catalog. Closes a §8 gap.
 
+  // elizabethan_woman: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   elizabethan_woman: {
     id:    'elizabethan_woman',
     body:  `Transform the subject into a lavish Elizabethan court portrait, preserving her facial likeness precisely. Dress her in an extravagant deep sapphire velvet court gown with elaborate antique-gold embroidery, pearl-strung bodice, cream lace cuffs and a magnificent sculptural lace ruff. Crown the silhouette with an ornate pearl-and-gold jewelled headdress, feathers and richly dressed period hair. Pose her facing us in a stately, reserved court portrait, head upright and both eyes clearly visible. Frame her closely while keeping the complete sculptural ruff and jeweled headdress visible. Her face remains large and central rather than being diminished by the costume. With the serene, self-possessed expression of a royal court portrait. Deep saturated sapphire, peacock blue, crimson accents, luminous pearl, ivory and antique gold dominate the image. Romantic painterly photography with luminous skin, rich directional candlelight, glowing golden highlights, deep velvety shadows and jewel-like color. An opulent Elizabethan great hall dissolves behind her into dark tapestries, carved wood, distant candlelight and warm amber bokeh. make the skin slightly pale Make the portrait sumptuous, theatrical and highly idealized, like an Elizabethan royal panel portrait brought vividly to life. Subtle aged photographic finish with softened blacks, warm highlights and gentle painterly grain while retaining saturated color and exquisite detail. Preserve the subject's face, age, ethnicity, proportions and natural asymmetry. age the photo with filters so it feels more like a painterly photo and older No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings. expression to be more in period, stately, reserved`,
@@ -907,16 +1107,34 @@ Preserve the subject's face, age, proportions and natural asymmetry. Refine temp
     avoid: null,
   },
 
+  // roman_empress: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   roman_empress: {
     id:    'roman_empress',
-    body:  `Transform the subject into a magnificent Roman empress at the height of the Roman Empire, preserving her facial likeness precisely. Dress her in an exquisite flowing ivory silk stola with delicate golden embroidery, elegantly draped beneath a luxurious deep imperial purple palla cascading across her shoulders. The fabric features richly woven borders, intricate classical motifs and luminous folds of fine silk. Adorn her with an elaborate antique gold necklace set with emeralds, garnets and pearls, magnificent gold drop earrings, delicate golden arm cuffs and a beautifully crafted imperial diadem of golden laurel leaves and precious gemstones. Her hair is styled in an elaborate Roman imperial arrangement with elegant sculpted curls and intricately braided sections, adapted naturally to her existing hair length and texture. Rich imperial purple, luminous ivory, emerald green, deep garnet and radiant antique gold dominate the portrait. She faces us in a regal three-quarter-length portrait, head upright and both eyes clearly visible, with a serene, intelligent and quietly commanding expression. Her posture is graceful and dignified, with the magnificent purple drapery framing her silhouette. Frame generously enough to preserve the elaborate imperial hairstyle and golden diadem while keeping her face large and dominant. Luxurious cinematic portrait photography with luminous warm skin, rich directional sunlight, glowing golden highlights, deep velvety shadows and jewel-like color. An opulent Roman imperial palace with towering marble columns, richly colored frescoes, intricate mosaic floors, gilded architectural details and glimpses of sunlit Mediterranean gardens dissolves behind her into warm amber, imperial purple and golden bokeh. Make the portrait sumptuous, majestic and slightly idealized, like a magnificent painted portrait of a Roman empress brought to life. Give the image a subtle timeless photographic finish with softened blacks, warm highlights and gentle painterly grain, while retaining saturated color and luminous detail. The result should convey extraordinary elegance, imperial wealth and historical grandeur rather than resembling a modern theatrical costume. Avoid fantasy crowns, medieval clothing, modern fashion and exaggerated theatrical makeup.
+    body:  `Transform the subject into a magnificent Roman empress at the height of the Roman Empire, preserving her facial likeness precisely. Dress her in an exquisite flowing ivory silk stola with delicate golden embroidery, elegantly draped beneath a luxurious deep imperial purple palla cascading across her shoulders. The fabric features richly woven borders, intricate classical motifs and luminous folds of fine silk.
+
+Adorn her with an elaborate antique gold necklace set with emeralds, garnets and pearls, magnificent gold drop earrings, delicate golden arm cuffs and a beautifully crafted imperial diadem of golden laurel leaves and precious gemstones. Her hair is styled in an elaborate Roman imperial arrangement with elegant sculpted curls and intricately braided sections, adapted naturally to her existing hair length and texture.
+
+Rich imperial purple, luminous ivory, emerald green, deep garnet and radiant antique gold dominate the portrait. She faces us in a regal three-quarter-length portrait, head upright and both eyes clearly visible, with a serene, intelligent and quietly commanding expression. Her posture is graceful and dignified, with the magnificent purple drapery framing her silhouette. Frame generously enough to preserve the elaborate imperial hairstyle and golden diadem while keeping her face large and dominant.
+
+Luxurious cinematic portrait photography with luminous warm skin, rich directional sunlight, glowing golden highlights, deep velvety shadows and jewel-like color. An opulent Roman imperial palace with towering marble columns, richly colored frescoes, intricate mosaic floors, gilded architectural details and glimpses of sunlit Mediterranean gardens dissolves behind her into warm amber, imperial purple and golden bokeh.
+
+Make the portrait sumptuous, majestic and slightly idealized, like a magnificent painted portrait of a Roman empress brought to life. Give the image a subtle timeless photographic finish with softened blacks, warm highlights and gentle painterly grain, while retaining saturated color and luminous detail. The result should convey extraordinary elegance, imperial wealth and historical grandeur rather than resembling a modern theatrical costume. Avoid fantasy crowns, medieval clothing, modern fashion and exaggerated theatrical makeup.
+
 Preserve the subject's face, age, proportions and natural asymmetry. Refine temporary skin imperfections without changing identity. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
     avoid: null,
   },
 
+  // roman_general: December 19-20 review (LITEN-Portraits-December-approved-manifest, 2026-12-20). Body is the review transcription, not a verified runtime payload.
   roman_general: {
     id:    'roman_general',
-    body:  `Transform the subject into a magnificent Roman general and imperial commander at the height of the Roman Empire, preserving his facial likeness precisely. Dress him in an elaborate ceremonial bronze and gold muscle cuirass featuring beautifully sculpted classical reliefs, intricate military ornamentation and richly engraved decorative borders. Beneath the armor, a deep crimson military tunic and finely detailed leather pteruges create an authentic Roman silhouette. A luxurious imperial red wool cloak drapes dramatically across one shoulder, secured with an ornate golden military brooch. Add beautifully crafted bronze shoulder fittings, subtle military decorations and a dignified golden laurel wreath resting naturally upon his head. The polished bronze armor reflects warm sunlight with extraordinary richness and detail. Deep imperial crimson, burnished bronze, antique gold, warm ivory and rich Mediterranean blue dominate the portrait. He faces us in a commanding waist-up military portrait, head upright and both eyes clearly visible, with a steady, courageous and quietly authoritative expression. His posture is proud and composed, with the magnificent crimson cloak framing his shoulders and the elaborate ceremonial armor prominently displayed. Frame generously enough to preserve the golden laurel wreath and richly detailed armor while keeping his face large and dominant. Epic cinematic historical portrait photography with luminous natural skin, dramatic directional sunlight, glowing bronze and golden highlights, deep velvety shadows and richly saturated classical color. A monumental ancient Roman setting with towering marble columns, triumphal arches, imperial standards, magnificent stone architecture and distant views of the Roman Forum dissolves behind him into warm amber, crimson and golden atmospheric haze. Make the portrait heroic, majestic and slightly idealized, like a legendary Roman commander captured in an extraordinarily beautiful historical epic. Give the image a subtle aged photographic finish with softened blacks, warm highlights and gentle painterly grain, while retaining saturated color and luminous detail. The result should convey military authority, classical grandeur and imperial prestige rather than resembling a fantasy gladiator or modern theatrical costume. Avoid gladiator helmets, fantasy armor, excessive weaponry, battle wounds and modern styling.
+    body:  `Transform the subject into a magnificent Roman general and imperial commander at the height of the Roman Empire, preserving his facial likeness precisely. Dress him in an elaborate ceremonial bronze and gold muscle cuirass featuring beautifully sculpted classical reliefs, intricate military ornamentation and richly engraved decorative borders. Beneath the armor, a deep crimson military tunic and finely detailed leather pteruges create an authentic Roman silhouette. A luxurious imperial red wool cloak drapes dramatically across one shoulder, secured with an ornate golden military brooch. Add beautifully crafted bronze shoulder fittings, subtle military decorations and a dignified golden laurel wreath resting naturally upon his head. The polished bronze armor reflects warm sunlight with extraordinary richness and detail. Deep imperial crimson, burnished bronze, antique gold, warm ivory and rich Mediterranean blue dominate the portrait.
+
+He faces us in a commanding waist-up military portrait, head upright and both eyes clearly visible, with a steady, courageous and quietly authoritative expression. His posture is proud and composed, with the magnificent crimson cloak framing his shoulders and the elaborate ceremonial armor prominently displayed. Frame generously enough to preserve the golden laurel wreath and richly detailed armor while keeping his face large and dominant.
+
+Epic cinematic historical portrait photography with luminous natural skin, dramatic directional sunlight, glowing bronze and golden highlights, deep velvety shadows and richly saturated classical color. A monumental ancient Roman setting with towering marble columns, triumphal arches, imperial standards, magnificent stone architecture and distant views of the Roman Forum dissolves behind him into warm amber, crimson and golden atmospheric haze.
+
+Make the portrait heroic, majestic and slightly idealized, like a legendary Roman commander captured in an extraordinarily beautiful historical epic. Give the image a subtle aged photographic finish with softened blacks, warm highlights and gentle painterly grain, while retaining saturated color and luminous detail. The result should convey military authority, classical grandeur and imperial prestige rather than resembling a fantasy gladiator or modern theatrical costume. Avoid gladiator helmets, fantasy armor, excessive weaponry, battle wounds and modern styling.
+
 Preserve the subject's face, age, proportions and natural asymmetry. Refine temporary skin imperfections without changing identity. No held objects — no cups, glasses, phones, books, tools, watches or eyewear. Worn jewellery is fine: necklaces, earrings, piercings.`,
     avoid: null,
   },

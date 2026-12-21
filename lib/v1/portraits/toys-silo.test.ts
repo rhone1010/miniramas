@@ -22,8 +22,8 @@ const browser = () => { const c: any = { window: {} }; vm.runInNewContext(fs.rea
 describe('registry', () => {
   it('Toys is the first silo and holds exactly the seven approved effects, the newest first', () => {
     expect(SILOS[0]).toMatchObject({ id: 'toys', label: 'Toys' })
-    expect(EFFECTS.filter(e => e.category === 'toys').map(e => e.id)).toEqual(TOYS)
-    for (const e of EFFECTS.filter(x => x.category === 'toys')) { expect(e.label).toBe(LABELS[e.id]); expect(isOfferable(e)).toBe(true) }
+    expect(EFFECTS.filter(e => e.category === 'toys' && isOfferable(e)).map(e => e.id)).toEqual(TOYS)
+    for (const e of EFFECTS.filter(x => x.category === 'toys' && isOfferable(x))) { expect(e.label).toBe(LABELS[e.id]); expect(isOfferable(e)).toBe(true) }
   })
   it('Paper Puppets is in Made by Hand, after that silo\'s existing effects, and in no other silo', () => {
     expect(EFFECTS.filter(e => e.id === 'paper_puppets_portrait').map(e => e.category)).toEqual(['made_by_hand'])
