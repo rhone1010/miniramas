@@ -17,8 +17,8 @@ export const MUG_PANORAMA_REQUEST = { aspect: '21:9', resolution: '1K', maxAttem
  */
 export const MUG_PANORAMA_BRONZE: Partial<Record<'portraits' | 'groups', readonly [from: string, to: string]>> = {
   portraits: [
-    'The sculpture stands on a weathered granite pedestal. Only a suggestion of the pedestal is visible below; the sculpture, not the plaza, dominates the photograph.',
-    'The sculpture is integrated naturally into the civic plaza itself, with no pedestal, plinth, stone base or display platform: the bronze figure and its surroundings share the same ground. The sculpture, not the plaza, dominates the photograph.',
+    'The sculpture stands on a weathered granite pedestal.',
+    'The sculpture is integrated naturally into the civic plaza itself, with no pedestal, plinth, stone base or display platform: the bronze figure and its surroundings share the same ground.',
   ],
   groups: [
     'on a substantial pale marble base in an elegant sculpture garden',
