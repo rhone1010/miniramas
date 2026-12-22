@@ -278,4 +278,4 @@ Supersedes the interim table of the same date (commit 721e5c56). The authoritati
 
 ## Outstanding, separate from routing
 
-- **Bronze mug-panorama regression (open bug, not fixed here).** `lib/v1/shared/mug-panorama.test.ts` fails 3 tests with `mug_bronze_override_not_found`: the December Portraits Bronze prompt body no longer contains the sentence the mug-panorama Bronze override replaces, so a mug-panorama order using Portraits Bronze would throw instead of generating. Cause: the December Bronze body import, not the routing work. Recorded 2026-12-21; to be fixed as its own task.
+- **Bronze mug-panorama regression (fixed 2026-12-22, commit 1ebbf53f).** The December Portraits Bronze prompt body ends with a single-sentence pedestal clause (`The sculpture stands on a weathered granite pedestal.`); the mug-panorama override had been written for the original two-sentence form. `lib/v1/shared/mug-panorama.ts` `MUG_PANORAMA_BRONZE.portraits[0]` updated to match the December prompt; all 17 mug-panorama shared tests pass.
