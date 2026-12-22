@@ -21,7 +21,7 @@ import { ROUTE_TABLES } from './model-routing-table'
 
 export type Series = 'portraits' | 'groups' | 'pets'
 export type ModelId = 'NB2.1' | 'NB3'
-export type RouteStatus = 'confirmed' | 'ambiguous'
+export type RouteStatus = 'confirmed' | 'ambiguous' | 'retired'
 export interface RouteRow { model: ModelId; status: RouteStatus; source: string; note?: string }
 export type ThinkingLevel = 'minimal' | 'medium' | 'high'
 
@@ -81,6 +81,7 @@ export function buildRequestForModel(model: ModelId, series: Series, a: RequestA
 /** The request for an effect, through its route. Ambiguous rows are logged, not hidden. */
 export function buildReplicateRequest(series: Series, effectId: string, a: RequestArgs): ReplicateRequest & { route: ResolvedRoute } {
   const route = routeFor(series, effectId)
+  if (route.status === 'retired') console.warn(`[model-routing] ${series}/${effectId}: RETIRED effect requested (not offerable), running ${route.model}. ${route.source}`)
   if (route.status === 'ambiguous') console.warn(`[model-routing] ${series}/${effectId}: model assignment AMBIGUOUS, running ${route.model}. ${route.source}${route.note ? ` (${route.note})` : ''}`)
   return { ...buildRequestForModel(route.model, series, a), route }
 }
@@ -89,7 +90,7 @@ export function buildReplicateRequest(series: Series, effectId: string, a: Reque
 export const modelLabel = (m: ModelId) => (m === 'NB3' ? 'NB3' : 'NB2')
 
 export function routeCounts(series: Series, ids: readonly string[]) {
-  const c = { NB3: 0, 'NB2.1': 0, ambiguous: 0 }
-  for (const id of ids) { const r = routeFor(series, id); c[r.model]++; if (r.status === 'ambiguous') c.ambiguous++ }
+  const c = { NB3: 0, 'NB2.1': 0, ambiguous: 0, retired: 0 }
+  for (const id of ids) { const r = routeFor(series, id); c[r.model]++; if (r.status === 'ambiguous') c.ambiguous++; if (r.status === 'retired') c.retired++ }
   return c
 }

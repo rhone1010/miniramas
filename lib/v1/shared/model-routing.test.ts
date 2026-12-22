@@ -15,6 +15,7 @@ import { callNB2 as petsCall } from '../pets/pets-generator'
 const PETS_IDS = Object.keys(PETS_35)
 const PORTRAIT_IDS = EFFECTS.map(e => e.id)
 
+const P_NB3 = 50, P_NB21 = 35 // 30 confirmed + 4 retired (inert) + 1 ambiguous (designer_vinyl)
 describe('the table', () => {
   it('has an explicit row for every Portraits registry effect, every Groups effect and every Pets catalog effect', () => {
     for (const id of PORTRAIT_IDS) expect(PORTRAITS_ROUTES[id], `portraits/${id}`).toBeTruthy()
@@ -25,9 +26,9 @@ describe('the table', () => {
     expect(Object.keys(PETS_ROUTES).sort()).toEqual([...PETS_IDS].sort())
   })
   it('pins the counts by model and status, so a change is a deliberate edit', () => {
-    expect(routeCounts('portraits', PORTRAIT_IDS)).toEqual({ NB3: 48, 'NB2.1': 37, ambiguous: 11 })
-    expect(routeCounts('groups', GROUPS_EFFECT_IDS)).toEqual({ NB3: 11, 'NB2.1': 37, ambiguous: 17 })
-    expect(routeCounts('pets', PETS_IDS)).toEqual({ NB3: 12, 'NB2.1': 24, ambiguous: 17 })
+    expect(routeCounts('portraits', PORTRAIT_IDS)).toEqual({ NB3: P_NB3, 'NB2.1': P_NB21, ambiguous: 1, retired: 4 })
+    expect(routeCounts('groups', GROUPS_EFFECT_IDS)).toEqual({ NB3: 16, 'NB2.1': 32, ambiguous: 0, retired: 0 })
+    expect(routeCounts('pets', PETS_IDS)).toEqual({ NB3: 36, 'NB2.1': 0, ambiguous: 0, retired: 0 })
   })
   it('every ambiguous row says why, and every row says where it came from', () => {
     for (const t of [PORTRAITS_ROUTES, GROUPS_ROUTES, PETS_ROUTES]) for (const [id, r] of Object.entries(t)) { expect(r.source.length, id).toBeGreaterThan(10); if (r.status === 'ambiguous') expect(r.model, id).toBe('NB2.1') }
@@ -36,7 +37,7 @@ describe('the table', () => {
     const man = JSON.parse(fs.readFileSync('docs/GOVERNANCE/LITEN-Portraits-December-approved-manifest.json', 'utf8'))
     for (const e of man.effects) {
       const r = PORTRAITS_ROUTES[e.effect_id]; expect(r, e.effect_id).toBeTruthy()
-      if (['bronze', 'designer_vinyl'].includes(e.effect_id)) expect(r.status).toBe('ambiguous')
+      if (e.effect_id === 'designer_vinyl') expect(r.status).toBe('ambiguous')
       else { expect(r.status, e.effect_id).toBe('confirmed'); expect(r.model, e.effect_id).toBe(e.model) }
     }
     expect(PORTRAITS_ROUTES.clockwork.model).toBe('NB3'); expect(PORTRAITS_ROUTES.mini_figure.model).toBe('NB3')
@@ -69,9 +70,9 @@ describe('the request each model gets', () => {
   })
   it('an ambiguous or unlisted row runs NB2.1 and says so', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    expect(buildReplicateRequest('portraits', 'bronze', args)).toMatchObject({ model: 'NB2.1', route: { status: 'ambiguous' } })
+    expect(buildReplicateRequest('portraits', 'designer_vinyl', args)).toMatchObject({ model: 'NB2.1', route: { status: 'ambiguous' } })
     expect(buildReplicateRequest('pets', 'not_in_the_table', args).model).toBe('NB2.1'); expect(routeFor('pets', 'not_in_the_table').listed).toBe(false)
-    expect(warn).toHaveBeenCalledTimes(2); expect(String(warn.mock.calls[0][0])).toContain('portraits/bronze'); warn.mockRestore()
+    expect(warn).toHaveBeenCalledTimes(2); expect(String(warn.mock.calls[0][0])).toContain('portraits/designer_vinyl'); warn.mockRestore()
   })
   it('a confirmed row warns about nothing', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -133,5 +134,31 @@ describe('what the generators really send (fetch replaced, no network)', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 201, json: async () => ({ status: 'processing', urls: {} }), text: async () => '' })))
     const p = portraitsCall({ ...common, sourceImageB64: 'S', additionalImagesB64: [], styleReferenceB64s: [], effectId: 'ebony' }); const assertion = expect(p).rejects.toThrow('NB3 timed out')
     await vi.runAllTimersAsync(); await assertion; vi.useRealTimers()
+  })
+})
+
+describe('the 2026-12-21 reconciliation', () => {
+  // Groups: the model each effect actually ran on in the Dec 14 review (Round 2 final for six), checked against Replicate's own prediction records.
+  const GROUPS_NB3 = ['clockwork', 'impasto_faces', 'impressionist', 'impressionist_faces', 'layered_paper', 'lichen_granite', 'ice', 'layered_paper_faces', 'nesting_dolls', 'origami', 'paper_puppets', 'plushy', 'quilted', 'retro_robot', 'sea_glass', 'sheet_music']
+  it('Groups: 16 effects on NB3 as executed, everything else NB2.1, all confirmed', () => {
+    expect(Object.entries(GROUPS_ROUTES).filter(([, r]) => r.model === 'NB3').map(([id]) => id).sort()).toEqual([...GROUPS_NB3].sort())
+    for (const r of Object.values(GROUPS_ROUTES)) expect(r.status).toBe('confirmed')
+    for (const id of ['art_nouveau', 'balloon', 'chocolate', 'colored_pencil', 'linocut', 'neon', 'silver', 'stained_glass', 'tin_windup', 'mosaic_faces', 'watercolor_faces']) expect(GROUPS_ROUTES[id].model, id).toBe('NB2.1')
+  })
+  it('Pets: every effect is NB3 by decision, and the request keeps the established Pets NB3 configuration (no thinking_level)', () => {
+    for (const [id, r] of Object.entries(PETS_ROUTES)) { expect(r.model, id).toBe('NB3'); expect(r.status, id).toBe('confirmed') }
+    const req = buildReplicateRequest('pets', PETS_IDS[0], { prompt: 'P', imageInput: ['data:x'], aspectRatio: '1:1', resolution: '1K' })
+    expect(req.slug).toBe('google/nano-banana-3'); expect(req.body.input).toEqual({ prompt: 'P', image_input: ['data:x'], aspect_ratio: '1:1', resolution: '1K', output_format: 'jpg' })
+  })
+  it('Portraits: the recovered assignments', () => {
+    expect(PORTRAITS_ROUTES.bronze).toMatchObject({ model: 'NB2.1', status: 'confirmed' })
+    expect(PORTRAITS_ROUTES.egyptian_queen).toMatchObject({ model: 'NB3', status: 'confirmed' })
+    expect(PORTRAITS_ROUTES.viking_shieldmaiden).toMatchObject({ model: 'NB3', status: 'confirmed' })
+    for (const id of ['victorian_woman', 'fabulous_fifties_woman', 'disco_queen']) expect(PORTRAITS_ROUTES[id], id).toMatchObject({ model: 'NB2.1', status: 'confirmed' })
+    for (const id of ['petrified_wood', 'cast_glass', 'driftwood_resin', 'beaded']) expect(PORTRAITS_ROUTES[id].status, id).toBe('retired')
+    expect(Object.entries(PORTRAITS_ROUTES).filter(([, r]) => r.status === 'ambiguous').map(([id]) => id)).toEqual(['designer_vinyl'])
+  })
+  it('retired effects are not offerable, so their inert rows can never be reached by a customer', () => {
+    for (const id of ['petrified_wood', 'cast_glass', 'driftwood_resin', 'beaded']) expect(EFFECTS.find(e => e.id === id)?.body, id).toBe('todo')
   })
 })
