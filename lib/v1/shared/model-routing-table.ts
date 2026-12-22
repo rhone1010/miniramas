@@ -5,7 +5,7 @@
 //   · Groups: the model each effect was actually executed on in the Groups December review (generation log + Replicate API), as approved 2026-12-14 (Round 2 final for six).
 //   · Portraits: the December approved manifest where it names a model; otherwise the byte-level provenance of the approved preview, the recorded model-test winners,
 //     or the lab approved-prompts index agreeing with the Round 3 routing file. Retired effects keep an inert row.
-//   · status 'ambiguous' = the records genuinely conflict (only designer_vinyl). It runs NB2.1 (interim) and every call logs a warning. 'retired' = never offerable.
+//   · status 'ambiguous' = the records genuinely conflict; no row is currently ambiguous (designer_vinyl was resolved by Rich, 2026-12-21). An ambiguous or unlisted row runs NB2.1 and logs a warning. 'retired' = never offerable.
 //     Resolving a row is a one-line edit here; tests pin the counts so it cannot drift silently.
 
 import type { Series, RouteRow } from './model-routing'
@@ -16,7 +16,7 @@ export const PORTRAITS_ROUTES: Record<string, RouteRow> = {
   "tin_windup_portrait": { model: "NB3", status: "confirmed", source: "lab approved-prompts index and Round 3 routing agree" },
   "retro_robot": { model: "NB2.1", status: "confirmed", source: "Dec 19-20 manifest", note: "supersedes Dec 14 lab index (NB3)" },
   "action_figure": { model: "NB3", status: "confirmed", source: "lab approved-prompts index and Round 3 routing agree" },
-  "designer_vinyl": { model: "NB2.1", status: "ambiguous", source: "Approved man preview is byte-identical to NB2.1 prediction n0s13v5kehrmw0d2j0rvs25cqw; approved woman preview is byte-identical to NB3 prediction 4rjv375tfhrmr0d2j0ssb5kqrc (both 2026-12-19); one effect id, two models: see governance doc", note: "interim: NB2.1 (manifest value); lab index / Round 3 say NB3" },
+  "designer_vinyl": { model: "NB2.1", status: "confirmed", source: "Rich, 2026-12-21: Designer Vinyl approved for NB2.1", note: "resolved: approved man preview = NB2.1 prediction n0s13v5kehrmw0d2j0rvs25cqw; approved woman preview = NB3 prediction 4rjv375tfhrmr0d2j0ssb5kqrc (2026-12-19); Rich chose NB2.1 for production" },
   "mini_figure": { model: "NB3", status: "confirmed", source: "Dec 19-20 manifest" },
   "plushy": { model: "NB2.1", status: "confirmed", source: "Dec 19-20 manifest", note: "supersedes Dec 14 lab index (NB3)" },
   "bronze": { model: "NB2.1", status: "confirmed", source: "Both approved December previews are byte-identical (sha256) to NB2.1 predictions 5mcx4g99mhrmt0d2jsc9k288n4 (man) and 4gedvnkgv9rmy0d2jsbrd5s0rg (woman), 2026-12-21; NB3 tried on 2026-12-19 (xxdkqbm831…, 5qg5p5f6bn…) and not selected", note: "lab index / Round 3 routing said NB3 (2026-12-11 proposal); Dec 19-20 manifest said NB2.1 pending confirmation" },

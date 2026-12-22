@@ -1,17 +1,19 @@
 # Model routing table, reconciled 2026-12-21
 
+**Status: reconciliation complete.** All 169 assignments are resolved. Designer Vinyl (the last open item) was decided by Rich on 2026-12-21: NB2.1.
+
 Supersedes the interim table of the same date (commit 721e5c56). The authoritative data is `lib/v1/shared/model-routing-table.ts`; this document records the evidence. Nothing was generated, no artwork, prompts or preview assets were changed, and nothing was deployed.
 
 ## Totals (169 effects)
 
 | Series | Effects | NB3 | NB2.1 | Ambiguous | Retired (inert row, not offerable) |
 |---|---|---|---|---|---|
-| Portraits | 85 | 50 | 35 | 1 | 4 |
+| Portraits | 85 | 50 | 35 | 0 | 4 |
 | Groups | 48 | 16 | 32 | 0 | 0 |
 | Pets | 36 | 36 | 0 | 0 | 0 |
-| **All** | **169** | **102** | **67** | **1** | **4** |
+| **All** | **169** | **102** | **67** | **0** | **4** |
 
-(The NB2.1 column includes the 4 retired rows and the 1 ambiguous row, which carry NB2.1 as their inert/interim value.)
+(The NB2.1 column includes the 4 retired rows, which carry NB2.1 as an inert value. No row is ambiguous.)
 
 ## How the conflicts were resolved
 
@@ -45,7 +47,7 @@ Supersedes the interim table of the same date (commit 721e5c56). The authoritati
 | silver (Groups) | Round 3 routing NB3; executed Dec 14 on NB2.1 | NB2.1 | Groups December Round 1 as approved 2026-12-14: prediction zecf561ye1rmw0d2enxsz4mkeg on google/nano-banana-2.1 (generation-log.csv; Replicate API confirms) | High |
 | stained_glass (Groups) | Round 3 routing NB3; executed Dec 14 on NB2.1 | NB2.1 | Groups December Round 1 as approved 2026-12-14: prediction 6ys9403yenrmy0d2enxv7q2x30 on google/nano-banana-2.1 (generation-log.csv; Replicate API confirms) | High |
 | bronze (Portraits) | Dec manifest NB2.1 (unconfirmed); lab index and Round 3 routing NB3; manual tests on both | NB2.1 | Both approved December previews are byte-identical (sha256) to NB2.1 predictions 5mcx4g99mhrmt0d2jsc9k288n4 (man) and 4gedvnkgv9rmy0d2jsbrd5s0rg (woman), 2026-12-21; NB3 tried on 2026-12-19 (xxdkqbm831…, 5qg5p5f6bn…) and not selected. lab index / Round 3 routing said NB3 (2026-12-11 proposal); Dec 19-20 manifest said NB2.1 pending confirmation | High |
-| designer_vinyl (Portraits) | Dec manifest NB2.1 (hold); lab index and Round 3 routing NB3; manual tests on both | unresolved (NB2.1 interim) | Approved man preview is byte-identical to NB2.1 prediction n0s13v5kehrmw0d2j0rvs25cqw; approved woman preview is byte-identical to NB3 prediction 4rjv375tfhrmr0d2j0ssb5kqrc (both 2026-12-19); one effect id, two models: see governance doc. interim: NB2.1 (manifest value); lab index / Round 3 say NB3 | None (genuinely unresolved) |
+| designer_vinyl (Portraits) | Dec manifest NB2.1 (hold); lab index and Round 3 routing NB3; manual tests on both | NB2.1 | Rich's decision, 2026-12-21. Approved man preview is byte-identical to NB2.1 prediction n0s13v5kehrmw0d2j0rvs25cqw; approved woman preview is byte-identical to NB3 prediction 4rjv375tfhrmr0d2j0ssb5kqrc (both 2026-12-19) | Decision |
 | petrified_wood (Portraits) | no record | retired | RETIRED 2026-09-15 by Rich (effect-registry body todo, not offerable); no route is ever used. inert value kept only so the table stays complete | High (moot) |
 | cast_glass (Portraits) | no record | retired | RETIRED 2026-09-15 by Rich (effect-registry body todo, not offerable); no route is ever used. inert value kept only so the table stays complete | High (moot) |
 | driftwood_resin (Portraits) | no record | retired | RETIRED 2026-09-15 by Rich (effect-registry body todo, not offerable); no route is ever used. inert value kept only so the table stays complete | High (moot) |
@@ -83,7 +85,7 @@ Supersedes the interim table of the same date (commit 721e5c56). The authoritati
 ### Notes on the Portraits determinations
 
 - **Bronze, NB2.1.** The two approved December previews (`bronze/man.jpg`, `bronze/woman.jpg`) are byte-identical (sha256) to the outputs of Replicate predictions `5mcx4g99mhrmt0d2jsc9k288n4` and `4gedvnkgv9rmy0d2jsbrd5s0rg`, both NB2.1, both 2026-12-21 02:04, run after the NB3 pair of 2026-12-19. The approved artwork therefore came from NB2.1, which also matches the manifest.
-- **Designer Vinyl, unresolved.** The approved man preview is byte-identical to NB2.1 prediction `n0s13v5kehrmw0d2j0rvs25cqw`; the approved woman preview is byte-identical to NB3 prediction `4rjv375tfhrmr0d2j0ssb5kqrc` (both 2026-12-19, same prompt, six predictions compared: four NB2.1, two NB3). Rich picked the best image per gender, not a model, and the effect has one id for both genders. The records show which model produced each approved image but not which model Rich intends production to use. The December manifest itself says "confirm final route rather than assume". Interim route: NB2.1 with a logged warning.
+- **Designer Vinyl, NB2.1 (resolved by Rich, 2026-12-21).** The approved man preview is byte-identical to NB2.1 prediction `n0s13v5kehrmw0d2j0rvs25cqw`; the approved woman preview is byte-identical to NB3 prediction `4rjv375tfhrmr0d2j0ssb5kqrc` (both 2026-12-19, same prompt). The records could not show which model production should use, so Rich decided: NB2.1. The row is `confirmed` and no longer logs a warning.
 - **Petrified Wood, Cast Glass, Driftwood & Resin, Beaded.** Retired by Rich (2026-09-15; Beaded cut 2026-08-21). Their registry rows are `body: 'todo'`, so they are not offerable and the route is never reached; the rows are kept (inert NB2.1) so the table covers every registry id. A test asserts the retirement.
 - **Victorian Woman NB2.1, Fabulous Fifties Woman NB2.1, Disco Queen NB2.1, Viking Shieldmaiden NB3.** The lab plan queued an NB2.1 and an NB3 master for each of these four unrouted effects ("the winner is the master"). `10 - Website Imagery Refresh/_runner/winners.json` (2026-12-14 18:07) records the winners, labelled "decided by eye", and the later S2/S3 renders for Victorian Woman ran on NB2.1 accordingly. Confidence is medium-high rather than high because the file records the outcome but not who clicked it (the code comment calls it "Rich's rule: winner by eye").
 - **Egyptian Queen, NB3.** The Round 3 revised prompt was actually rendered on NB3 (prediction `mc76g5gy0hrmt0d2cwgb94eemg`, 2026-12-11) and approved on 2026-12-14 ("all three series approved"); its S1 master also ran NB3. Its man-side base (Egyptian Pharaoh) is NB2.1 as a separate approved row.
@@ -110,7 +112,7 @@ Supersedes the interim table of the same date (commit 721e5c56). The authoritati
 | daguerreotype | NB3 | confirmed | lab approved-prompts index and Round 3 routing agree |
 | deco_twenties | NB3 | confirmed | Dec 19-20 manifest |
 | deco_twenties_woman | NB3 | confirmed | Dec 19-20 manifest |
-| designer_vinyl | NB2.1 | ambiguous | Approved man preview is byte-identical to NB2.1 prediction n0s13v5kehrmw0d2j0rvs25cqw; approved woman preview is byte-identical to NB3 prediction 4rjv375tfhrmr0d2j0ssb5kqrc (both 2026-12-19); one effect id, two models: see governance doc (interim: NB2.1 (manifest value); lab index / Round 3 say NB3) |
+| designer_vinyl | NB2.1 | confirmed | Rich, 2026-12-21: Designer Vinyl approved for NB2.1 (resolved: approved man preview = NB2.1 prediction n0s13v5kehrmw0d2j0rvs25cqw; woman preview = NB3 prediction 4rjv375tfhrmr0d2j0ssb5kqrc) |
 | disco_king | NB2.1 | confirmed | lab approved-prompts index and Round 3 routing agree |
 | disco_queen | NB2.1 | confirmed | Model test winner decided by eye 2026-12-14 (_runner/winners.json; S1 renders V0122 NB2.1 vs V0123 NB3) (lab index had listed NB3 as proposed) |
 | dragon_skin | NB3 | confirmed | lab approved-prompts index and Round 3 routing agree |
@@ -274,3 +276,6 @@ Supersedes the interim table of the same date (commit 721e5c56). The authoritati
 | victorian | NB3 | confirmed | Rich, 2026-12-21: all 36 Pets effects use NB3 (supersedes every earlier Pets assignment) |
 | watercolour | NB3 | confirmed | Rich, 2026-12-21: all 36 Pets effects use NB3 (supersedes every earlier Pets assignment) (previously NB2.1 / ambiguous) |
 
+## Outstanding, separate from routing
+
+- **Bronze mug-panorama regression (open bug, not fixed here).** `lib/v1/shared/mug-panorama.test.ts` fails 3 tests with `mug_bronze_override_not_found`: the December Portraits Bronze prompt body no longer contains the sentence the mug-panorama Bronze override replaces, so a mug-panorama order using Portraits Bronze would throw instead of generating. Cause: the December Bronze body import, not the routing work. Recorded 2026-12-21; to be fixed as its own task.
