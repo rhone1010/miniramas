@@ -103,6 +103,9 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* Perspective makes the rotateY transforms read as 3D cabinet doors. */
+  perspective: 600px;
+  perspective-origin: center center;
 }
 
 .treasure-door-panel {
@@ -111,21 +114,53 @@
   width: 50%;
   height: 100%;
   background: #2E2922;    /* dark cabinet wood */
-  transition: transform 0.3s ease-in-out;
+  /* Each panel transitions independently; right door lags by 120ms. */
+  transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity   0.38s ease;
   z-index: 1;
+  /* Keyhole detail via border on the inner edge */
+  backface-visibility: hidden;
+  transform-style:     preserve-3d;
 }
 
-.treasure-door-panel--left  { left: 0; transform-origin: left center; }
-.treasure-door-panel--right { right: 0; transform-origin: right center; }
+/* Inner-edge groove to suggest cabinet panelling */
+.treasure-door-panel--left {
+  left: 0;
+  transform-origin: left center;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+.treasure-door-panel--right {
+  right: 0;
+  transform-origin: right center;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  transition-delay: 0s, 0s;   /* right panel: set per-state below */
+}
 
-/* Door-open animation */
+/* Door-open: left leads, right follows 120 ms later */
 @media (prefers-reduced-motion: no-preference) {
-  .treasure-compartment--opening .treasure-door-panel--left  { transform: rotateY(-90deg); }
-  .treasure-compartment--opening .treasure-door-panel--right { transform: rotateY(90deg); }
+  /* Left door swings open (rotates away from viewer to the left) */
+  .treasure-compartment--opening .treasure-door-panel--left {
+    transform: rotateY(90deg);
+    transition-delay: 0ms;
+  }
+  /* Right door follows 120 ms after left starts */
+  .treasure-compartment--opening .treasure-door-panel--right {
+    transform: rotateY(-90deg);
+    transition-delay: 120ms;
+  }
+  /* Keep panels hidden once fully open (avoid z-fighting after transition) */
+  .treasure-compartment--revealed .treasure-door-panel {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .treasure-compartment--opening .treasure-door-panel { opacity: 0; transition: opacity 0.1s; }
+  .treasure-compartment--opening .treasure-door-panel,
+  .treasure-compartment--revealed .treasure-door-panel {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
 }
 
 .treasure-door-content {
@@ -187,6 +222,17 @@
 
 .treasure-reveal-btn:hover:not(:disabled) { background: #B8963D; }
 .treasure-reveal-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Pre-loaded image (sits behind closed doors, fades in as they open) ──── */
+
+.treasure-artwork-preload {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;   /* behind the door panels (z-index 1) */
+}
 
 /* ── Revealed artwork ────────────────────────────────────────────────────── */
 

@@ -18,8 +18,19 @@
 //
 // Rev 16 / dev-only. Not active in production until commercial approval.
 
-import { useEffect, useReducer, useRef, useCallback, useState } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
+import { EFFECT_CATALOG } from '@/lib/store/creation-catalog'
 import './treasures.css'
+
+/** Resolve a customer-facing effect label from the creation catalog.
+ *  Falls back to raw effectId if the effect is not in the catalog
+ *  (e.g. a future effect added after deploy). */
+function effectLabel(cabinetId: string, effectId: string): string {
+  const entry = EFFECT_CATALOG.find(
+    e => e.cabinetId === cabinetId && e.effectId === effectId,
+  )
+  return entry?.label ?? effectId
+}
 
 interface JobSummary {
   jobId:        string
@@ -88,13 +99,17 @@ function JobCompartment({ job, onReveal }: { job: JobSummary; onReveal: (jobId: 
   const [assetUrl, setAssetUrl]     = useState<string | null>(null)
   const [revealing, setRevealing]   = useState(false)
 
-  // Build a signed download URL when revealed (or already revealed on mount).
+  // Pre-load the asset URL as soon as the job is ready (even before reveal),
+  // so the image is hidden behind the doors and loaded before they swing open.
+  // For already-revealed jobs, the URL is set immediately on mount.
   useEffect(() => {
-    if (revealState !== 'revealed' || !job.assetRef) return
-    // The asset is in the creation-results bucket (service-role managed).
-    // The route below serves the asset with auth checks.
-    setAssetUrl(`/api/v1/creation-results/${encodeURIComponent(job.jobId)}`)
-  }, [revealState, job.assetRef, job.jobId])
+    if (!job.assetRef) return
+    const isReady    = job.status === 'ready'
+    const isRevealed = !!job.revealedAt || revealState === 'revealed'
+    if (isReady || isRevealed) {
+      setAssetUrl(`/api/v1/creation-results/${encodeURIComponent(job.jobId)}`)
+    }
+  }, [job.assetRef, job.status, job.revealedAt, job.jobId, revealState])
 
   async function handleReveal() {
     if (revealing || revealState !== 'hidden') return
@@ -103,8 +118,9 @@ function JobCompartment({ job, onReveal }: { job: JobSummary; onReveal: (jobId: 
       const res = await fetch(`/api/v1/creation-jobs/${job.jobId}/reveal`, { method: 'POST' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setRevealState('opening')
-      // Transition to revealed after the animation completes (300ms).
-      setTimeout(() => setRevealState('revealed'), 350)
+      // Allow both door panels to finish animating before switching to 'revealed'.
+      // Left panel: 380ms. Right panel: 120ms stagger + 380ms = 500ms total.
+      setTimeout(() => setRevealState('revealed'), 540)
       onReveal(job.jobId)
     } catch (e) {
       console.error('[TreasuresView] reveal failed', job.jobId, e)
@@ -128,9 +144,19 @@ function JobCompartment({ job, onReveal }: { job: JobSummary; onReveal: (jobId: 
       ].join(' ').trim()}
       aria-label={`${cabinetLabel(job.cabinetId)}: ${job.effectId} — ${statusLabel(job.status)}`}
     >
-      {/* Door panel — shown until revealed */}
+      {/* Door panels — each panel is independent; left leads, right follows.
+          The image is pre-loaded behind the doors so it's ready on reveal. */}
       {revealState !== 'revealed' && (
         <div className="treasure-door" aria-hidden={revealState === 'opening'}>
+          {/* Pre-loaded image sits behind the door panels at z-index 0 */}
+          {assetUrl && revealState === 'opening' && (
+            <img
+              src={assetUrl}
+              alt=""
+              aria-hidden="true"
+              className="treasure-artwork-img treasure-artwork-preload"
+            />
+          )}
           <div className="treasure-door-panel treasure-door-panel--left" />
           <div className="treasure-door-panel treasure-door-panel--right" />
           <div className="treasure-door-content">
@@ -149,7 +175,7 @@ function JobCompartment({ job, onReveal }: { job: JobSummary; onReveal: (jobId: 
                 className="treasure-reveal-btn"
                 onClick={handleReveal}
                 disabled={revealing}
-                aria-label={`Reveal ${cabinetLabel(job.cabinetId)}: ${job.effectId}`}
+                aria-label={`Reveal ${cabinetLabel(job.cabinetId)}: ${effectLabel(job.cabinetId, job.effectId)}`}
               >
                 {revealing ? 'Opening…' : 'Reveal'}
               </button>
@@ -173,10 +199,12 @@ function JobCompartment({ job, onReveal }: { job: JobSummary; onReveal: (jobId: 
         </div>
       )}
 
-      {/* Footer label */}
+      {/* Footer label — effect name from catalog registry */}
       <footer className="treasure-label">
         <span className="treasure-label-cabinet">{cabinetLabel(job.cabinetId)}</span>
-        <span className="treasure-label-effect">{job.effectId}</span>
+        <span className="treasure-label-effect">
+          {effectLabel(job.cabinetId, job.effectId)}
+        </span>
         {isFailed && (
           <a href="/support" className="treasure-label-help">Get help</a>
         )}

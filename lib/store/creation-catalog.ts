@@ -1,18 +1,32 @@
 // lib/store/creation-catalog.ts
 //
-// Static effect catalog for the Rev 16 mixed-cabinet creation basket UI.
+// Creation-basket effect catalog — derived at module load from the
+// three authoritative registries.  Do not add effect entries here;
+// edit the source registry and re-export via this file.
 //
-// Each EffectDef maps to one creation_basket_line:
-//   effectId              → creation_basket_lines.effect_id
-//   configurationSnapshot → creation_basket_lines.configuration_snapshot
+//   Portraits  → lib/v1/portraits/effect-registry.ts  (EFFECTS)
+//   Pets       → lib/v1/pets/pets-catalog-35.ts        (PETS_35)
+//   Action     → lib/v1/action/actionmini-presets.ts   (ACTION_MINI_PRESETS)
 //
-// Preview images are served from /public/previews/effects/<effectId>/man.jpg
-// or the cabinet-specific path set in previewSrc.
+// Filtering rules
+//   Portraits: body === 'live' only; _woman twin variants excluded
+//               (they are routed by detected_gender, not a distinct product).
+//   Pets:      all PETS_35 entries — the catalog is already curated.
+//   Action:    all ACTION_MINI_PRESETS entries.
 //
-// Add new effects here as cabinets are onboarded; this file is the single
-// source of truth for what the picker shows.
+// configurationSnapshot carries the styleId that dispatchCreationJob passes
+// to generatePortraitsRender.  Artists-gallery silo → 'artists_gallery';
+// every other silo → 'realistic'.
+//
+// Preview paths follow deterministic conventions:
+//   Portraits / Action  /previews/effects/<effectId>/man.jpg
+//   Pets                /previews/pets/pets_<effectId>.jpg
 //
 // Rev 16 / dev-only. Not active in production until commercial approval.
+
+import { EFFECTS }              from '@/lib/v1/portraits/effect-registry'
+import { PETS_35 }              from '@/lib/v1/pets/pets-catalog-35'
+import { ACTION_MINI_PRESETS }  from '@/lib/v1/action/actionmini-presets'
 
 export type CabinetId = 'portraits' | 'pets' | 'action'
 
@@ -21,7 +35,7 @@ export interface EffectDef {
   effectId:               string
   label:                  string
   description:            string
-  previewSrc:             string   // path relative to Next.js public dir
+  previewSrc:             string
   configurationSnapshot:  Record<string, unknown>
 }
 
@@ -39,134 +53,74 @@ export const CABINET_DESCRIPTIONS: Record<CabinetId, string> = {
 
 export const CABINET_ORDER: CabinetId[] = ['portraits', 'pets', 'action']
 
-// ── Effect catalog ─────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Gendered-twin suffixes: these variants are routed by detected_gender,
+ *  not independently selectable by the customer. */
+const GENDERED_SUFFIXES = ['_woman']
+
+function isGenderedTwin(id: string): boolean {
+  return GENDERED_SUFFIXES.some(s => id.endsWith(s))
+}
+
+function portraitStyleId(siloId: string): string {
+  return siloId === 'artists_gallery' ? 'artists_gallery' : 'realistic'
+}
+
+/** Fallback preview — used when the effect has no known preview image. */
+const PORTRAIT_FALLBACK = '/previews/effects/bronze/man.jpg'
+const PETS_FALLBACK     = '/previews/pets/pets_bronze.jpg'
+const ACTION_FALLBACK   = '/previews/effects/bronze/man.jpg'
+
+// ── Portraits ─────────────────────────────────────────────────────────────────
+
+function buildPortraitsDefs(): EffectDef[] {
+  return EFFECTS
+    .filter(e => e.body === 'live' && !isGenderedTwin(e.id))
+    .map(e => ({
+      cabinetId:   'portraits' as const,
+      effectId:    e.id,
+      label:       e.label,
+      description: e.note?.split('.')[0] ?? '',   // first sentence of note, or empty
+      previewSrc:  `/previews/effects/${e.id}/man.jpg`,
+      configurationSnapshot: {
+        styleId: portraitStyleId(e.category),
+      },
+    }))
+}
+
+// ── Pets ──────────────────────────────────────────────────────────────────────
+
+function buildPetsDefs(): EffectDef[] {
+  return Object.values(PETS_35).map(e => ({
+    cabinetId:   'pets' as const,
+    effectId:    e.id,
+    label:       e.label,
+    description: '',
+    previewSrc:  `/previews/pets/pets_${e.id}.jpg`,
+    configurationSnapshot: {},
+  }))
+}
+
+// ── Action Shot ───────────────────────────────────────────────────────────────
+
+function buildActionDefs(): EffectDef[] {
+  return ACTION_MINI_PRESETS.map(p => ({
+    cabinetId:   'action' as const,
+    effectId:    p.id,
+    label:       p.label,
+    description: '',
+    previewSrc:  `/previews/effects/${p.id}/man.jpg`,
+    configurationSnapshot: {},
+  }))
+}
+
+// ── Combined catalog ──────────────────────────────────────────────────────────
 
 export const EFFECT_CATALOG: EffectDef[] = [
-  // ── Portraits (style_id carried in configurationSnapshot) ──────────────────
-  {
-    cabinetId:   'portraits',
-    effectId:    'bronze',
-    label:       'Bronze',
-    description: 'Cast in polished bronze',
-    previewSrc:  '/previews/effects/bronze/man.jpg',
-    configurationSnapshot: { styleId: 'realistic' },
-  },
-  {
-    cabinetId:   'portraits',
-    effectId:    'stained_glass',
-    label:       'Stained Glass',
-    description: 'Rendered in cathedral glass',
-    previewSrc:  '/previews/effects/stained_glass/man.jpg',
-    configurationSnapshot: { styleId: 'realistic' },
-  },
-  {
-    cabinetId:   'portraits',
-    effectId:    'clockwork',
-    label:       'Clockwork',
-    description: 'Intricate brass mechanisms',
-    previewSrc:  '/previews/effects/clockwork/man.jpg',
-    configurationSnapshot: { styleId: 'realistic' },
-  },
-  {
-    cabinetId:   'portraits',
-    effectId:    'folded_book',
-    label:       'Folded Book',
-    description: 'Sculpted from folded pages',
-    previewSrc:  '/previews/effects/folded_book/man.jpg',
-    configurationSnapshot: { styleId: 'realistic' },
-  },
-  {
-    cabinetId:   'portraits',
-    effectId:    'impressionist',
-    label:       'Impressionist',
-    description: 'Painterly impressionist style',
-    previewSrc:  '/previews/effects/impressionist/man.jpg',
-    configurationSnapshot: { styleId: 'artists_gallery' },
-  },
-  {
-    cabinetId:   'portraits',
-    effectId:    'watercolour',
-    label:       'Watercolour',
-    description: 'Delicate watercolour painting',
-    previewSrc:  '/previews/effects/watercolour/man.jpg',
-    configurationSnapshot: { styleId: 'artists_gallery' },
-  },
-
-  // ── Pets ──────────────────────────────────────────────────────────────────
-  {
-    cabinetId:   'pets',
-    effectId:    'bronze',
-    label:       'Bronze',
-    description: 'Cast in polished bronze',
-    previewSrc:  '/previews/pets/pets_bronze.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'pets',
-    effectId:    'ceramic',
-    label:       'Ceramic',
-    description: 'Hand-painted glazed ceramic',
-    previewSrc:  '/previews/pets/pets_art_deco.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'pets',
-    effectId:    'plushy',
-    label:       'Plushy',
-    description: 'Soft collectible plush figure',
-    previewSrc:  '/previews/pets/pets_action_figure.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'pets',
-    effectId:    'alabaster',
-    label:       'Alabaster',
-    description: 'Smooth carved alabaster stone',
-    previewSrc:  '/previews/pets/pets_alabaster.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'pets',
-    effectId:    'stone',
-    label:       'Stone',
-    description: 'Weathered carved stone',
-    previewSrc:  '/previews/pets/pets_art_nouveau.jpg',
-    configurationSnapshot: {},
-  },
-
-  // ── Action Shot ───────────────────────────────────────────────────────────
-  {
-    cabinetId:   'action',
-    effectId:    'bronze',
-    label:       'Bronze',
-    description: 'Cast bronze action figures',
-    previewSrc:  '/previews/effects/bronze/man.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'action',
-    effectId:    'iron',
-    label:       'Iron',
-    description: 'Forged iron figures',
-    previewSrc:  '/previews/effects/iron/man.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'action',
-    effectId:    'stained_glass',
-    label:       'Stained Glass',
-    description: 'Stained glass figures',
-    previewSrc:  '/previews/effects/stained_glass/man.jpg',
-    configurationSnapshot: {},
-  },
-  {
-    cabinetId:   'action',
-    effectId:    'charcoal_chalk',
-    label:       'Charcoal',
-    description: 'Charcoal and chalk sketch',
-    previewSrc:  '/previews/effects/charcoal_chalk/man.jpg',
-    configurationSnapshot: {},
-  },
+  ...buildPortraitsDefs(),
+  ...buildPetsDefs(),
+  ...buildActionDefs(),
 ]
 
 export function effectsForCabinet(cabinetId: CabinetId): EffectDef[] {
