@@ -1,0 +1,273 @@
+/* app/my-treasures/treasures.css
+ *
+ * My Treasures — batch progress panels and compartment doors.
+ * Uses design-system tokens from globals.css.
+ *
+ * Rev 16 / dev-only. Not active in production until commercial approval.
+ */
+
+/* ── Page shell ───────────────────────────────────────────────────────────── */
+
+.treasures-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  font-family: var(--sans, system-ui, sans-serif);
+}
+
+.treasures-page-title {
+  font-family: var(--serif, Georgia, serif);
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--ink, #1A1814);
+  margin: 0 0 2rem;
+}
+
+.treasures-loading,
+.treasures-error,
+.treasures-empty {
+  color: var(--ink-2, #5C564E);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.treasures-error { color: var(--danger, #A85050); }
+
+/* ── Batch section ────────────────────────────────────────────────────────── */
+
+.batch-section {
+  margin-bottom: 3rem;
+}
+
+.batch-header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.batch-header-title {
+  font-family: var(--serif, Georgia, serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--ink, #1A1814);
+  margin: 0;
+}
+
+.batch-header-counts {
+  font-size: 0.875rem;
+  color: var(--ink-2, #5C564E);
+  margin: 0;
+}
+
+/* 12-column grid; portrait/square = 3/12 (25%), wide = 4/12 (33%). */
+.batch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .batch-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .batch-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Compartment ─────────────────────────────────────────────────────────── */
+
+.treasure-compartment {
+  position: relative;
+  background: var(--surface-2, #F4F2EC);
+  border: 1px solid var(--border, #E8E4DA);
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s;
+}
+
+.treasure-compartment--ready   { border-color: #C9A84C; }   /* warm brass highlight */
+.treasure-compartment--failed  { border-color: var(--danger, #A85050); }
+.treasure-compartment--revealed { border-color: var(--border-strong, #D4CEC0); }
+
+/* ── Door ────────────────────────────────────────────────────────────────── */
+
+.treasure-door {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.treasure-door-panel {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: #2E2922;    /* dark cabinet wood */
+  transition: transform 0.3s ease-in-out;
+  z-index: 1;
+}
+
+.treasure-door-panel--left  { left: 0; transform-origin: left center; }
+.treasure-door-panel--right { right: 0; transform-origin: right center; }
+
+/* Door-open animation */
+@media (prefers-reduced-motion: no-preference) {
+  .treasure-compartment--opening .treasure-door-panel--left  { transform: rotateY(-90deg); }
+  .treasure-compartment--opening .treasure-door-panel--right { transform: rotateY(90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treasure-compartment--opening .treasure-door-panel { opacity: 0; transition: opacity 0.1s; }
+}
+
+.treasure-door-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+/* ── Gear animation ──────────────────────────────────────────────────────── */
+
+.treasure-gear {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: #C9A84C;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .treasure-gear svg {
+    animation: gear-spin 2s linear infinite;
+  }
+  @keyframes gear-spin {
+    to { transform: rotate(360deg); }
+  }
+}
+
+/* ── State labels ────────────────────────────────────────────────────────── */
+
+.treasure-state-label {
+  font-size: 0.75rem;
+  color: var(--ink-3, #8E877C);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.treasure-state-label--failed { color: var(--danger, #A85050); }
+
+/* ── Reveal button ───────────────────────────────────────────────────────── */
+
+.treasure-reveal-btn {
+  appearance: none;
+  border: none;
+  background: #C9A84C;
+  color: #1A1814;
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.5rem 1.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.treasure-reveal-btn:hover:not(:disabled) { background: #B8963D; }
+.treasure-reveal-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Revealed artwork ────────────────────────────────────────────────────── */
+
+.treasure-artwork {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.treasure-artwork-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.treasure-artwork-actions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0.5rem;
+  background: linear-gradient(transparent, rgba(0,0,0,0.6));
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.treasure-compartment--revealed:hover .treasure-artwork-actions,
+.treasure-compartment--revealed:focus-within .treasure-artwork-actions {
+  opacity: 1;
+}
+
+.treasure-action-btn {
+  font-size: 0.75rem;
+  color: #fff;
+  text-decoration: none;
+  background: rgba(0,0,0,0.5);
+  padding: 0.25rem 0.75rem;
+  border-radius: 3px;
+  font-family: var(--sans, system-ui, sans-serif);
+  font-weight: 500;
+}
+
+/* ── Compartment footer ──────────────────────────────────────────────────── */
+
+.treasure-label {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border, #E8E4DA);
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-height: 2rem;
+}
+
+.treasure-label-cabinet {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3, #8E877C);
+}
+
+.treasure-label-effect {
+  font-size: 0.75rem;
+  color: var(--ink-2, #5C564E);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treasure-label-help {
+  font-size: 0.6875rem;
+  color: var(--danger, #A85050);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.treasure-label-help:hover { text-decoration: underline; }

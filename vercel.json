@@ -7,6 +7,14 @@
     {
       "path": "/api/v1/foyer/cleanup",
       "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/v1/print/assets/poll",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/v1/creation-jobs/poll",
+      "schedule": "*/2 * * * *"
     }
   ]
 }

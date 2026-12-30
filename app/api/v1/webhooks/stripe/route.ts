@@ -20,6 +20,7 @@ import { confirmPurchase, handlePaymentFailure } from '@/lib/store/entitlements'
 import { supabaseAdmin }                     from '@/lib/supabase'
 import { activatePortfolio }                 from '@/lib/store/portfolio-checkout'
 import { activateDiscoveryUnlock }           from '@/lib/store/discovery-unlock'
+import { CREATION_BASKET_KIND, fulfillCreationOrder } from '@/lib/store/creation-checkout'
 
 // Stripe needs the raw body to validate the signature. Disable parsing.
 // In Next.js App Router, request.text() returns the raw body as a string —
@@ -77,6 +78,19 @@ async function dispatch(event: Stripe.Event): Promise<void> {
       }
       if (session.metadata?.kind === COLLECTION_UNLOCK_KIND) {
         await fulfillCollectionUnlocks(session.id)
+        return
+      }
+      /* __REV16_MIXED_CREATION_BASKET__ Post-payment fan-out for the
+         mixed-cabinet creation basket. fulfillCreationOrder is idempotent:
+         it re-reads our own rows, verifies ownership, and only activates
+         once. Dev-only until commercial approval. */
+      if (session.metadata?.kind === CREATION_BASKET_KIND) {
+        const chargeId =
+          (typeof session.payment_intent === 'string'
+            ? session.payment_intent
+            : session.payment_intent?.id) ||
+          session.id
+        await fulfillCreationOrder({ stripeSessionId: session.id, stripeChargeId: chargeId })
         return
       }
       const chargeId =
