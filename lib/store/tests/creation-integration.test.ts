@@ -443,18 +443,43 @@ describe('Rev 16 five-creation integration', () => {
 })
 
 // ── Dispatch integration (skipped unless REPLICATE_API_TOKEN set) ─────────────
+//
+// Cost estimate: ~$0.034 per run (NB3 baseline: 160 images @ $5.38 ≈ $0.034/render).
+// Runs against real Replicate API. Never runs in CI (no token in CI env).
 
 describe.skipIf(!process.env.REPLICATE_API_TOKEN)(
   'creation-job-dispatch — real renderer integration',
   () => {
-    it('dispatchCreationJob calls generatePortraitsRender for portraits cabinet', async () => {
-      // This test makes a real Replicate call. Only runs with actual API key.
-      // Skipped in CI by default.
-      const { generatePortraitsRender } = await import('@/lib/v1/portraits/portraits-generator')
-      const spy = vi.spyOn({ generatePortraitsRender }, 'generatePortraitsRender')
-      expect(spy).toBeDefined()
-      // Full dispatch test would require a seeded job row and storage fixture.
-      // See creation-dispatch.integration.test.ts for the runnable version.
-    })
+    it(
+      'generatePortraitsRender returns a valid image for realistic/bronze style',
+      async () => {
+        // Load fixture: a known-good portrait preview image (135 KB, single face).
+        const fs   = await import('fs')
+        const path = await import('path')
+        const fixturePath = path.resolve(
+          process.cwd(),
+          'public/previews/portraits/bronze/1.jpg',
+        )
+        const sourceImageB64 = fs.readFileSync(fixturePath).toString('base64')
+
+        const { generatePortraitsRender } = await import('@/lib/v1/portraits/portraits-generator')
+
+        const result = await generatePortraitsRender({
+          replicateApiToken: process.env.REPLICATE_API_TOKEN!,
+          openaiApiKey:      process.env.OPENAI_API_KEY,
+          request: {
+            source_image_b64: sourceImageB64,
+            style_id:         'realistic',
+            preset_id:        'bronze',
+          },
+        })
+
+        expect(result.ok).toBe(true)
+        expect(typeof result.image_b64).toBe('string')
+        expect(result.image_b64!.length).toBeGreaterThan(100)
+        expect(result.fatal_error).toBeNull()
+      },
+      180_000, // 3-minute timeout — Replicate cold-start included
+    )
   },
 )
