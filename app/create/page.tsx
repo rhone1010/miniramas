@@ -11,22 +11,14 @@
 //
 // Rev 16 / dev-only. Not active in production until commercial approval.
 
-import { redirect } from 'next/navigation'
-import { getUser }  from '@/lib/store/auth'
-import CreateView   from './CreateView'
+import CreateView from './CreateView'
 
 export const metadata = {
   title: 'Create — miniRamas',
   robots: { index: false },   // keep out of search until commercially approved
 }
 
-export default async function CreatePage() {
-  const user = await getUser()
-  if (!user) redirect('/auth')
-
-  // The SKU ID is configured via environment variable so it can be updated
-  // without a code change when the commercial SKU is provisioned.
+export default function CreatePage() {
   const digitalSkuId = process.env.CREATION_DIGITAL_SKU_ID ?? 'sku_single_399'
-
   return <CreateView digitalSkuId={digitalSkuId} />
 }
